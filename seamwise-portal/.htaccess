@@ -1,0 +1,12 @@
+# Seamwise portal: keep private files private.
+Options -Indexes
+DirectoryIndex index.php
+<FilesMatch "^(config\.php|config\.sample\.php|README\.md|.*\.sql|.*\.sqlite)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 ^.*/(lib|pages|storage|dev|schema)/
+# Always use https on the live site
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} !^localhost [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

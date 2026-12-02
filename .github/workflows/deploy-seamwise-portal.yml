@@ -1,0 +1,45 @@
+name: Deploy Seamwise portal to seamwise.co.za
+
+# Uploads seamwise-portal/ to your cPanel hosting over FTP.
+# Run it from the Actions tab ("Run workflow"). It never uploads config.php,
+# the offline test database or the dev/ folder.
+#
+# One-time setup: GitHub repo > Settings > Secrets and variables > Actions > New repository secret
+#   SEAMWISE_FTP_SERVER     e.g. ftp.seamwise.co.za
+#   SEAMWISE_FTP_USERNAME   an FTP account from cPanel > FTP Accounts
+#   SEAMWISE_FTP_PASSWORD   that account's password
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: "Folder on the server (relative to the FTP account's home)"
+        default: "public_html/portal/"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check PHP files
+        run: for f in $(find seamwise-portal -name '*.php'); do php -l "$f"; done
+
+      - name: Upload to cPanel
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.SEAMWISE_FTP_SERVER }}
+          username: ${{ secrets.SEAMWISE_FTP_USERNAME }}
+          password: ${{ secrets.SEAMWISE_FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./seamwise-portal/
+          server-dir: ${{ inputs.folder }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            config.php
+            storage/*.sqlite
+            dev/**
