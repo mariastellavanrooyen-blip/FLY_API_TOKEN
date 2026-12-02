@@ -53,6 +53,12 @@ A keepsake baby book and Bible companion for Michaela and baby Dawn: photo album
 letters, Daily Word and a prayer journal. It lives in [`dawns-book/`](dawns-book/README.md).
 Use it at `/FLY_API_TOKEN/dawns-book/` once GitHub Pages is deployed.
 
+## 🧵 Seamwise: engineering support website
+
+A website with a public page, a **client portal** and an **admin portal**, connected by issues and email threads.
+It works fully offline for testing (`node seamwise/serve.mjs`), can connect to a Supabase database, and works on phones.
+It lives in [`seamwise/`](seamwise/README.md) and will be at `/FLY_API_TOKEN/seamwise/` once GitHub Pages is deployed.
+
 ## Features
 
 - **Dashboard** — upcoming assignments, today's habits, goals in progress, your burrow at a glance, tip of the day
