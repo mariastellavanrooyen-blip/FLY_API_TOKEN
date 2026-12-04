@@ -88,6 +88,14 @@ function schema_sql(): array {
         "CREATE TABLE IF NOT EXISTS login_attempts (id $pk, ip {$s(64)} NOT NULL, email {$s(200)}, created_at $dt NOT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS api_keys (id $pk, name {$s(80)} NOT NULL, key_hash {$s(64)} NOT NULL UNIQUE, key_hint {$s(20)} NOT NULL, created_at $dt NOT NULL, last_used $dt, revoked_at $dt)$tail",
         "CREATE TABLE IF NOT EXISTS assistant_log (id $pk, ip {$s(64)} NOT NULL, created_at $dt NOT NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS deals (id $pk, title {$s(200)} NOT NULL, company_id $fk NULL, lead_id $fk NULL, org_name {$s(160)}, contact_name {$s(120)}, contact_email {$s(200)}, contact_phone {$s(40)},
+            service {$s(80)}, value INTEGER NOT NULL DEFAULT 0, stage {$s(20)} NOT NULL, expected_close {$s(10)}, next_step {$s(255)}, lost_reason {$s(500)}, notes $text,
+            created_at $dt NOT NULL, updated_at $dt NOT NULL, closed_at $dt,
+            FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE SET NULL, FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE SET NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS interactions (id $pk, deal_id $fk NULL, company_id $fk NULL, lead_id $fk NULL, user_id $fk NULL, kind {$s(20)} NOT NULL, body $text NOT NULL, via {$s(80)}, created_at $dt NOT NULL,
+            FOREIGN KEY (deal_id) REFERENCES deals(id) ON DELETE CASCADE, FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE, FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE)$tail",
+        "CREATE TABLE IF NOT EXISTS tasks (id $pk, title {$s(200)} NOT NULL, due_date {$s(10)} NOT NULL, done_at $dt, deal_id $fk NULL, company_id $fk NULL, lead_id $fk NULL, created_at $dt NOT NULL,
+            FOREIGN KEY (deal_id) REFERENCES deals(id) ON DELETE CASCADE, FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE, FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE)$tail",
         "CREATE TABLE IF NOT EXISTS activity (id $pk, request_id $fk NULL, company_id $fk NULL, user_id $fk NULL, text {$s(255)} NOT NULL, created_at $dt NOT NULL)$tail",
     ];
 }
@@ -226,3 +234,5 @@ function save_lead(array $in, string $source): int {
     }
     return $id;
 }
+
+require_once __DIR__ . '/crm.php';

@@ -18,3 +18,40 @@
     });
   });
 })();
+
+// CRM pipeline: drag a deal card to another column (desktop). On phones, deals move from the deal page.
+document.addEventListener('DOMContentLoaded', function () {
+  var board = document.querySelector('.board[data-move]');
+  if (!board) return;
+  var dragId = null;
+  board.addEventListener('dragstart', function (e) {
+    var card = e.target.closest && e.target.closest('.deal');
+    if (!card) return;
+    dragId = card.getAttribute('data-id');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragId);
+    document.body.classList.add('dragging');
+  });
+  document.addEventListener('dragend', function () {
+    document.body.classList.remove('dragging');
+    document.querySelectorAll('.drop').forEach(function (z) { z.classList.remove('drop'); });
+  });
+  document.querySelectorAll('.col[data-stage], .zone[data-stage]').forEach(function (zone) {
+    zone.addEventListener('dragover', function (e) { if (dragId) { e.preventDefault(); zone.classList.add('drop'); } });
+    zone.addEventListener('dragleave', function () { zone.classList.remove('drop'); });
+    zone.addEventListener('drop', function (e) {
+      e.preventDefault();
+      var id = dragId, stage = zone.getAttribute('data-stage');
+      dragId = null;
+      document.body.classList.remove('dragging');
+      if (!id) return;
+      var reason = '';
+      if (stage === 'lost') { reason = window.prompt('Why was it lost? (optional)', ''); if (reason === null) return location.reload(); }
+      var f = new FormData();
+      f.append('_csrf', board.getAttribute('data-csrf'));
+      f.append('action', 'move'); f.append('id', id); f.append('stage', stage); f.append('lost_reason', reason); f.append('js', '1');
+      fetch(board.getAttribute('data-move'), { method: 'POST', body: f, credentials: 'same-origin' })
+        .then(function () { location.reload(); }, function () { alert('Could not move the deal. Check your connection and try again.'); });
+    });
+  });
+});

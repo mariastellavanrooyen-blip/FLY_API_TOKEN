@@ -40,6 +40,11 @@ function lead_out(array $l): array { return ['id' => (int) $l['id'], 'name' => $
 function client_out(array $c): array { return ['id' => (int) $c['id'], 'name' => $c['name'], 'plan' => $c['plan'], 'phone' => $c['phone'], 'created_at' => $c['created_at']]; }
 function project_out(array $p): array { return ['id' => (int) $p['id'], 'client_id' => (int) $p['company_id'], 'name' => $p['name'], 'stage' => $p['stage'], 'status' => $p['status'], 'progress' => (int) $p['progress'], 'start_date' => $p['start_date'], 'due_date' => $p['due_date'], 'summary' => $p['summary'], 'updated_at' => $p['updated_at']]; }
 function request_out(array $q): array { return ['id' => (int) $q['id'], 'reference' => ref((int) $q['id']), 'client_id' => (int) $q['company_id'], 'project_id' => $q['project_id'] ? (int) $q['project_id'] : null, 'subject' => $q['subject'], 'category' => $q['category'], 'priority' => $q['priority'], 'status' => $q['status'], 'reply_by' => $q['due_at'], 'overdue' => is_overdue($q), 'created_at' => $q['created_at'], 'updated_at' => $q['updated_at']]; }
+function deal_out(array $d): array { return ['id' => (int) $d['id'], 'title' => $d['title'], 'stage' => $d['stage'], 'value' => (int) $d['value'], 'client_id' => $d['company_id'] ? (int) $d['company_id'] : null, 'lead_id' => $d['lead_id'] ? (int) $d['lead_id'] : null,
+    'company' => $d['company_name'] ?? null ?: $d['org_name'], 'contact_name' => $d['contact_name'], 'contact_email' => $d['contact_email'], 'contact_phone' => $d['contact_phone'], 'service' => $d['service'],
+    'expected_close' => $d['expected_close'], 'next_step' => $d['next_step'], 'lost_reason' => $d['lost_reason'], 'created_at' => $d['created_at'], 'updated_at' => $d['updated_at'], 'closed_at' => $d['closed_at']]; }
+function task_out(array $t): array { return ['id' => (int) $t['id'], 'title' => $t['title'], 'due_date' => $t['due_date'], 'done' => (bool) $t['done_at'], 'done_at' => $t['done_at'], 'deal_id' => $t['deal_id'] ? (int) $t['deal_id'] : null, 'client_id' => $t['company_id'] ? (int) $t['company_id'] : null, 'lead_id' => $t['lead_id'] ? (int) $t['lead_id'] : null]; }
+function deal_or_404(int $id): array { return find_deal($id) ?? fail(404, 'No deal with id ' . $id . '.'); }
 function client_or_404(int $id): array { return one('SELECT * FROM companies WHERE id = ?', [$id]) ?? fail(404, 'No client with id ' . $id . '.'); }
 
 $route = $method . ' ' . $r . ($id ? '/{id}' : '');
@@ -138,6 +143,58 @@ switch ($route) {
         if ($str('body') === '') fail(422, 'request_id and body are required.');
         insert('messages', ['request_id' => $rid, 'user_id' => null, 'body' => '[' . $apiKey['name'] . '] ' . $str('body'), 'internal' => 1, 'created_at' => now()]);
         update('requests', $rid, ['updated_at' => now()]);
+        out(201, ['ok' => true]);
+    /* ----- CRM: deals, follow-ups, contact history ----- */
+    case 'GET deals':
+        $st = (string) ($_GET['stage'] ?? 'open');
+        [$w, $args] = $st === 'open' ? ["d.stage IN ('lead','discovery','proposal','negotiation')", []] : ($st === 'all' ? ['1=1', []] : ['d.stage = ?', [$st]]);
+        out(200, ['data' => array_map('deal_out', all("SELECT d.*, c.name AS company_name FROM deals d LEFT JOIN companies c ON c.id = d.company_id WHERE $w ORDER BY d.updated_at DESC LIMIT 500", $args)), 'totals' => pipeline_numbers()]);
+    case 'GET deals/{id}':
+        $d = deal_or_404($id);
+        $hist = all('SELECT kind, body, via, created_at FROM interactions WHERE deal_id = ? ORDER BY id DESC LIMIT 200', [$id]);
+        out(200, ['data' => deal_out($d) + ['history' => $hist, 'tasks' => array_map('task_out', all('SELECT * FROM tasks WHERE deal_id = ? ORDER BY due_date', [$id]))]]);
+    case 'POST deals':
+        if ($str('title', 200) === '') fail(422, 'title is required.');
+        $cid = (int) ($in['client_id'] ?? 0); if ($cid) client_or_404($cid);
+        $lid = (int) ($in['lead_id'] ?? 0); if ($lid && !one('SELECT id FROM leads WHERE id = ?', [$lid])) fail(404, 'No lead with id ' . $lid . '.');
+        $stage = $str('stage', 20) ?: 'lead';
+        if (!in_array($stage, OPEN_DEAL_STAGES, true)) fail(422, 'stage must be one of: ' . implode(', ', OPEN_DEAL_STAGES));
+        $newId = insert('deals', ['title' => $str('title', 200), 'company_id' => $cid ?: null, 'lead_id' => $lid ?: null, 'org_name' => $str('company', 160) ?: ($cid ? (string) val('SELECT name FROM companies WHERE id = ?', [$cid]) : ''),
+            'contact_name' => $str('contact_name', 120), 'contact_email' => strtolower($str('contact_email', 200)), 'contact_phone' => $str('contact_phone', 40), 'service' => in_array($str('service', 80), SERVICES, true) ? $str('service', 80) : '',
+            'value' => max(0, (int) ($in['value'] ?? 0)), 'stage' => $stage, 'expected_close' => is_iso_date($str('expected_close', 10)) ? $str('expected_close', 10) : null, 'next_step' => $str('next_step', 255), 'notes' => $str('notes'), 'created_at' => now(), 'updated_at' => now()]);
+        log_interaction('stage', 'Deal created through the API.', crm_links($newId, null, null), 'API: ' . $apiKey['name']);
+        out(201, ['data' => deal_out(deal_or_404($newId))]);
+    case 'PATCH deals/{id}':
+        $d = deal_or_404($id);
+        if (isset($in['stage'])) { if (!isset(DEAL_STAGES[$in['stage']])) fail(422, 'stage must be one of: ' . implode(', ', array_keys(DEAL_STAGES))); set_deal_stage($d, (string) $in['stage'], $str('lost_reason', 500), 'API: ' . $apiKey['name']); }
+        $row = ['updated_at' => now()];
+        if (isset($in['value'])) $row['value'] = max(0, (int) $in['value']);
+        if (array_key_exists('expected_close', $in)) $row['expected_close'] = is_iso_date($str('expected_close', 10)) ? $str('expected_close', 10) : null;
+        foreach (['title' => 200, 'next_step' => 255, 'notes' => 5000, 'contact_name' => 120, 'contact_email' => 200, 'contact_phone' => 40] as $k => $n) if (array_key_exists($k, $in)) $row[$k] = $str($k, $n) ?: ($k === 'title' ? $d['title'] : '');
+        update('deals', $id, $row);
+        out(200, ['data' => deal_out(deal_or_404($id))]);
+    case 'GET tasks':
+        $due = (string) ($_GET['due'] ?? 'open');
+        [$w, $args] = match ($due) { 'today' => ['done_at IS NULL AND due_date <= ?', [today()]], 'done' => ['done_at IS NOT NULL', []], 'all' => ['1=1', []], default => ['done_at IS NULL', []] };
+        out(200, ['data' => array_map('task_out', all("SELECT * FROM tasks WHERE $w ORDER BY due_date, id LIMIT 500", $args))]);
+    case 'POST tasks':
+        if ($str('title', 200) === '') fail(422, 'title is required (plus optional due_date, deal_id, client_id, lead_id).');
+        $tid = add_task($str('title', 200), $str('due_date', 10), crm_links((int) ($in['deal_id'] ?? 0) ?: null, (int) ($in['client_id'] ?? 0) ?: null, (int) ($in['lead_id'] ?? 0) ?: null));
+        out(201, ['data' => task_out(one('SELECT * FROM tasks WHERE id = ?', [$tid]))]);
+    case 'PATCH tasks/{id}':
+        $t = one('SELECT * FROM tasks WHERE id = ?', [$id]) ?? fail(404, 'No task with id ' . $id . '.');
+        $row = [];
+        if (isset($in['done'])) $row['done_at'] = $in['done'] ? ($t['done_at'] ?: now()) : null;
+        if (isset($in['due_date']) && is_iso_date($str('due_date', 10))) $row['due_date'] = $str('due_date', 10);
+        if (isset($in['title']) && $str('title', 200) !== '') $row['title'] = $str('title', 200);
+        if ($row) update('tasks', $id, $row);
+        out(200, ['data' => task_out(one('SELECT * FROM tasks WHERE id = ?', [$id]))]);
+    case 'POST history':
+        // Log a call, meeting, email or note against a deal, client or lead (e.g. from your phone system or calendar).
+        $links = crm_links((int) ($in['deal_id'] ?? 0) ?: null, (int) ($in['client_id'] ?? 0) ?: null, (int) ($in['lead_id'] ?? 0) ?: null);
+        if (!array_filter($links)) fail(422, 'Give a deal_id, client_id or lead_id that exists.');
+        if ($str('body', 10000) === '') fail(422, 'body is required.');
+        log_interaction(pick($str('kind', 20), INTERACTION_KINDS, 'note'), $str('body', 10000), $links, 'API: ' . $apiKey['name']);
         out(201, ['ok' => true]);
 }
 fail(404, "Unknown endpoint \"$method r=$r\". See the API page in the portal for the list.");

@@ -14,6 +14,7 @@ function icon(string $n): string {
         'out' => '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>',
         'download' => '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
         'code' => '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',
+        'funnel' => '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
         'layers' => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
     ][$n] ?? '';
     return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' . $p . '</svg>';
@@ -31,7 +32,7 @@ function nav_items(array $u): array {
     if ($u['role'] === 'admin') {
         $newLeads = (int) val("SELECT COUNT(*) FROM leads WHERE status = 'new'");
         $newReq = (int) val("SELECT COUNT(*) FROM requests WHERE status = 'new'");
-        return [['admin', 'Dashboard', 'home', 0], ['admin/requests', 'Requests', 'list', $newReq], ['admin/clients', 'Clients', 'users', 0], ['admin/leads', 'Leads', 'lead', $newLeads], ['admin/emails', 'Emails', 'mail', 0], ['admin/api', 'API', 'code', 0], ['account', 'Account', 'user', 0]];
+        return [['admin', 'Dashboard', 'home', 0], ['admin/requests', 'Requests', 'list', $newReq], ['admin/clients', 'Clients', 'users', 0], ['admin/crm', 'CRM', 'funnel', $newLeads + tasks_due_count()], ['admin/emails', 'Emails', 'mail', 0], ['admin/api', 'API', 'code', 0], ['account', 'Account', 'user', 0]];
     }
     $waiting = (int) val("SELECT COUNT(*) FROM requests WHERE company_id = ? AND status = 'waiting'", [$u['company_id']]);
     return [['client', 'Overview', 'home', 0], ['client/requests', 'Requests', 'list', $waiting], ['client/new', 'New request', 'plus', 0], ['client/projects', 'Projects', 'layers', 0], ['account', 'Account', 'user', 0]];
@@ -49,14 +50,14 @@ function page(string $title, string $body, string $actions = ''): never {
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">',
         '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">',
         '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Seamwise"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
-        '<link rel="stylesheet" href="assets/portal.css?v=2"><script src="assets/app.js?v=1" defer></script></head><body>';
+        '<link rel="stylesheet" href="assets/portal.css?v=3"><script src="assets/app.js?v=2" defer></script></head><body>';
     if (!$u) {
         echo '<main class="auth">', $f ? '<div class="flash ' . h($f['type']) . '" role="status">' . h($f['msg']) . '</div>' : '', $body, '</main></body></html>';
         exit;
     }
     $nav = nav_items($u);
     $active = '';
-    foreach ($nav as [$r]) if ($route === $r || str_starts_with($route, $r . '/') || ($route === 'admin/request' && $r === 'admin/requests') || ($route === 'admin/client' && $r === 'admin/clients') || ($route === 'client/request' && $r === 'client/requests')) $active = $r;
+    foreach ($nav as [$r]) if ($route === $r || str_starts_with($route, $r . '/') || ($route === 'admin/request' && $r === 'admin/requests') || ($route === 'admin/client' && $r === 'admin/clients') || ($route === 'client/request' && $r === 'client/requests') || (in_array($route, ['admin/leads', 'admin/deal', 'admin/tasks'], true) && $r === 'admin/crm')) $active = $r;
     if ($route === '') $active = $u['role'] === 'admin' ? 'admin' : 'client';
     $link = function ($item, $cls) use ($active) {
         [$r, $label, $ic, $n] = $item;

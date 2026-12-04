@@ -20,9 +20,11 @@ function admin_dashboard(): void {
     $stat = fn($n, $l, $route, $cls = '') => '<a class="card stat" href="' . h(url($route)) . '"><div class="n ' . $cls . '">' . $n . '</div><div class="l">' . $l . '</div></a>';
     $body = '<div class="grid g4">' . $stat(count(array_filter($open, fn($r) => $r['status'] === 'new')), 'NEW REQUESTS', 'admin/requests')
         . $stat(count($overdue), 'PAST REPLY TIME', 'admin/requests', count($overdue) ? 'overdue' : '')
-        . $stat((int) val("SELECT COUNT(*) FROM leads WHERE status = 'new'"), 'NEW LEADS', 'admin/leads')
-        . $stat((int) val("SELECT COUNT(*) FROM companies WHERE plan <> 'none'"), 'CLIENTS ON CARE', 'admin/clients') . '</div>';
-    $body .= '<div class="grid g2 gap-top"><section><h2>Needs a reply</h2>' . request_rows($attention, 'admin', 'All caught up.') . '</section><section><h2>Active projects</h2>';
+        . $stat(tasks_due_count(), 'FOLLOW-UPS DUE', 'admin/tasks', tasks_due_count() ? 'overdue' : '')
+        . '<a class="card stat" href="' . h(url('admin/crm')) . '"><div class="n small-n">' . money(pipeline_numbers()['open_value']) . '</div><div class="l">OPEN PIPELINE</div></a></div>';
+    $due = crm_tasks('t.done_at IS NULL AND t.due_date <= ?', [today()]);
+    $body .= '<div class="grid g2 gap-top"><section><h2>Needs a reply</h2>' . request_rows($attention, 'admin', 'All caught up.') . '</section><section>'
+        . ($due ? '<h2>Follow-ups due</h2><div class="card">' . crm_task_list($due, 'admin', 0, true) . '</div><h2 class="gap-top">Active projects</h2>' : '<h2>Active projects</h2>');
     if (!$projects) $body .= '<div class="list"><div class="empty">No active projects.</div></div>';
     else { $body .= '<div class="list">'; foreach ($projects as $p) $body .= '<a class="item" href="' . h(url('admin/client', ['id' => $p['company_id']])) . '#projects"><span class="ref">' . h(STAGES[$p['stage']] ?? $p['stage']) . '</span><span class="t">' . h($p['name']) . '</span><span class="tags"><span class="badge">' . (int) $p['progress'] . '%</span></span><span class="meta">' . h($p['company_name']) . ($p['due_date'] ? ' · due ' . h(fmt_d($p['due_date'])) : '') . '</span><span class="bar"><i style="width:' . (int) $p['progress'] . '%"></i></span></a>'; $body .= '</div>'; }
     $body .= '<h2 class="gap-top">Open leads</h2>';
@@ -216,7 +218,7 @@ function admin_client(): void {
                : ($p['summary'] ? '<p class="pre">' . nl2br(h($p['summary'])) . '</p>' : '') . '<a class="btn sm" href="' . h(url('admin/client', ['id' => $id, 'project' => $p['id']])) . '#projects">Edit</a>') . '</div>';
     }
     $body .= '<details class="card"' . (!$projects ? ' open' : '') . '><summary><b>Add a project</b></summary>' . $pform(null) . '</details></section>'
-        . '<section><h2>Requests</h2>' . request_rows($reqs, 'admin', 'No requests from this client yet.') . '</section></div>'
+        . '<section><h2>Requests</h2>' . request_rows($reqs, 'admin', 'No requests from this client yet.') . '</section>' . crm_company_section($c) . '</div>'
         . '<aside class="stack"><form class="card" method="post">' . csrf_field() . '<input type="hidden" name="action" value="company">'
         . '<div class="field"><label for="cn">Company</label><input id="cn" name="name" value="' . h($c['name']) . '" required></div>'
         . '<div class="field"><label for="cp">Care plan</label><select id="cp" name="plan">' . options(array_map(fn($p) => $p['label'], PLANS), $c['plan']) . '</select></div>'
@@ -246,6 +248,7 @@ function admin_leads(): void {
             if (one('SELECT id FROM users WHERE email = ?', [$lead['email']])) { flash('That email already has a portal login.', 'err'); redirect('admin/leads', ['id' => $lead['id']]); }
             $cid = create_client($lead['company'] ?: $lead['name'], 'none', $lead['name'], $lead['email'], (string) $lead['phone'], !empty($_POST['invite']));
             update('leads', (int) $lead['id'], ['status' => 'won', 'company_id' => $cid]);
+            crm_link_lead_to_company((int) $lead['id'], $cid);
             redirect('admin/client', ['id' => $cid]);
         }
         update('leads', (int) $lead['id'], ['status' => pick(post('status'), LEAD_STATUSES, $lead['status']), 'notes' => post('notes')]);
@@ -256,19 +259,20 @@ function admin_leads(): void {
     $rows = $filter === 'open' ? all("SELECT * FROM leads WHERE status NOT IN ('won','lost') ORDER BY created_at DESC")
         : (isset(LEAD_STATUSES[$filter]) ? all('SELECT * FROM leads WHERE status = ? ORDER BY created_at DESC', [$filter]) : all('SELECT * FROM leads ORDER BY created_at DESC LIMIT 500'));
     $openId = (int) ($_GET['id'] ?? 0);
-    $body = '<p class="muted small">Enquiries from the contact form and Health Check on seamwise.co.za land here.</p><form class="filters" method="get"><input type="hidden" name="r" value="admin/leads"><select name="status" aria-label="Show" onchange="this.form.submit()"><option value="open">Open leads</option><option value="all"' . ($filter === 'all' ? ' selected' : '') . '>All</option>' . options(LEAD_STATUSES, $filter) . '</select><noscript><button class="btn">Show</button></noscript></form><div class="stack">';
+    $body = crm_tabs('admin/leads') . '<p class="muted small">Enquiries from the contact form and Health Check on seamwise.co.za land here.</p><form class="filters" method="get"><input type="hidden" name="r" value="admin/leads"><select name="status" aria-label="Show" onchange="this.form.submit()"><option value="open">Open leads</option><option value="all"' . ($filter === 'all' ? ' selected' : '') . '>All</option>' . options(LEAD_STATUSES, $filter) . '</select><noscript><button class="btn">Show</button></noscript></form><div class="stack">';
     foreach ($rows as $l) {
         $body .= '<details class="card lead" id="lead' . (int) $l['id'] . '"' . ($openId === (int) $l['id'] ? ' open' : '') . '><summary><span class="badge l-' . h($l['status']) . '">' . h(LEAD_STATUSES[$l['status']] ?? $l['status']) . '</span> <b>' . h($l['name']) . '</b>' . ($l['company'] ? ' · ' . h($l['company']) : '') . ' <span class="muted small">· ' . h($l['service'] ?: 'General') . ' · ' . h(ago($l['created_at'])) . ' · ' . h($l['source']) . '</span></summary>'
             . '<dl class="kv gap-top"><dt>Email</dt><dd><a href="mailto:' . h($l['email']) . '">' . h($l['email']) . '</a></dd>' . ($l['phone'] ? '<dt>Phone</dt><dd><a href="tel:' . h($l['phone']) . '">' . h($l['phone']) . '</a> · <a href="https://wa.me/' . h(preg_replace('/\D/', '', preg_replace('/^0/', '27', (string) $l['phone']))) . '">WhatsApp</a></dd>' : '') . '<dt>Received</dt><dd>' . h(fmt_dt($l['created_at'])) . '</dd></dl>'
             . ($l['message'] ? '<p class="pre">' . nl2br(h($l['message'])) . '</p>' : '')
             . '<form method="post" class="gap-top">' . csrf_field() . '<input type="hidden" name="id" value="' . (int) $l['id'] . '"><div class="row"><div class="field"><label>Status</label><select name="status">' . options(LEAD_STATUSES, $l['status']) . '</select></div></div>'
             . '<div class="field"><label>Notes</label><textarea name="notes" rows="2">' . h($l['notes']) . '</textarea></div><button class="btn" type="submit">Save</button></form>'
+            . crm_lead_actions($l)
             . ($l['company_id'] ? '<p class="gap-top"><a href="' . h(url('admin/client', ['id' => $l['company_id']])) . '">Open client →</a></p>'
                : '<form method="post" class="gap-top">' . csrf_field() . '<input type="hidden" name="id" value="' . (int) $l['id'] . '"><input type="hidden" name="action" value="convert"><label class="check"><input type="checkbox" name="invite" value="1" checked> Email them a portal invite</label><button class="btn primary" type="submit">Turn into a client</button></form>')
             . '</details>';
     }
     $body .= ($rows ? '' : '<div class="card empty">No leads here.</div>') . '</div>';
-    page('Leads', $body);
+    page('Leads', $body, '<a class="btn primary" href="' . h(url('admin/crm', ['add' => 1])) . '#add">' . icon('plus') . '<span class="lbl">New deal</span></a>');
 }
 
 function admin_emails(): void {
@@ -300,14 +304,19 @@ function admin_api(): void {
     $keys = all('SELECT * FROM api_keys ORDER BY revoked_at IS NOT NULL, id DESC');
     $base = rtrim((string) cfg('base_url'), '/') . '/api.php';
     $body = ($newKey ? '<div class="card newkey"><p class="eyebrow">YOUR NEW API KEY · SHOWN ONCE</p><p><code class="mono big" id="newkey">' . h($newKey) . '</code></p><button class="btn sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\'newkey\').textContent);this.textContent=\'Copied\'">Copy</button><p class="small muted gap-top">Paste it into n8n, Make or Zapier as a header: <span class="mono">Authorization: Bearer ' . h($newKey) . '</span>. Keep it secret, like a password.</p></div>' : '')
-        . '<div class="detail"><div class="stack"><div class="card"><h2>What the API does</h2><p class="muted">It lets your automation tools work with the portal: send new leads in from anywhere, pull new leads into your CRM, create clients, update project progress, and open or update support requests.</p>'
+        . '<div class="detail"><div class="stack"><div class="card"><h2>What the API does</h2><p class="muted">It lets your automation tools work with the portal: send new leads in from anywhere, work with your pipeline and follow-ups, create clients, update project progress, and open or update support requests.</p>'
         . '<div class="table-wrap"><table><thead><tr><th>Call</th><th>What it does</th></tr></thead><tbody>';
     $eps = [['GET', 'ping', 'Check the key works'], ['GET', 'leads&status=new', 'List leads (filters: status, since=2026-12-01)'], ['POST', 'leads', 'Add a lead {name, email, company, phone, service, message, source}'],
         ['PATCH', 'leads&id=5', 'Update a lead {status, notes}'], ['GET', 'clients', 'List clients'], ['GET', 'clients&id=2', 'One client with contacts and projects'],
         ['POST', 'clients', 'Add a client {company, contact, email, phone, plan, invite: true}'], ['GET', 'projects&client_id=2', 'List projects'], ['POST', 'projects', 'Add a project {client_id, name, stage, status, progress, due_date, summary}'],
         ['PATCH', 'projects&id=3', 'Update a project {progress, status, stage, summary, due_date}'], ['GET', 'requests&status=open', 'List support requests (status: open, all, new, …)'],
         ['GET', 'requests&id=7', 'One request with its messages'], ['POST', 'requests', 'Open a request {client_id, subject, details, priority, category}'],
-        ['PATCH', 'requests&id=7', 'Update a request {status, priority}'], ['POST', 'notes', 'Private note on a request {request_id, body}']];
+        ['PATCH', 'requests&id=7', 'Update a request {status, priority}'], ['POST', 'notes', 'Private note on a request {request_id, body}'],
+        ['GET', 'deals&stage=open', 'CRM pipeline (stage: open, all, won, lost, proposal, …) with totals'], ['GET', 'deals&id=4', 'One deal with its history and follow-ups'],
+        ['POST', 'deals', 'Add a deal {title, value, stage, client_id, lead_id, company, contact_name, contact_email, expected_close, next_step}'],
+        ['PATCH', 'deals&id=4', 'Update a deal {stage, lost_reason, value, expected_close, next_step, …}'], ['GET', 'tasks&due=today', 'Follow-ups (due: open, today, done, all)'],
+        ['POST', 'tasks', 'Add a follow-up {title, due_date, deal_id or client_id or lead_id}'], ['PATCH', 'tasks&id=9', 'Tick off a follow-up {done: true}'],
+        ['POST', 'history', 'Log a call, meeting, email or note {kind, body, deal_id or client_id or lead_id}']];
     foreach ($eps as [$m, $p, $d]) $body .= '<tr><td class="mono nowrap"><b>' . $m . '</b> ?r=' . h($p) . '</td><td>' . h($d) . '</td></tr>';
     $body .= '</tbody></table></div><h3 class="gap-top">Try it</h3><pre class="code">curl -H "Authorization: Bearer YOUR_KEY" \\\n  "' . h($base) . '?r=ping"\n\ncurl -X POST -H "Authorization: Bearer YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"name":"Sam","email":"sam@example.com","message":"Hi"}\' \\\n  "' . h($base) . '?r=leads"</pre>'
         . '<p class="small muted">If your tool can\'t send PATCH, send POST with the header <span class="mono">X-HTTP-Method-Override: PATCH</span>. Everything is JSON. Errors come back as {"error": "…"} with a 4xx status.</p></div></div>'

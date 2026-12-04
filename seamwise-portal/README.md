@@ -4,7 +4,7 @@ A back end for **seamwise.co.za** with two sides:
 
 | Who | What they can do |
 |---|---|
-| **Admin (you, Maria)** | See every client request, reply by email (with quick replies), add private notes, change status/priority. Add clients and send them a login invite. Track each client's projects (Systems check → Audit → Build → Care) with progress and updates the client can see. See every enquiry from your contact form and Health Check as a **lead**, and turn a lead into a client with one click. See a log of every email the portal sends. |
+| **Admin (you, Maria)** | See every client request, reply by email (with quick replies), add private notes, change status/priority. Add clients and send them a login invite. Track each client's projects (Systems check → Audit → Build → Care) with progress and updates the client can see. See every enquiry from your contact form and Health Check as a **lead**, track deals in a **CRM pipeline** with follow-ups and contact history, and turn a lead into a client with one click. See a log of every email the portal sends. |
 | **Clients** | Sign in with their own email and password. See their projects and progress, send support requests, reply, close requests, and see how quickly you'll reply on their care plan (Care: 2 working days, Care Plus: next working day, Care Partner: same day; urgent: 8 working hours). |
 
 It lives at **seamwise.co.za/portal/**, uses a **MySQL database** on your cPanel hosting, matches the look of your site and works on phones.
@@ -49,7 +49,18 @@ To try the **chat assistant** as a visitor would, open http://localhost:8000/dev
 
 To make sure emails reach inboxes, check that **cPanel → Email Deliverability** shows SPF and DKIM as valid for seamwise.co.za.
 
-## 3. Extras: API, phone app and AI chat assistant
+## 3. Extras: CRM, API, phone app and AI chat assistant
+
+### CRM (sales pipeline)
+Admin → **CRM** has three tabs:
+
+- **Pipeline**: every deal as a card in New → Discovery call → Proposal sent → Negotiation. Drag a card to move it (on a phone, open the deal and tap its stage). The top shows open pipeline value, what's likely to close (value × chance at each stage: 10/25/50/75%), what you won this month, and your win rate over 90 days. **Export** downloads all deals as a spreadsheet (CSV).
+- **Leads**: website, Health Check and AI-assistant enquiries, as before. Press **Add to pipeline** on one to start a deal with their details filled in.
+- **Follow-ups**: everything you need to chase, grouped Overdue / Today / Coming up. Tick one off with one tap. Due follow-ups also show on your Dashboard and as a number on the CRM menu.
+
+Each deal has a page with its value, close date, next step and contact (call, email, WhatsApp). There you can **log** a call, meeting, WhatsApp or note, with an optional follow-up date, and **send an email** from the portal (with your signature, and a copy kept in the history). When you mark a deal **Won**, one button turns them into a client with a portal login, and the whole history moves with them. **Lost** asks for a reason, so you can spot patterns later.
+
+Each client's page also shows their deals, follow-ups and full contact history, for upselling Care plans or new projects.
 
 ### Phone app
 The portal installs like an app (it is a PWA). On Android/Chrome or a computer, press **Install app** in the menu. On iPhone, open the portal in Safari, tap **Share → Add to Home Screen**. It opens full-screen with the Seamwise icon. Signed-in pages are never stored on the phone; with no signal it shows a short "you're offline" page.
@@ -61,7 +72,7 @@ Admin → **API** → give the key a name → **Create key**. The key is shown o
 curl -H "Authorization: Bearer sw_..." "https://seamwise.co.za/portal/api.php?r=leads&status=new"
 ```
 
-The API page lists every call: leads, clients (with optional invite), projects, support requests and private notes. Everything is JSON. If a tool can't send PATCH, send POST with `X-HTTP-Method-Override: PATCH`.
+The API page lists every call: leads, CRM deals, follow-ups and contact history, clients (with optional invite), projects, support requests and private notes. Everything is JSON. If a tool can't send PATCH, send POST with `X-HTTP-Method-Override: PATCH`.
 
 ### AI chat assistant on your website
 1. Add this line before `</body>` on each page of seamwise.co.za where the chat should appear:
@@ -95,6 +106,8 @@ lib/layout.php       page frame and shared pieces
 pages/auth.php       setup, sign in, forgotten password, invite links, account
 pages/admin.php      admin portal
 pages/client.php     client portal
+pages/crm.php        CRM: pipeline, deals, follow-ups, contact history
+lib/crm.php          CRM rules shared by the portal and the API
 lead-capture.php     connects contact.php to the Leads page
 api.php              API for automation tools
 assistant.php        chat assistant endpoint (lib/assistant.php holds its knowledge)

@@ -29,7 +29,25 @@ insert('messages', ['request_id' => $r2, 'user_id' => $u1, 'body' => 'Could we g
 insert('messages', ['request_id' => $r2, 'user_id' => 1, 'body' => "Happy to. Which months should it cover, and do you want it split by shop and online?", 'internal' => 0, 'created_at' => $ago(2)]);
 insert('messages', ['request_id' => $r2, 'user_id' => 1, 'body' => 'Fits in their Care Plus improvement hours.', 'internal' => 1, 'created_at' => $ago(2)]);
 
-insert('leads', ['name' => 'Lerato Dlamini', 'company' => 'Dlamini Logistics', 'email' => 'lerato@dlamini.test', 'phone' => '082 000 0000', 'service' => 'Workflow automation', 'message' => 'We retype every delivery note into Sage. Can this be automated?', 'source' => 'Contact form', 'status' => 'new', 'created_at' => $ago(0.2)]);
-insert('leads', ['name' => 'Ian Smith', 'company' => 'Smith & Co', 'email' => 'ian@smithco.test', 'phone' => '', 'service' => 'Free Data Health Check', 'message' => 'Data health score: 48/100', 'source' => 'Health Check', 'status' => 'call_booked', 'created_at' => $ago(3)]);
+$l1 = insert('leads', ['name' => 'Lerato Dlamini', 'company' => 'Dlamini Logistics', 'email' => 'lerato@dlamini.test', 'phone' => '082 000 0000', 'service' => 'Workflow automation', 'message' => 'We retype every delivery note into Sage. Can this be automated?', 'source' => 'Contact form', 'status' => 'new', 'created_at' => $ago(0.2)]);
+$l2 = insert('leads', ['name' => 'Ian Smith', 'company' => 'Smith & Co', 'email' => 'ian@smithco.test', 'phone' => '', 'service' => 'Free Data Health Check', 'message' => 'Data health score: 48/100', 'source' => 'Health Check', 'status' => 'call_booked', 'created_at' => $ago(3)]);
+
+// CRM: deals across the pipeline, contact history and follow-ups
+$day = fn(int $n) => date('Y-m-d', strtotime("$n days"));
+$deal = function (array $row) use ($ago) { return insert('deals', $row + ['company_id' => null, 'lead_id' => null, 'org_name' => '', 'contact_phone' => '', 'service' => '', 'notes' => '', 'next_step' => '', 'expected_close' => null, 'lost_reason' => null, 'closed_at' => null, 'created_at' => $ago(12), 'updated_at' => $ago(1)]); };
+$hist = fn(int $dealId, string $kind, string $body, float $days, ?int $cid = null, ?int $lid = null) => insert('interactions', ['deal_id' => $dealId, 'company_id' => $cid, 'lead_id' => $lid, 'user_id' => 1, 'kind' => $kind, 'body' => $body, 'created_at' => $ago($days)]);
+$d1 = $deal(['title' => 'Sage delivery-note automation', 'lead_id' => $l1, 'org_name' => 'Dlamini Logistics', 'contact_name' => 'Lerato Dlamini', 'contact_email' => 'lerato@dlamini.test', 'contact_phone' => '082 000 0000', 'service' => 'Workflow automation', 'value' => 45000, 'stage' => 'discovery', 'expected_close' => $day(20), 'next_step' => 'Discovery call Tuesday 10:00']);
+$hist($d1, 'stage', 'Added to the pipeline from a Contact form enquiry.', 0.15, null, $l1);
+$hist($d1, 'call', "Quick intro call. ±60 delivery notes a day retyped into Sage by two people. Wants it live before March.", 0.1, null, $l1);
+$d2 = $deal(['title' => 'Monthly sales dashboard', 'company_id' => $c1, 'org_name' => 'Karoo Coffee Roasters', 'contact_name' => 'Thandi Mokoena', 'contact_email' => 'client@seamwise.test', 'service' => 'Data management & dashboards', 'value' => 18000, 'stage' => 'proposal', 'expected_close' => $day(-2), 'next_step' => 'Chase proposal sent last week']);
+$hist($d2, 'email', "To: client@seamwise.test\nSubject: Proposal: monthly sales dashboard\n\nHi Thandi, attached is the proposal we discussed.", 6, $c1);
+$d3 = $deal(['title' => 'Systems & data audit', 'company_id' => $c2, 'org_name' => 'Bright Path Accounting', 'contact_name' => 'Pieter Botha', 'contact_email' => 'pieter@brightpath.test', 'service' => 'Not sure yet, start with a systems check', 'value' => 15000, 'stage' => 'won', 'closed_at' => $ago(5), 'created_at' => $ago(20)]);
+$hist($d3, 'stage', 'Moved to Won', 5, $c2);
+$d4 = $deal(['title' => 'Data health clean-up', 'lead_id' => $l2, 'org_name' => 'Smith & Co', 'contact_name' => 'Ian Smith', 'contact_email' => 'ian@smithco.test', 'service' => 'Data management & dashboards', 'value' => 28000, 'stage' => 'negotiation', 'expected_close' => $day(7), 'next_step' => 'Agree start date']);
+$deal(['title' => 'AI quoting assistant', 'org_name' => 'Cape Joinery', 'contact_name' => 'Sipho Ndlovu', 'contact_email' => 'sipho@capejoinery.test', 'service' => 'AI assistants & agents', 'value' => 60000, 'stage' => 'lead', 'next_step' => 'Reply to LinkedIn message']);
+$deal(['title' => 'Website rebuild', 'org_name' => 'Fynbos Guest House', 'contact_name' => 'Anna Muller', 'contact_email' => 'anna@fynbos.test', 'service' => 'Website development', 'value' => 25000, 'stage' => 'lost', 'lost_reason' => 'Budget next year', 'closed_at' => $ago(9)]);
+insert('tasks', ['title' => 'Chase dashboard proposal', 'due_date' => $day(-1), 'deal_id' => $d2, 'company_id' => $c1, 'created_at' => $ago(6)]);
+insert('tasks', ['title' => 'Prepare discovery call questions', 'due_date' => $day(0), 'deal_id' => $d1, 'lead_id' => $l1, 'created_at' => $ago(0.1)]);
+insert('tasks', ['title' => 'Send start-date options', 'due_date' => $day(2), 'deal_id' => $d4, 'lead_id' => $l2, 'created_at' => $ago(1)]);
 
 echo "Offline test data ready.\n  Admin:  admin@seamwise.test  /  admin-test-1\n  Client: client@seamwise.test /  client-test-1\n";
