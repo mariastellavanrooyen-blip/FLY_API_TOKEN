@@ -100,6 +100,15 @@ function schema_sql(): array {
     ];
 }
 function migrate(): void { foreach (schema_sql() as $sql) db()->exec($sql); }
+// Bump this whenever schema_sql() gains a table, so an uploaded update adds it to the live database.
+const SCHEMA_VERSION = 2;
+/** Creates any missing tables. Offline (SQLite) on every request; on MySQL once per SCHEMA_VERSION. */
+function ensure_schema(): void {
+    if (cfg('db_driver') !== 'mysql') { migrate(); return; }
+    $marker = APP_DIR . '/storage/schema-v' . SCHEMA_VERSION . '.done';
+    if (is_file($marker)) return;
+    try { migrate(); @file_put_contents($marker, now()); } catch (Throwable $e) { /* wrong database details: the setup page explains */ }
+}
 function installed(): bool {
     try { return (int) val("SELECT COUNT(*) FROM users WHERE role = 'admin'") > 0; } catch (Throwable $e) { return false; }
 }

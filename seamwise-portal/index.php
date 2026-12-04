@@ -6,7 +6,7 @@ require __DIR__ . '/lib/app.php';
 require __DIR__ . '/lib/layout.php';
 start_session();
 
-if (cfg('db_driver') !== 'mysql') migrate(); // offline testing: tables are created automatically
+ensure_schema(); // creates missing tables (offline test database, or after uploading an update)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') check_csrf();
 
 $r = (string) ($_GET['r'] ?? '');

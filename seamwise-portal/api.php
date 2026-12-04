@@ -15,7 +15,7 @@ header('Cache-Control: no-store');
 function out(int $code, array $data): never { http_response_code($code); echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT); exit; }
 function fail(int $code, string $msg): never { out($code, ['error' => $msg]); }
 
-if (cfg('db_driver') !== 'mysql') migrate();
+ensure_schema();
 
 /* ---- authentication ---- */
 $auth = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');

@@ -47,6 +47,8 @@ To try the **chat assistant** as a visitor would, open http://localhost:8000/dev
    Both the homepage form and the Health Check form post to `contact.php`, so both are captured. Health Check enquiries are labelled "Health Check".
 6. **Add a "Client login" link** to your site's menu pointing to `https://seamwise.co.za/portal/`.
 
+**Updating later:** upload the new files over the old ones in `public_html/portal/` (your `config.php` and data are kept). Any new database tables are added automatically on the next visit.
+
 To make sure emails reach inboxes, check that **cPanel → Email Deliverability** shows SPF and DKIM as valid for seamwise.co.za.
 
 ## 3. Extras: CRM, API, phone app and AI chat assistant
