@@ -19,7 +19,7 @@ require __DIR__ . '/pages/client.php';
 $routes = [
     'install' => 'page_install', 'login' => 'page_login', 'logout' => 'page_logout', 'forgot' => 'page_forgot', 'set-password' => 'page_set_password', 'account' => 'page_account',
     'admin' => 'admin_dashboard', 'admin/requests' => 'admin_requests', 'admin/request' => 'admin_request', 'admin/clients' => 'admin_clients', 'admin/client' => 'admin_client',
-    'admin/leads' => 'admin_leads', 'admin/emails' => 'admin_emails',
+    'admin/leads' => 'admin_leads', 'admin/emails' => 'admin_emails', 'admin/api' => 'admin_api',
     'client' => 'client_dashboard', 'client/requests' => 'client_requests', 'client/new' => 'client_new', 'client/request' => 'client_request', 'client/projects' => 'client_projects',
 ];
 

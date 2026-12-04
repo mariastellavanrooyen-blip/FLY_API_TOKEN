@@ -30,4 +30,17 @@ return [
     'mail_from_name' => 'Seamwise',
     // Where "new request" and "new lead" alerts go.
     'admin_alert_email' => 'maria@seamwise.co.za',
+
+    // AI chat assistant on seamwise.co.za ---------------------------------
+    // 'demo'   = simple built-in answers, no AI and no cost (good for testing).
+    // 'claude' = real answers from Claude. Needs an Anthropic API key from
+    //            console.anthropic.com (Settings > API keys).
+    // 'off'    = assistant switched off.
+    'assistant_mode' => 'demo',
+    'anthropic_api_key' => '',
+    'assistant_model' => 'claude-opus-5-5',
+    // Websites allowed to show the chat (your domain with and without www).
+    'assistant_allowed_origins' => ['https://seamwise.co.za', 'https://www.seamwise.co.za', 'http://localhost:8000'],
+    // Messages one visitor can send per hour (keeps the AI bill predictable).
+    'assistant_hourly_limit' => 30,
 ];

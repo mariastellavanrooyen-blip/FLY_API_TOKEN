@@ -28,6 +28,10 @@ jobs:
       - name: Check PHP files
         run: for f in $(find seamwise-portal -name '*.php'); do php -l "$f"; done
 
+      - name: Install the Anthropic PHP SDK (used by the AI assistant)
+        working-directory: seamwise-portal
+        run: composer install --no-dev --optimize-autoloader --no-interaction
+
       - name: Upload to cPanel
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:

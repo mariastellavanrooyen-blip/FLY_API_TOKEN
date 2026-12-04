@@ -152,3 +152,10 @@ th{border-top:0;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;co
   .topbar .btn .lbl{display:none}
 }
 @media (max-width:420px){ .kv{grid-template-columns:86px 1fr} .g4{grid-template-columns:1fr 1fr} .stat .n{font-size:1.7rem} }
+
+/* API page */
+.code{background:#121315;border:1px solid var(--line);padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.6;color:var(--ink-2);white-space:pre}
+.nowrap{white-space:nowrap}
+.newkey{border-color:var(--accent);margin-bottom:18px}
+.mono.big{font-size:1rem;word-break:break-all;color:var(--ink)}
+@media (max-width:860px){ .tabbar a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px} }

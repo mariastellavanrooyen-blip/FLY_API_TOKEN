@@ -280,3 +280,41 @@ function admin_emails(): void {
     $body .= ($rows ? '' : '<div class="card empty">No emails yet.</div>') . '</div>';
     page('Emails', $body);
 }
+
+function admin_api(): void {
+    require_role('admin');
+    $newKey = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (post('action') === 'create') {
+            $newKey = 'sw_' . bin2hex(random_bytes(24));
+            insert('api_keys', ['name' => mb_substr(post('name') ?: 'Automation', 0, 80), 'key_hash' => hash('sha256', $newKey), 'key_hint' => substr($newKey, 0, 7) . '…' . substr($newKey, -4), 'created_at' => now()]);
+            $_SESSION['new_api_key'] = $newKey;
+            flash('Key created. Copy it now: it is shown only once.');
+        } elseif (post('action') === 'revoke') {
+            q('UPDATE api_keys SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL', [now(), (int) post('id')]);
+            flash('Key revoked. Anything using it stops working straight away.');
+        }
+        redirect('admin/api');
+    }
+    $newKey = $_SESSION['new_api_key'] ?? ''; unset($_SESSION['new_api_key']);
+    $keys = all('SELECT * FROM api_keys ORDER BY revoked_at IS NOT NULL, id DESC');
+    $base = rtrim((string) cfg('base_url'), '/') . '/api.php';
+    $body = ($newKey ? '<div class="card newkey"><p class="eyebrow">YOUR NEW API KEY · SHOWN ONCE</p><p><code class="mono big" id="newkey">' . h($newKey) . '</code></p><button class="btn sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\'newkey\').textContent);this.textContent=\'Copied\'">Copy</button><p class="small muted gap-top">Paste it into n8n, Make or Zapier as a header: <span class="mono">Authorization: Bearer ' . h($newKey) . '</span>. Keep it secret, like a password.</p></div>' : '')
+        . '<div class="detail"><div class="stack"><div class="card"><h2>What the API does</h2><p class="muted">It lets your automation tools work with the portal: send new leads in from anywhere, pull new leads into your CRM, create clients, update project progress, and open or update support requests.</p>'
+        . '<div class="table-wrap"><table><thead><tr><th>Call</th><th>What it does</th></tr></thead><tbody>';
+    $eps = [['GET', 'ping', 'Check the key works'], ['GET', 'leads&status=new', 'List leads (filters: status, since=2026-12-01)'], ['POST', 'leads', 'Add a lead {name, email, company, phone, service, message, source}'],
+        ['PATCH', 'leads&id=5', 'Update a lead {status, notes}'], ['GET', 'clients', 'List clients'], ['GET', 'clients&id=2', 'One client with contacts and projects'],
+        ['POST', 'clients', 'Add a client {company, contact, email, phone, plan, invite: true}'], ['GET', 'projects&client_id=2', 'List projects'], ['POST', 'projects', 'Add a project {client_id, name, stage, status, progress, due_date, summary}'],
+        ['PATCH', 'projects&id=3', 'Update a project {progress, status, stage, summary, due_date}'], ['GET', 'requests&status=open', 'List support requests (status: open, all, new, …)'],
+        ['GET', 'requests&id=7', 'One request with its messages'], ['POST', 'requests', 'Open a request {client_id, subject, details, priority, category}'],
+        ['PATCH', 'requests&id=7', 'Update a request {status, priority}'], ['POST', 'notes', 'Private note on a request {request_id, body}']];
+    foreach ($eps as [$m, $p, $d]) $body .= '<tr><td class="mono nowrap"><b>' . $m . '</b> ?r=' . h($p) . '</td><td>' . h($d) . '</td></tr>';
+    $body .= '</tbody></table></div><h3 class="gap-top">Try it</h3><pre class="code">curl -H "Authorization: Bearer YOUR_KEY" \\\n  "' . h($base) . '?r=ping"\n\ncurl -X POST -H "Authorization: Bearer YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"name":"Sam","email":"sam@example.com","message":"Hi"}\' \\\n  "' . h($base) . '?r=leads"</pre>'
+        . '<p class="small muted">If your tool can\'t send PATCH, send POST with the header <span class="mono">X-HTTP-Method-Override: PATCH</span>. Everything is JSON. Errors come back as {"error": "…"} with a 4xx status.</p></div></div>'
+        . '<aside class="stack"><form class="card" method="post">' . csrf_field() . '<input type="hidden" name="action" value="create"><h3>Create a key</h3><div class="field"><label for="kn">Name (where it will be used)</label><input id="kn" name="name" placeholder="e.g. n8n, Make, HubSpot" required maxlength="80"></div><button class="btn primary wide" type="submit">Create key</button><p class="small muted gap-top">Use a separate key for each tool, so you can switch one off without breaking the others.</p></form>'
+        . '<div class="card"><h3>Your keys</h3>';
+    foreach ($keys as $k) $body .= '<div class="contact"><div><b>' . h($k['name']) . '</b><br><span class="mono small">' . h($k['key_hint']) . '</span><br><span class="small muted">' . ($k['revoked_at'] ? 'revoked ' . h(fmt_d($k['revoked_at'])) : 'last used ' . h($k['last_used'] ? ago($k['last_used']) : 'never')) . '</span></div>'
+        . (!$k['revoked_at'] ? '<form method="post" onsubmit="return confirm(\'Revoke this key? Tools using it will stop working.\')">' . csrf_field() . '<input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="' . (int) $k['id'] . '"><button class="btn sm danger" type="submit">Revoke</button></form>' : '') . '</div>';
+    $body .= ($keys ? '' : '<p class="small muted">No keys yet.</p>') . '</div></aside></div>';
+    page('API', $body);
+}

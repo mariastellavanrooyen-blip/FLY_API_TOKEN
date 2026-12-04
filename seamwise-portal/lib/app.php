@@ -86,6 +86,8 @@ function schema_sql(): array {
             source {$s(40)} NOT NULL, status {$s(20)} NOT NULL DEFAULT 'new', notes $text, company_id $fk NULL, created_at $dt NOT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS emails (id $pk, to_email {$s(200)} NOT NULL, subject {$s(250)} NOT NULL, body $text NOT NULL, status {$s(40)} NOT NULL, related {$s(40)}, created_at $dt NOT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS login_attempts (id $pk, ip {$s(64)} NOT NULL, email {$s(200)}, created_at $dt NOT NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS api_keys (id $pk, name {$s(80)} NOT NULL, key_hash {$s(64)} NOT NULL UNIQUE, key_hint {$s(20)} NOT NULL, created_at $dt NOT NULL, last_used $dt, revoked_at $dt)$tail",
+        "CREATE TABLE IF NOT EXISTS assistant_log (id $pk, ip {$s(64)} NOT NULL, created_at $dt NOT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS activity (id $pk, request_id $fk NULL, company_id $fk NULL, user_id $fk NULL, text {$s(255)} NOT NULL, created_at $dt NOT NULL)$tail",
     ];
 }

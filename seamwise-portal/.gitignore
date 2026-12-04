@@ -2,3 +2,4 @@ config.php
 storage/*
 !storage/.htaccess
 !storage/.gitkeep
+vendor/

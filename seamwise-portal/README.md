@@ -26,12 +26,14 @@ Open http://localhost:8000. Offline it uses a small test database file (SQLite) 
 
 Run the command again to start over with fresh test data.
 
+To try the **chat assistant** as a visitor would, open http://localhost:8000/dev/website-demo.html (a stand-in for your homepage) and click **Ask Seamwise** in the bottom corner.
+
 ## 2. Put it on seamwise.co.za (cPanel)
 
 1. **Create the database.** In cPanel, open **MySQL® Database Wizard**. Create a database (e.g. `seamwise`), a user with a strong password, and tick **ALL PRIVILEGES**. Note the full names cPanel shows; they start with your cPanel username, e.g. `abcd_seamwise`.
 2. **Upload the files** into `public_html/portal/`, either:
    - **with GitHub** (recommended): add the three FTP secrets listed at the top of `.github/workflows/deploy-seamwise-portal.yml`, then **Actions → Deploy Seamwise portal → Run workflow**; or
-   - by hand: upload everything in this folder except `dev/` using cPanel **File Manager**.
+   - by hand: run `composer install --no-dev` in this folder first, then upload everything except `dev/` (including the `vendor/` folder it creates, which the AI assistant needs) using cPanel **File Manager**.
 3. **Create `config.php`.** In File Manager, copy `portal/config.sample.php` to `portal/config.php` and edit it:
    - `'db_driver' => 'mysql'` plus the database name, user and password from step 1
    - `'base_url' => 'https://seamwise.co.za/portal'`
@@ -47,12 +49,41 @@ Run the command again to start over with fresh test data.
 
 To make sure emails reach inboxes, check that **cPanel → Email Deliverability** shows SPF and DKIM as valid for seamwise.co.za.
 
+## 3. Extras: API, phone app and AI chat assistant
+
+### Phone app
+The portal installs like an app (it is a PWA). On Android/Chrome or a computer, press **Install app** in the menu. On iPhone, open the portal in Safari, tap **Share → Add to Home Screen**. It opens full-screen with the Seamwise icon. Signed-in pages are never stored on the phone; with no signal it shows a short "you're offline" page.
+
+### API (for n8n, Make, Zapier, your CRM)
+Admin → **API** → give the key a name → **Create key**. The key is shown once; only a hash is stored. Revoke a key there at any time. Send it as a header:
+
+```bash
+curl -H "Authorization: Bearer sw_..." "https://seamwise.co.za/portal/api.php?r=leads&status=new"
+```
+
+The API page lists every call: leads, clients (with optional invite), projects, support requests and private notes. Everything is JSON. If a tool can't send PATCH, send POST with `X-HTTP-Method-Override: PATCH`.
+
+### AI chat assistant on your website
+1. Add this line before `</body>` on each page of seamwise.co.za where the chat should appear:
+   ```html
+   <script src="https://seamwise.co.za/portal/assets/assistant.js" defer></script>
+   ```
+2. In `config.php`, choose `assistant_mode`:
+   - `'demo'`: set answers, no AI, no cost (the default; good for checking the look).
+   - `'claude'`: real answers from Claude. Create an API key at **console.anthropic.com → Settings → API keys** and paste it into `anthropic_api_key`. Usage is billed by Anthropic.
+   - `'off'`: chat switched off.
+3. The assistant only knows what is in `lib/assistant.php` (services, prices, process). Update that text when your prices change.
+4. When a visitor leaves their name and email, the assistant saves it as a **lead** (source "AI assistant") with the chat transcript.
+
+Cost control: `assistant_hourly_limit` caps messages per visitor per hour, and only the sites in `assistant_allowed_origins` can use the chat. `assistant_model` sets the Claude model.
+
 ## Security built in
 
 - Passwords are stored hashed (`password_hash`). Invite and reset links are single-use, expire, and only a hash of them is stored.
 - Every form has CSRF protection. Logins are locked for 15 minutes after 8 failed attempts.
 - Clients can only ever see their own company's projects and requests. Private notes never reach clients.
 - `.htaccess` blocks web access to `config.php`, `lib/`, `pages/`, `storage/` and `dev/`, and forces https.
+- API keys are stored hashed and can be revoked. The `vendor/` folder and `composer.*` files are blocked from the web.
 - Session cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` on https.
 
 ## Files
@@ -65,7 +96,11 @@ pages/auth.php       setup, sign in, forgotten password, invite links, account
 pages/admin.php      admin portal
 pages/client.php     client portal
 lead-capture.php     connects contact.php to the Leads page
-assets/              styling and icon
+api.php              API for automation tools
+assistant.php        chat assistant endpoint (lib/assistant.php holds its knowledge)
+manifest.webmanifest, sw.js, offline.html   installable phone app
+assets/              styling, icons, app.js, assistant.js (the website chat)
+composer.json        Anthropic PHP SDK (installed into vendor/)
 config.sample.php    settings template (copy to config.php; never committed)
 dev/                 offline test tools (not uploaded)
 ```
