@@ -106,6 +106,17 @@
       .then(function () { busy = false; sendBtn.disabled = false; input.focus(); });
   }
 
+  // Sit above a cookie notice (e.g. #sw-consent) so its buttons stay tappable.
+  function lift() {
+    var c = document.getElementById('sw-consent'), h = 0;
+    if (c && getComputedStyle(c).display !== 'none') h = c.getBoundingClientRect().height + 28;
+    launch.style.bottom = h ? 'calc(' + h + 'px + env(safe-area-inset-bottom))' : '';
+  }
+  var consent = document.getElementById('sw-consent');
+  if (consent && window.MutationObserver) new MutationObserver(lift).observe(consent, { attributes: true, attributeFilter: ['style', 'hidden', 'class'] });
+  window.addEventListener('resize', lift);
+  lift();
+
   launch.addEventListener('click', open);
   root.querySelector('.sw-close').addEventListener('click', close);
   panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
