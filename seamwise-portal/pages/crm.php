@@ -49,7 +49,7 @@ function crm_history(string $col, int $id, bool $showDeal = false): string {
         $who = $i['author'] ?: ($i['via'] ?: 'Automation');
         $o .= '<li class="k-' . h($i['kind']) . '"><header><span class="badge">' . h(INTERACTION_KINDS[$i['kind']] ?? 'Update') . '</span><span class="muted">' . h($who) . ' · ' . h(fmt_dt($i['created_at'])) . '</span>'
             . ($showDeal && $i['deal_title'] ? '<span class="muted">· <a href="' . h(url('admin/deal', ['id' => $i['deal_id']])) . '">' . h($i['deal_title']) . '</a></span>' : '') . '</header>'
-            . '<div class="body">' . nl2br(h($i['body'])) . '</div></li>';
+            . '<div class="body">' . linkify($i['body']) . '</div></li>';
     }
     return $o . '</ol>';
 }

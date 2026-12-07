@@ -88,6 +88,8 @@ The API page lists every call: leads, CRM deals, follow-ups and contact history,
 3. The assistant only knows what is in `lib/assistant.php` (services, prices, process). Update that text when your prices change.
 4. When a visitor leaves their name and email, the assistant saves it as a **lead** (source "AI assistant") with the chat transcript.
 
+The chat works on your own domain (with and without www) without any extra setting; `assistant_allowed_origins` is only needed for other sites.
+
 Cost control: `assistant_hourly_limit` caps messages per visitor per hour, and only the sites in `assistant_allowed_origins` can use the chat. `assistant_model` sets the Claude model.
 
 ## Security built in

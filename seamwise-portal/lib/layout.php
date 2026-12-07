@@ -20,6 +20,10 @@ function icon(string $n): string {
     return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' . $p . '</svg>';
 }
 
+/** Escapes text, keeps line breaks and makes web addresses tappable. */
+function linkify(?string $text): string {
+    return preg_replace('~https?://[^\s<]+[^\s<.,;:!?)\]]~', '<a href="$0" target="_blank" rel="noopener noreferrer">$0</a>', nl2br(h($text)));
+}
 function status_badge(string $s): string { return '<span class="badge s-' . h($s) . '">' . h(REQUEST_STATUSES[$s] ?? $s) . '</span>'; }
 function prio_badge(string $p): string { return '<span class="badge p-' . h($p) . '">' . h(PRIORITIES[$p] ?? $p) . '</span>'; }
 function options(array $map, ?string $sel, bool $useKeys = true): string {
@@ -50,7 +54,7 @@ function page(string $title, string $body, string $actions = ''): never {
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">',
         '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">',
         '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Seamwise"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
-        '<link rel="stylesheet" href="assets/portal.css?v=3"><script src="assets/app.js?v=2" defer></script></head><body>';
+        '<link rel="stylesheet" href="assets/portal.css?v=4"><script src="assets/app.js?v=2" defer></script></head><body>';
     if (!$u) {
         echo '<main class="auth">', $f ? '<div class="flash ' . h($f['type']) . '" role="status">' . h($f['msg']) . '</div>' : '', $body, '</main></body></html>';
         exit;
@@ -103,7 +107,7 @@ function thread(array $req, bool $staff): string {
     foreach ($msgs as $m) {
         $cls = $m['internal'] ? 'note' : ((int) $m['user_id'] === (int) $me ? 'mine' : '');
         $who = $m['author'] ? h($m['author']) . ($m['author_role'] === 'admin' ? ' · Seamwise' : '') : 'Automation';
-        $o .= '<article class="msg ' . $cls . '"><header>' . ($m['internal'] ? '<b>Private note</b> · ' : '') . '<b>' . $who . '</b><span class="sp"></span><time>' . h(fmt_dt($m['created_at'])) . '</time></header><div class="body">' . nl2br(h($m['body'])) . '</div></article>';
+        $o .= '<article class="msg ' . $cls . '"><header>' . ($m['internal'] ? '<b>Private note</b> · ' : '') . '<b>' . $who . '</b><span class="sp"></span><time>' . h(fmt_dt($m['created_at'])) . '</time></header><div class="body">' . linkify($m['body']) . '</div></article>';
     }
     return $o . '</div>';
 }

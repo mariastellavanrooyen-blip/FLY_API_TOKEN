@@ -1,8 +1,8 @@
 // Seamwise portal app: makes it installable and shows a friendly page when offline.
 // Pages with client data are never stored on the device (they always come from the server),
 // so nothing private stays behind on a shared phone or laptop.
-const CACHE = 'seamwise-portal-v2';
-const SHELL = ['offline.html', 'assets/portal.css?v=3', 'assets/app.js?v=2', 'assets/favicon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png'];
+const CACHE = 'seamwise-portal-v3';
+const SHELL = ['offline.html', 'assets/portal.css?v=4', 'assets/app.js?v=2', 'assets/favicon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

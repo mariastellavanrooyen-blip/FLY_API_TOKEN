@@ -14,9 +14,9 @@ function seamwise_capture_lead(array $post, ?string $source = null): void {
         if (trim((string) ($post['website'] ?? '')) !== '') return;           // honeypot filled in = spam
         if (!filter_var(trim((string) ($post['email'] ?? '')), FILTER_VALIDATE_EMAIL)) return;
         require_once __DIR__ . '/lib/app.php';
-        migrate(); // creates the tables if the portal hasn't been set up yet
+        ensure_schema(); // creates the tables if they don't exist yet
         $source ??= (($post['service'] ?? '') === 'Free Data Health Check') ? 'Health Check' : 'Contact form';
-        save_lead($post, $source);
+        save_lead($post, $source, false); // contact.php already emails you, so no second alert
     } catch (Throwable $e) {
         error_log('Seamwise lead capture failed: ' . $e->getMessage());
     }

@@ -6,12 +6,23 @@ declare(strict_types=1);
 require __DIR__ . '/lib/app.php';
 require __DIR__ . '/lib/assistant.php';
 
+// Sites allowed to show the chat. Default: the portal's own domain, with and without www.
+function allowed_origins(): array {
+    $set = cfg('assistant_allowed_origins');
+    if (is_array($set) && $set) return $set;
+    $u = parse_url((string) cfg('base_url', ''));
+    if (empty($u['host'])) return [];
+    $host = preg_replace('/^www\./', '', $u['host']);
+    $scheme = $u['scheme'] ?? 'https';
+    return ["$scheme://$host", "$scheme://www.$host"];
+}
+
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-if ($origin !== '' && in_array($origin, (array) cfg('assistant_allowed_origins', []), true)) {
+if ($origin !== '' && in_array($origin, allowed_origins(), true)) {
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Vary: Origin');
     header('Access-Control-Allow-Methods: POST, OPTIONS');
@@ -23,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') reply_json(204, []);
 if (cfg('assistant_mode', 'demo') === 'off') reply_json(503, ['error' => 'The assistant is switched off.']);
 if ($_SERVER['REQUEST_METHOD'] === 'GET') reply_json(200, ['ok' => true, 'mode' => cfg('assistant_mode', 'demo')]);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') reply_json(405, ['error' => 'Use POST.']);
-if ($origin !== '' && !in_array($origin, (array) cfg('assistant_allowed_origins', []), true)) reply_json(403, ['error' => 'This website is not allowed to use the assistant.']);
+if ($origin !== '' && !in_array($origin, allowed_origins(), true)) reply_json(403, ['error' => 'This website is not allowed to use the assistant.']);
 
 migrate();
 

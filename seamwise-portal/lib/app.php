@@ -233,12 +233,12 @@ function log_activity(string $text, ?int $requestId = null, ?int $companyId = nu
 function company_contacts(int $companyId): array { return all("SELECT * FROM users WHERE company_id = ? AND role = 'client' AND active = 1", [$companyId]); }
 
 /** Saves a website enquiry (used by lead-capture.php and the portal itself). Returns the new lead id. */
-function save_lead(array $in, string $source): int {
+function save_lead(array $in, string $source, bool $alert = true): int {
     $clip = fn($k, $n) => mb_substr(trim((string) ($in[$k] ?? '')), 0, $n);
     $id = insert('leads', ['name' => $clip('name', 120) ?: 'Unknown', 'company' => $clip('company', 160), 'email' => strtolower($clip('email', 200)), 'phone' => $clip('phone', 40),
         'service' => $clip('service', 80), 'message' => $clip('message', 5000), 'source' => mb_substr($source, 0, 40), 'status' => 'new', 'created_at' => now()]);
-    if ($alert = cfg('admin_alert_email')) {
-        send_mail($alert, 'New website enquiry: ' . ($clip('name', 120) ?: 'Unknown') . ($clip('company', 160) ? ' (' . $clip('company', 160) . ')' : ''),
+    if ($alert && ($to = cfg('admin_alert_email'))) {
+        send_mail($to, 'New website enquiry: ' . ($clip('name', 120) ?: 'Unknown') . ($clip('company', 160) ? ' (' . $clip('company', 160) . ')' : ''),
             "Name: {$clip('name',120)}\nCompany: {$clip('company',160)}\nEmail: {$clip('email',200)}\nPhone: {$clip('phone',40)}\nService: {$clip('service',80)}\nSource: $source\n\n{$clip('message',5000)}\n\nOpen in the portal: " . abs_url('admin/leads'), 'lead:' . $id);
     }
     return $id;

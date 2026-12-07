@@ -263,7 +263,7 @@ function admin_leads(): void {
     foreach ($rows as $l) {
         $body .= '<details class="card lead" id="lead' . (int) $l['id'] . '"' . ($openId === (int) $l['id'] ? ' open' : '') . '><summary><span class="badge l-' . h($l['status']) . '">' . h(LEAD_STATUSES[$l['status']] ?? $l['status']) . '</span> <b>' . h($l['name']) . '</b>' . ($l['company'] ? ' · ' . h($l['company']) : '') . ' <span class="muted small">· ' . h($l['service'] ?: 'General') . ' · ' . h(ago($l['created_at'])) . ' · ' . h($l['source']) . '</span></summary>'
             . '<dl class="kv gap-top"><dt>Email</dt><dd><a href="mailto:' . h($l['email']) . '">' . h($l['email']) . '</a></dd>' . ($l['phone'] ? '<dt>Phone</dt><dd><a href="tel:' . h($l['phone']) . '">' . h($l['phone']) . '</a> · <a href="https://wa.me/' . h(preg_replace('/\D/', '', preg_replace('/^0/', '27', (string) $l['phone']))) . '">WhatsApp</a></dd>' : '') . '<dt>Received</dt><dd>' . h(fmt_dt($l['created_at'])) . '</dd></dl>'
-            . ($l['message'] ? '<p class="pre">' . nl2br(h($l['message'])) . '</p>' : '')
+            . ($l['message'] ? '<p class="pre">' . linkify($l['message']) . '</p>' : '')
             . '<form method="post" class="gap-top">' . csrf_field() . '<input type="hidden" name="id" value="' . (int) $l['id'] . '"><div class="row"><div class="field"><label>Status</label><select name="status">' . options(LEAD_STATUSES, $l['status']) . '</select></div></div>'
             . '<div class="field"><label>Notes</label><textarea name="notes" rows="2">' . h($l['notes']) . '</textarea></div><button class="btn" type="submit">Save</button></form>'
             . crm_lead_actions($l)
@@ -280,7 +280,7 @@ function admin_emails(): void {
     $rows = all('SELECT * FROM emails ORDER BY created_at DESC, id DESC LIMIT 200');
     $body = (cfg('mail_mode') !== 'mail' ? '<div class="callout">Test mode: emails are saved here but not sent. Set <span class="mono">mail_mode</span> to <span class="mono">mail</span> in config.php on the live site.</div>' : '')
         . '<div class="stack gap-top">';
-    foreach ($rows as $e) $body .= '<details class="card"><summary><span class="badge' . ($e['status'] === 'failed' ? ' p-urgent' : '') . '">' . h($e['status']) . '</span> <b>' . h($e['subject']) . '</b> <span class="muted small">→ ' . h($e['to_email']) . ' · ' . h(fmt_dt($e['created_at'])) . '</span></summary><p class="pre gap-top">' . nl2br(h($e['body'])) . '</p></details>';
+    foreach ($rows as $e) $body .= '<details class="card"><summary><span class="badge' . ($e['status'] === 'failed' ? ' p-urgent' : '') . '">' . h($e['status']) . '</span> <b>' . h($e['subject']) . '</b> <span class="muted small">→ ' . h($e['to_email']) . ' · ' . h(fmt_dt($e['created_at'])) . '</span></summary><p class="pre gap-top">' . linkify($e['body']) . '</p></details>';
     $body .= ($rows ? '' : '<div class="card empty">No emails yet.</div>') . '</div>';
     page('Emails', $body);
 }
