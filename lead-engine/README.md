@@ -34,6 +34,14 @@ How the engine gets the most out of the free Google allowance (30 calls a day):
 - **Most productive searches first.** Every search is logged. *System → What's working* shows qualified
   leads per Google call by source, practice type and town, and the engine ranks waiting searches by those
   numbers. New towns and types start at the overall average, so each gets a fair try.
+- **Strong search keywords, learned per practice type.** Google is searched with 73 specific, high-intent
+  keywords clients actually type, such as "divorce attorney", "RAF claims attorney", "conveyancer",
+  "orthodontist", "biokineticist", "SARS tax practitioner" and "medical aid broker". Each surfaces firms the
+  generic term misses. Each search uses the 3 keywords that have produced the most qualified leads per call
+  so far; untested keywords get their turn, and a town keeps getting keywords it hasn't been searched with yet.
+  A productive town comes back after 7 days for its untried keywords instead of waiting a month.
+  *System → What's working → Best search keywords* shows which ones pay off. Edit the lists in
+  `leadengine/targets.py`.
 - **No paying twice for the same firms.** Google returns up to 3 pages (60 firms) per search. The engine
   reads the next page only while most results are new, and stops as soon as 70% of a page is firms it already has.
 - **Dry searches wait longer.** A search that found fewer than 3 new firms is repeated after 90 days instead of 30.

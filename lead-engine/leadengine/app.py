@@ -293,6 +293,7 @@ def yield_report(sess=Depends(current_session), conn=Depends(get_conn)):
         "by_category": metrics.yield_by(conn, "category"),
         "best_towns": towns[:10],
         "weakest_towns": [t for t in towns if t["calls"] >= 3][-10:][::-1],
+        "keywords": metrics.phrase_yield(conn)[:25],
     }
 
 

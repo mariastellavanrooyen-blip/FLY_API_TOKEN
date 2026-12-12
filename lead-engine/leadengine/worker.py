@@ -8,6 +8,8 @@ Each cycle: run the most promising search that's due, then check websites.
 - Searches that keep finding new firms are repeated every RESEARCH_AFTER_DAYS;
   ones that found almost nothing new wait three times as long.
 - Google pages stop early once a page is mostly firms we already have.
+- Each Google search uses the PHRASES_PER_RUN best keywords for its practice type
+  (learned from qualified leads per call), trying untested keywords along the way.
 - New leads get their website checked (CHECK_WORKERS at a time); every lead's
   website is checked again after RECHECK_DAYS, and a site going down is recorded."""
 import json
@@ -33,6 +35,8 @@ LOW_YIELD_NEW = 3       # a search that found fewer new firms than this...
 LOW_YIELD_WAIT = 3      # ...waits this many times longer before it runs again
 RERUN_WEIGHT = 0.5      # repeat searches mostly find known firms, so rank them lower
 SOURCE_ORDER = {"lssa": 0, "google_places": 1, "openstreetmap": 2}
+PHRASES_PER_RUN = 3     # Google keywords tried per search; the best-performing go first
+FOLLOW_UP_DAYS = 7      # a productive town gets its untried keywords a week later, not a month
 _running = True
 
 
@@ -76,10 +80,20 @@ def due_jobs(conn, skip_sources: set[str]) -> list:
     now = datetime.now(timezone.utc)
     normal = (now - timedelta(days=config.RESEARCH_AFTER_DAYS)).isoformat()
     slow = (now - timedelta(days=config.RESEARCH_AFTER_DAYS * LOW_YIELD_WAIT)).isoformat()
+    follow_up = (now - timedelta(days=FOLLOW_UP_DAYS)).isoformat()
     q = ("SELECT * FROM search_jobs WHERE source IN (%s) AND (last_run_at IS NULL "
          "OR (last_run_at < ? AND (last_found >= ? OR last_error IS NOT NULL)) OR last_run_at < ?)"
          ) % ",".join("?" * len(active))
-    return conn.execute(q, (*active, normal, LOW_YIELD_NEW, slow)).fetchall()
+    jobs = conn.execute(q, (*active, normal, LOW_YIELD_NEW, slow)).fetchall()
+    if "google_places" in active:
+        # Productive Google searches with keywords not yet tried in that town come back after a week.
+        seen = {j["id"] for j in jobs}
+        for j in conn.execute("SELECT * FROM search_jobs WHERE source = 'google_places' AND last_run_at < ? "
+                              "AND last_found >= ? AND last_error IS NULL", (follow_up, LOW_YIELD_NEW)):
+            if j["id"] not in seen and metrics.untried_phrases(
+                    conn, j["category"], CATEGORIES[j["category"]][1], j["town"]):
+                jobs.append(j)
+    return jobs
 
 
 def next_job(conn, skip_sources: set[str]):
@@ -127,14 +141,26 @@ def run_job(conn, job, client: httpx.Client) -> int:
     try:
         if job["source"] == "google_places":
             town = TOWN_BY_NAME[job["town"]]
-            for phrase in phrases:
-                for page in google_places.search_pages(conn, town, job["category"], phrase, sector, client):
-                    calls += 1
-                    results += len(page)
-                    new, known = _save(conn, page, job["id"])
-                    created += new
-                    if not page or known / len(page) >= KNOWN_STOP:
-                        break  # the rest of this search is mostly firms we have
+            best = metrics.rank_phrases(conn, job["category"], phrases, job["town"])[:PHRASES_PER_RUN]
+            for phrase in best:
+                p_calls = p_results = p_new = 0
+                try:
+                    for page in google_places.search_pages(conn, town, job["category"], phrase, sector, client):
+                        p_calls += 1
+                        p_results += len(page)
+                        for c in page:
+                            c["phrase"] = phrase
+                        new, known = _save(conn, page, job["id"])
+                        p_new += new
+                        if not page or known / len(page) >= KNOWN_STOP:
+                            break  # the rest of this search is mostly firms we have
+                finally:
+                    calls, results, created = calls + p_calls, results + p_results, created + p_new
+                    if p_calls:
+                        conn.execute(
+                            "INSERT INTO phrase_runs(job_id, category, phrase, town, ran_at, calls, results, new_leads) "
+                            "VALUES (?,?,?,?,?,?,?,?)",
+                            (job["id"], job["category"], phrase, job["town"], db.now(), p_calls, p_results, p_new))
         else:
             calls = 1
             if job["source"] == "lssa":

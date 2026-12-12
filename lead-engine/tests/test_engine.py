@@ -371,10 +371,13 @@ def test_google_paging_stops_when_page_is_mostly_known(conn, monkeypatch):
                        "AND town='Durban'").fetchone()
     with httpx.Client() as client:
         assert worker.run_job(conn, job, client) == 20
-    # phrase 1: page 1 all new, page 2 all known -> stop; phrase 2: page 1 all known -> stop
-    assert calls == [("attorneys", 0), ("attorneys", 1), ("law firm", 0)]
+    # keyword 1: page 1 all new, page 2 all known -> stop; keywords 2 and 3: page 1 all known -> stop
+    assert calls == [("attorneys", 0), ("attorneys", 1), ("law firm", 0), ("divorce attorney", 0)]
     run = conn.execute("SELECT calls, results, new_leads FROM job_runs").fetchone()
-    assert tuple(run) == (3, 60, 20)
+    assert tuple(run) == (4, 80, 20)
+    per_kw = conn.execute("SELECT phrase, calls, new_leads FROM phrase_runs ORDER BY id").fetchall()
+    assert [tuple(r) for r in per_kw] == [("attorneys", 2, 20), ("law firm", 1, 0), ("divorce attorney", 1, 0)]
+    assert conn.execute("SELECT DISTINCT found_by_phrase FROM leads").fetchone()[0] == "attorneys"
 
 
 def test_scheduler_prefers_productive_categories_and_waits_on_dry_searches(conn, monkeypatch):
@@ -447,7 +450,7 @@ def test_yield_report_and_backfill(conn, client):
     stats = client.get("/api/stats").json()
     assert stats["goal"]["today"] == 1 and stats["towns"] > 150
     y = client.get("/api/yield").json()
-    assert set(y) == {"by_source", "by_category", "best_towns", "weakest_towns"}
+    assert set(y) == {"by_source", "by_category", "best_towns", "weakest_towns", "keywords"}
 
 
 def test_backfill_marks_old_qualified_leads_without_flooding_email(tmp_path):
@@ -464,3 +467,44 @@ def test_backfill_marks_old_qualified_leads_without_flooding_email(tmp_path):
     row = conn.execute("SELECT qualified_at FROM leads").fetchone()
     assert row[0] == "2026-11-01T08:00:00+00:00"
     assert digest.gather(conn)["new_total"] == 0
+
+
+
+def test_keywords_ranked_by_qualified_leads_and_rotated_per_town(conn):
+    from leadengine import db, metrics, worker
+    worker.seed_jobs(conn)
+    phrases = ["attorneys", "law firm", "divorce attorney", "RAF claims attorney"]
+    job = conn.execute("SELECT id FROM search_jobs WHERE category='attorneys' AND town='Polokwane' "
+                       "AND source='openstreetmap'").fetchone()[0]
+    # in Polokwane, "RAF claims attorney" found 6 qualified leads from 2 calls; "attorneys" found none from 4
+    for phrase, calls in (("RAF claims attorney", 2), ("attorneys", 4)):
+        conn.execute("INSERT INTO phrase_runs(job_id, category, phrase, town, ran_at, calls) "
+                     "VALUES (?, 'attorneys', ?, 'Polokwane', ?, ?)", (job, phrase, db.now(), calls))
+    for i in range(6):
+        lid = _google_lead(conn, f"RAF Firm {i}", town="Polokwane", phone=f"01500001{i:02d}",
+                           job_id=job, phrase="RAF claims attorney")
+    conn.commit()
+    # in a new town the proven keyword goes first and the dud last
+    assert metrics.rank_phrases(conn, "attorneys", phrases, "Durban")[0] == "RAF claims attorney"
+    assert metrics.rank_phrases(conn, "attorneys", phrases, "Durban")[-1] == "attorneys"
+    # back in Polokwane, keywords already used there step aside for untried ones
+    assert metrics.rank_phrases(conn, "attorneys", phrases, "Polokwane")[:2] == ["law firm", "divorce attorney"]
+    top = metrics.phrase_yield(conn, "attorneys")[0]
+    assert top["phrase"] == "RAF claims attorney" and top["qualified"] == 6
+
+
+def test_productive_search_returns_after_a_week_for_untried_keywords(conn, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from leadengine import db, worker
+    from leadengine.finders import google_places
+    monkeypatch.setattr(google_places, "enabled", lambda: True)
+    worker.seed_jobs(conn)
+    eight_days = (datetime.now(timezone.utc) - timedelta(days=8)).isoformat()
+    conn.execute("UPDATE search_jobs SET last_run_at=?, last_found=0", (db.now(),))  # nothing due
+    j = conn.execute("SELECT id FROM search_jobs WHERE source='google_places' AND category='dental' "
+                     "AND town='Bloemfontein'").fetchone()[0]
+    conn.execute("UPDATE search_jobs SET last_run_at=?, last_found=12 WHERE id=?", (eight_days, j))
+    conn.execute("INSERT INTO phrase_runs(job_id, category, phrase, town, ran_at, calls) "
+                 "VALUES (?, 'dental', 'dentist', 'Bloemfontein', ?, 1)", (j, eight_days))
+    conn.commit()
+    assert [r["id"] for r in worker.due_jobs(conn, {"lssa", "openstreetmap"})] == [j]

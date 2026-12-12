@@ -133,62 +133,76 @@ TOWNS += [
     ("Calvinia", "Northern Cape", -31.4710, 19.7760, 6),
 ]
 
-# category key -> (sector label, Google text-search phrases, OpenStreetMap tags)
+# category key -> (sector label, Google search keywords, OpenStreetMap tags)
+#
+# Keywords are the specific, high-intent terms clients type into Google ("divorce
+# attorney", "RAF claims attorney", "biokineticist"). Each surfaces firms the generic
+# term misses. The engine doesn't spend calls on all of them every time: it learns
+# which keywords bring in qualified leads and uses the best few per search, while
+# still trying untested ones (see worker.PHRASES_PER_RUN and metrics.rank_phrases).
 # A category with no OpenStreetMap tags is searched on Google only.
 CATEGORIES = {
     "attorneys": (
         "Law firm",
-        ["attorneys", "law firm"],
+        ["attorneys", "law firm", "divorce attorney", "family law attorney", "RAF claims attorney",
+         "personal injury attorney", "labour law attorney", "criminal defence attorney",
+         "wills and estates attorney", "debt collection attorney", "commercial attorney", "eviction attorney"],
         ['"office"="lawyer"'],
     ),
     "conveyancing": (
         "Law firm",
-        ["conveyancing attorneys"],
+        ["conveyancing attorneys", "conveyancer", "property transfer attorney", "bond registration attorney"],
         [],
     ),
     "medical": (
         "Private practice: medical",
-        ["general practitioner doctor private practice", "medical practice"],
+        ["general practitioner doctor private practice", "family doctor", "GP practice", "medical practice",
+         "paediatrician", "gynaecologist", "dermatologist", "travel clinic doctor"],
         ['"amenity"="doctors"', '"healthcare"="doctor"'],
     ),
     "dental": (
         "Private practice: dental",
-        ["dentist"],
+        ["dentist", "dental practice", "family dentist", "emergency dentist", "orthodontist",
+         "cosmetic dentist", "teeth whitening dentist", "oral hygienist"],
         ['"amenity"="dentist"', '"healthcare"="dentist"'],
     ),
     "allied_health": (
         "Private practice: allied health",
-        ["physiotherapist", "psychologist practice", "optometrist", "occupational therapist"],
+        ["physiotherapist", "sports physiotherapist", "psychologist practice", "counselling psychologist",
+         "optometrist", "eye test optometrist", "occupational therapist", "biokineticist"],
         ['"healthcare"="physiotherapist"', '"healthcare"="psychotherapist"', '"healthcare"="optometrist"'],
     ),
     "therapy": (
         "Private practice: allied health",
-        ["speech therapist", "audiologist", "dietitian"],
+        ["speech therapist", "audiologist", "hearing test clinic", "dietitian", "registered dietitian"],
         ['"healthcare"="speech_therapist"', '"healthcare"="audiologist"'],
     ),
     "chiro_podiatry": (
         "Private practice: allied health",
-        ["chiropractor", "podiatrist"],
+        ["chiropractor", "podiatrist", "foot clinic podiatry"],
         ['"healthcare"="podiatrist"', '"healthcare"="chiropractor"'],
     ),
     "accounting": (
         "Finance: accounting & tax",
-        ["accountants", "bookkeeping services"],
+        ["accountants", "accounting firm", "small business accountant", "bookkeeping services",
+         "chartered accountant", "company registration and accounting", "independent reviewer accountant"],
         ['"office"="accountant"', '"office"="tax_advisor"'],
     ),
     "payroll_tax": (
         "Finance: accounting & tax",
-        ["tax practitioner", "payroll services"],
+        ["tax practitioner", "SARS tax practitioner", "tax return help", "tax consultant", "payroll services"],
         [],
     ),
     "financial_advice": (
         "Finance: financial advisers",
-        ["financial advisor", "financial planner", "wealth management"],
+        ["financial advisor", "independent financial adviser", "financial planner", "retirement planning advisor",
+         "wealth management", "investment advisor", "estate planning financial planner"],
         ['"office"="financial_advisor"', '"office"="financial"'],
     ),
     "insurance": (
         "Finance: insurance brokers",
-        ["insurance broker", "short term insurance broker"],
+        ["insurance broker", "short term insurance broker", "medical aid broker", "life insurance broker",
+         "business insurance broker", "car insurance broker"],
         ['"office"="insurance"'],
     ),
 }

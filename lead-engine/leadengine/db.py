@@ -120,6 +120,21 @@ CREATE TABLE IF NOT EXISTS job_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_runs_job ON job_runs(job_id);
 
+-- One row per Google keyword search, to learn which keywords find qualified leads.
+CREATE TABLE IF NOT EXISTS phrase_runs (
+    id          INTEGER PRIMARY KEY,
+    job_id      INTEGER NOT NULL,
+    category    TEXT NOT NULL,
+    phrase      TEXT NOT NULL,
+    town        TEXT NOT NULL,
+    ran_at      TEXT NOT NULL,
+    calls       INTEGER NOT NULL DEFAULT 0,
+    results     INTEGER NOT NULL DEFAULT 0,
+    new_leads   INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_phrase_runs ON phrase_runs(category, phrase);
+CREATE INDEX IF NOT EXISTS idx_phrase_runs_town ON phrase_runs(town, category);
+
 CREATE TABLE IF NOT EXISTS meta (
     key     TEXT PRIMARY KEY,
     value   TEXT
@@ -153,7 +168,8 @@ def connect(path=None) -> sqlite3.Connection:
 
 # Columns added after the first release; added in place on existing databases.
 LATER_COLUMNS = {
-    "leads": [("qualified_at", "TEXT"), ("found_by_job", "INTEGER"), ("checked_at", "TEXT")],
+    "leads": [("qualified_at", "TEXT"), ("found_by_job", "INTEGER"), ("checked_at", "TEXT"),
+              ("found_by_phrase", "TEXT")],
 }
 
 
@@ -312,14 +328,14 @@ def upsert_candidate(conn, c: dict) -> tuple[int, bool]:
     cur = conn.execute(
         """INSERT INTO leads(dedupe_key, company, sector, town, province, address, phone, website,
                email, contact_name, contact_role, rating, review_count, sources, source_ids,
-               found_by_job, created_at, updated_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               found_by_job, found_by_phrase, created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (dedupe_key(c["company"], c.get("town")), c["company"], c["sector"], c.get("town"),
          c.get("province"), c.get("address"), phone, c.get("website"), c.get("email"),
          c.get("contact_name"), c.get("contact_role"),
          c.get("rating"), c.get("review_count"), json.dumps([c["source"]]),
          json.dumps({c["source"]: c.get("source_id")} if c.get("source_id") else {}),
-         c.get("job_id"), ts, ts),
+         c.get("job_id"), c.get("phrase"), ts, ts),
     )
     conn.commit()
     return cur.lastrowid, True

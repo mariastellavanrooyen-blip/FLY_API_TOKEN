@@ -239,6 +239,8 @@ async function loadSystem() {
   $("#yield").replaceChildren(
     el("h3", { text: "By source" }), yieldTable(yld.by_source, "Source"),
     el("h3", { text: "By practice type" }), yieldTable(yld.by_category, "Practice type"),
+    el("h3", { text: "Best search keywords" }),
+    yieldTable(yld.keywords.map(k => ({ ...k, key: `${k.phrase} (${k.category.replaceAll("_", " ")})` })), "Keyword"),
     el("h3", { text: "Best towns" }), yieldTable(yld.best_towns, "Town"),
     el("h3", { text: "Weakest towns (searched 3+ times)" }), yieldTable(yld.weakest_towns, "Town"));
   $("#dnc-list").replaceChildren(...dnc.map(d => el("li", {},
