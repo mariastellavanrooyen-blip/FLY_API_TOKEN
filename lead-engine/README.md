@@ -57,6 +57,30 @@ the first weeks. South Africa has a limited number of small practices and firms 
 the first full sweep (a few months), the daily number will settle lower. From then on it mostly comes from
 new firms and from existing firms whose rating or website gets worse. The yield tables show you where it comes from.
 
+## Cold emails for each lead
+
+Open any lead and scroll to **Cold email**. The engine writes a draft from what it found about that firm, picking the strongest angle in this order:
+
+| Angle | Used when | What the email names |
+|---|---|---|
+| Website down | Their site didn't load on the last check | The domain that isn't loading |
+| No website | Google has the firm, with no website | Their Google listing and review count |
+| Rating dropped / low rating | Rating fell, or is under 4.0 | The actual rating and review count |
+| Outdated website | Site has problems | Up to three real faults (not mobile-friendly, old © year, no enquiry form, not secure) |
+| General | Nothing above applies | Their town and practice type |
+
+Every draft follows the Seamwise voice: no em dashes, no "hope you're well", one specific problem, the Seamwise fix, one ask (a free systems check and a short call), and a plain opt-out line. Openings rotate so a batch doesn't read identically.
+
+- **Copy**, **Open in email app** (opens your phone or laptop mail app, ready to send) and **Mark as sent** (sets the lead to *contacted* and adds a dated note).
+- Edit anything before sending; the engine never sends cold emails itself.
+- Firms on the do-not-contact list or excluded get no draft.
+- **Export CSV** includes `email_subject` and `email_body` columns for a mail merge.
+- Set who signs the emails in the settings file: `OUTREACH_SENDER_NAME`, `OUTREACH_SENDER_TITLE`, `OUTREACH_SENDER_PHONE`, `OUTREACH_WEBSITE`. Until a name is set, drafts are signed "The Seamwise team".
+
+**POPIA:** send one approach per firm and follow up only if they reply. Anyone who answers "no thanks" goes on the do-not-contact list (button in the same dialog).
+
+![Cold email draft](docs/cold-email.png)
+
 ## Registers: what is and isn't used
 
 | Register | Used? | Why |

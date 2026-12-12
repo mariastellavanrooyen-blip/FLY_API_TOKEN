@@ -132,3 +132,10 @@ button, input, select { font: inherit; color: inherit; }
   .status-pill { grid-column: 2; justify-self: start; }
   .worker { order: 3; flex-basis: 100%; }
 }
+
+/* cold email draft in the lead dialog */
+.detail .mail { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.detail .mail h3 { margin: 0 0 4px; font-size: 1rem; }
+.detail textarea.mail-body { min-height: 300px; font: inherit; line-height: 1.5; }
+.detail .mail .actions { align-items: center; flex-wrap: wrap; }
+.detail .mail a.btn { text-decoration: none; }

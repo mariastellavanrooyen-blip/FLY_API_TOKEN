@@ -47,6 +47,12 @@ SMTP_PORT = _int("SMTP_PORT", 587)
 SMTP_USER = os.environ.get("SMTP_USER", "")
 SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 
+# Cold email drafts: who signs them (leave blank for "The Seamwise team").
+OUTREACH_SENDER_NAME = os.environ.get("OUTREACH_SENDER_NAME", "")
+OUTREACH_SENDER_TITLE = os.environ.get("OUTREACH_SENDER_TITLE", "")
+OUTREACH_SENDER_PHONE = os.environ.get("OUTREACH_SENDER_PHONE", "")
+OUTREACH_WEBSITE = os.environ.get("OUTREACH_WEBSITE", "www.seamwise.co.za")
+
 # Daily goal: a lead counts as qualified when its ICP score reaches QUALIFIED_SCORE.
 QUALIFIED_SCORE = _int("QUALIFIED_SCORE", 40)
 DAILY_GOAL_MIN = _int("DAILY_GOAL_MIN", 50)

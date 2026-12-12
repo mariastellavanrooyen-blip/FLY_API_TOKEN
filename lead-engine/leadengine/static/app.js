@@ -182,11 +182,42 @@ async function openDetail(id) {
     $("#detail").close(); loadLeads(); loadStats();
   }});
 
+  // ---- cold email draft ----
+  const mail = el("section", { class: "mail" }, el("h3", { text: "Cold email" }));
+  try {
+    const d = await api(`/api/leads/${id}/email`);
+    const subj = el("input", { name: "subject", maxlength: "200" }); subj.value = d.subject;
+    const body = el("textarea", { name: "body", class: "mail-body", rows: "14" }); body.value = d.body;
+    const mmsg = el("span", { class: "muted" });
+    const copy = el("button", { class: "btn", text: "Copy", onclick: async () => {
+      try { await navigator.clipboard.writeText(`Subject: ${subj.value}\n\n${body.value}`); mmsg.textContent = "Copied"; }
+      catch { body.select(); mmsg.textContent = "Select all and copy"; }
+    }});
+    const mailto = el("a", { class: "btn", text: "Open in email app", target: "_blank", rel: "noopener noreferrer" });
+    const setHref = () => { mailto.href = `mailto:${encodeURIComponent(email.value || "").replace("%40", "@")}?subject=${encodeURIComponent(subj.value)}&body=${encodeURIComponent(body.value)}`; };
+    for (const x of [subj, body, email]) x.addEventListener("input", setHref);
+    setHref();
+    const sent = el("button", { class: "btn btn-primary", text: "Mark as sent", onclick: async () => {
+      const stamp = new Date().toLocaleDateString("en-ZA");
+      const note = `${stamp}: cold email sent ("${subj.value}")`;
+      notes.value = notes.value ? `${notes.value}\n${note}` : note;
+      status.value = "contacted";
+      try {
+        await api(`/api/leads/${id}`, { method: "PATCH", body: { status: "contacted", notes: notes.value } });
+        mmsg.textContent = "Marked as contacted"; loadLeads(); loadStats();
+      } catch (e) { mmsg.textContent = e.message; }
+    }});
+    mail.append(el("p", { class: "muted", text: `Angle: ${d.angle.replaceAll("_", " ")}. Edit anything before sending.` }),
+      el("label", {}, "Subject", subj), el("label", {}, "Message", body),
+      el("div", { class: "actions" }, copy, mailto, sent, mmsg));
+    if (!l.email) mail.append(el("p", { class: "muted", text: "No email found yet: add one above, or use this as a call script." }));
+  } catch (e) { mail.append(el("p", { class: "muted", text: e.message })); }
+
   $("#detail-body").replaceChildren(
     el("h2", { text: l.company }), kv,
     el("label", {}, "Status", status), el("label", {}, "Contact person", name), el("label", {}, "Role", role),
     el("label", {}, "Email", email), el("label", {}, "Notes", notes),
-    el("div", { class: "actions" }, save, dnc), msg);
+    el("div", { class: "actions" }, save, dnc), msg, mail);
   $("#detail").showModal();
 }
 

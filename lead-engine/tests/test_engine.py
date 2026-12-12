@@ -508,3 +508,74 @@ def test_productive_search_returns_after_a_week_for_untried_keywords(conn, monke
                  "VALUES (?, 'dental', 'dentist', 'Bloemfontein', ?, 1)", (j, eight_days))
     conn.commit()
     assert [r["id"] for r in worker.due_jobs(conn, {"lssa", "openstreetmap"})] == [j]
+
+
+# ---------- cold email drafts ----------
+
+BANNED = ("—", "hope this", "hope you", "reach out", "touch base", "leverage", "streamline", "seamless",
+          "utilize", "delve", "elevate", "empower", "cutting-edge", "game-changer", "don't hesitate", "love")
+
+
+def _lead(**kw):
+    base = {"id": 7, "company": "Botha Attorneys", "sector": "Law firm", "town": "Polokwane",
+            "rating": None, "review_count": None, "website": None, "email": "info@botha.co.za",
+            "contact_name": None, "reasons": [], "sources": ["google_places"], "site_checks": None}
+    return {**base, **kw}
+
+
+EMAIL_CASES = {
+    "website_down": _lead(website="https://www.botha.co.za", site_checks={"reachable": False}),
+    "no_website": _lead(reasons=["No website"], review_count=12),
+    "rating_drop": _lead(reasons=["Rating dropped"], rating=3.6, review_count=20),
+    "low_rating": _lead(rating=3.2, review_count=14),
+    "outdated": _lead(website="http://botha.co.za", reasons=["Outdated website: no HTTPS"],
+                      site_checks={"reachable": True, "https": False, "mobile_friendly": False,
+                                   "stale_copyright": True, "copyright_year": 2016}),
+    "general": _lead(sources=["lssa"]),
+}
+
+
+@pytest.mark.parametrize("angle", list(EMAIL_CASES))
+@pytest.mark.parametrize("variant", [0, 1])
+def test_cold_email_angles_are_specific_and_on_voice(angle, variant):
+    from leadengine import outreach
+    d = outreach.draft({**EMAIL_CASES[angle], "id": variant})
+    assert d["angle"] == angle and d["to"] == "info@botha.co.za"
+    text = (d["subject"] + "\n" + d["body"]).lower()
+    for phrase in BANNED:
+        assert phrase not in text, (angle, phrase)
+    assert "botha" in text
+    assert 'reply "no thanks"' in d["body"]
+    assert d["body"].count("?") == 1  # exactly one ask
+    assert "kind regards," in text
+
+
+def test_cold_email_details_and_greetings():
+    from leadengine import outreach
+    assert outreach.greeting_name("Dr Anika Botha") == "Dr Botha"
+    assert outreach.greeting_name("Adv Johan van der Merwe") == "Adv van der Merwe"
+    assert outreach.greeting_name("Thabo Mokoena") == "Thabo"
+    assert outreach.greeting_name("AC Smith") is None
+    assert outreach.draft(_lead(contact_name="Thabo Mokoena"))["body"].startswith("Hi Thabo,")
+    assert outreach.draft(_lead())["body"].startswith("Hi Botha Attorneys team,")
+    assert "rated 3.2 on Google across 14 reviews" in outreach.draft(EMAIL_CASES["low_rating"])["body"]
+    out = outreach.draft(EMAIL_CASES["outdated"])["body"]
+    assert "© 2016" in out and "on a phone" in out and "Polokwane" in out
+    # "No website" is only the angle once Google has confirmed it
+    unconfirmed = _lead(reasons=["No website listed (not yet confirmed on Google)"])
+    assert outreach.pick_angle(unconfirmed) == "general"
+
+
+def test_cold_email_endpoint_and_csv(client, conn):
+    from leadengine import db
+    lid = db.upsert_candidate(conn, {"source": "google_places", "company": "Naidoo Dental", "sector": "Private practice: dental",
+                                     "town": "Durban", "email": "hello@naidoo.co.za", "phone": "031 000 0000"})
+    lid = lid if isinstance(lid, int) else conn.execute("SELECT id FROM leads").fetchone()[0]
+    r = client.post("/api/login", json={"username": "maria", "password": "a-long-test-password",
+                                        "code": client.totp.now()})
+    csrf = r.json()["csrf"]
+    d = client.get(f"/api/leads/{lid}/email").json()
+    assert d["to"] == "hello@naidoo.co.za" and "Naidoo Dental" in d["body"]
+    assert "email_body" in client.get("/api/export.csv").text.splitlines()[0]
+    client.post("/api/dnc", json={"value": "hello@naidoo.co.za"}, headers={"X-CSRF-Token": csrf})
+    assert client.get(f"/api/leads/{lid}/email").status_code == 409

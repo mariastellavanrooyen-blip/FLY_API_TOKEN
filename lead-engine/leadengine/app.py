@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, backup, config, db, digest, metrics
+from . import auth, backup, config, db, digest, metrics, outreach
 from .targets import SECTORS, TOWNS
 
 STATIC = Path(__file__).parent / "static"
@@ -164,6 +164,15 @@ def get_lead(lead_id: int, sess=Depends(current_session), conn=Depends(get_conn)
     return _lead_out(row)
 
 
+@app.get("/api/leads/{lead_id}/email")
+def lead_email(lead_id: int, sess=Depends(current_session), conn=Depends(get_conn)):
+    lead = get_lead(lead_id, sess, conn)
+    if lead["status"] in ("excluded", "do_not_contact") or db.is_do_not_contact(
+            conn, lead.get("email"), lead.get("website"), lead.get("phone")):
+        raise HTTPException(409, "This firm is excluded or on the do-not-contact list")
+    return outreach.draft(lead)
+
+
 class LeadPatch(BaseModel):
     status: Optional[str] = None
     notes: Optional[str] = Field(None, max_length=5000)
@@ -201,13 +210,17 @@ def export_csv(q: str = "", status: str = "", sector: str = "", province: str = 
     rows = conn.execute(f"SELECT * FROM leads{where} ORDER BY icp_score DESC", args).fetchall()
     cols = ["company", "sector", "town", "province", "contact_name", "contact_role", "email", "email_type",
             "phone", "website", "rating", "review_count", "size_band", "icp_score", "reasons", "status",
-            "notes", "created_at"]
+            "notes", "created_at", "email_subject", "email_body"]
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(cols)
     for r in rows:
         d = dict(r)
-        d["reasons"] = "; ".join(json.loads(d["reasons"] or "[]"))
+        out = _lead_out(r)
+        d["reasons"] = "; ".join(out["reasons"])
+        blocked = d["status"] in ("excluded", "do_not_contact")
+        mail = None if blocked else outreach.draft(out)
+        d["email_subject"], d["email_body"] = (mail["subject"], mail["body"]) if mail else ("", "")
         w.writerow([_csv_safe(d[c]) for c in cols])
     db.audit(conn, sess["username"], "export", f"{len(rows)} rows")
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
