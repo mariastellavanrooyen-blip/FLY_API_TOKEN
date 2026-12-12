@@ -15,6 +15,7 @@ profile (ICP) and adds them to a secure, backed-up lead list you open from your 
 | **Check** | Visits each firm's own website (max 3 pages, respects robots.txt) for the contact person, a business email, and signs it's outdated: no HTTPS, not mobile-friendly, old copyright year, no contact form or booking, or site down. |
 | **Score** | ICP score 0–100 with reasons: **no website** (biggest weight; only claimed once Google confirms it, since registers and OpenStreetMap often just don't record websites), **rating under 4.0**, **outdated or broken site**, **small to medium firm**. Large national firms and chains (seen in 4+ towns, 400+ reviews, or a known big brand) are set aside automatically. |
 | **Store** | One database, duplicates merged (same name, phone or website in the same town), every change logged. |
+| **Email you** | Every morning at 07:00: your top 10 new leads (score 40+) since the last email, with contact details and why each was flagged. It also warns you if the search engine has stopped. |
 | **Back up** | Every night: encrypted (AES-256) copy to your Google Drive, plus 7 copies on the server. |
 
 **Each lead holds:** company, sector, town, province, address, contact person and role,
@@ -100,13 +101,27 @@ scope **1** (full access), and answer **n** to "Use auto config?". It prints a c
 (the Windows laptop later, or a friend's), sign in to Google, and paste the result back.
 Until then, backups are still made nightly on the server. The System tab shows "local only".
 
-### 7. Install the dashboard on your Honor tab
+### 7. Daily email
+1. In your Google Account, turn on **2-Step Verification** (Security tab), then search for
+   **App passwords**, create one called "Seamwise leads" and copy the 16-letter code.
+   It only works for sending mail and you can cancel it at any time. Never use your real Gmail password here.
+2. `sudo nano /etc/seamwise-leads.env` and fill in:
+   `SMTP_USER` (your Gmail address), `SMTP_PASSWORD` (the app password),
+   `DIGEST_TO` (where the email should go) and `DASHBOARD_URL`.
+3. `sudo systemctl restart seamwise-api`, then in the dashboard open **System → Send me a test email**.
+
+The email arrives every day at 07:00 South African time. Change how many leads it lists, or the
+lowest score it includes, with `DIGEST_TOP_N` and `DIGEST_MIN_SCORE`.
+
+![Daily email](docs/daily-email.png)
+
+### 8. Install the dashboard on your Honor tab
 Open **https://leads.seamwise.co.za** in Chrome → ⋮ menu → **Add to Home screen / Install app**.
 Do the same on Windows later (Chrome or Edge → install icon in the address bar).
 
 ## Everyday use
 - **Leads tab:** best matches first. Tap a lead to see why it was flagged, update its status, add notes or the contact person.
-- **System tab:** what the engine is doing right now, Google usage today, *Back up now*, do-not-contact list, activity log.
+- **System tab:** what the engine is doing right now, Google usage today, *Back up now*, *Send me a test email*, do-not-contact list, activity log.
 - The dot in the top bar is **cyan** when the engine is working and **red** if it has stopped for more than 15 minutes.
 
 ## Updating

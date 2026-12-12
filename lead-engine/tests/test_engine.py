@@ -250,3 +250,60 @@ def test_lssa_job_runs_first(conn):
     from leadengine import worker
     worker.seed_jobs(conn)
     assert worker.next_job(conn, set())["source"] == "lssa"
+
+
+# ---------- daily email ----------
+
+class FakeSMTP:
+    sent = []
+
+    def __init__(self, host, port, timeout=None):
+        self.tls = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+    def starttls(self, context=None):
+        self.tls = True
+
+    def login(self, user, pw):
+        assert self.tls, "password must only be sent after STARTTLS"
+
+    def send_message(self, msg):
+        FakeSMTP.sent.append(msg)
+
+
+def test_digest_sends_top_new_leads_once(conn, monkeypatch):
+    from leadengine import config, db, digest, scoring
+    for k, v in {"SMTP_USER": "me@example.com", "SMTP_PASSWORD": "app-pass", "DIGEST_TO": "me@example.com",
+                 "DASHBOARD_URL": "https://leads.example.com"}.items():
+        monkeypatch.setattr(config, k, v)
+    monkeypatch.setattr(digest.smtplib, "SMTP", FakeSMTP)
+    FakeSMTP.sent = []
+    for name, rating in (("<script>Evil</script> Attorneys", 3.0), ("Quiet Law", 4.9)):
+        lid, _ = db.upsert_candidate(conn, {"source": "google_places", "company": name, "sector": "Law firm",
+                                            "town": "Durban", "rating": rating, "review_count": 20})
+        scoring.rescore(conn, lid)
+
+    assert digest.run(conn)["sent"]
+    msg = FakeSMTP.sent[-1]
+    html_part = msg.get_body(("html",)).get_content()
+    assert "&lt;script&gt;Evil" in html_part and "<script>" not in html_part
+    assert "Seamwise leads:" in msg["Subject"] and msg["To"] == "me@example.com"
+
+    # the next daily email only covers leads found after this one
+    assert digest.gather(conn)["new_total"] == 0
+    # a test email doesn't move that marker
+    db.upsert_candidate(conn, {"source": "x", "company": "Later Inc", "sector": "Law firm", "town": "Durban"})
+    digest.run(conn, test=True)
+    assert digest.gather(conn)["new_total"] == 1
+
+
+def test_digest_reports_missing_settings(conn, monkeypatch):
+    from leadengine import config, digest
+    monkeypatch.setattr(config, "SMTP_PASSWORD", "")
+    r = digest.run(conn)
+    assert not r["sent"] and "SMTP_PASSWORD" in r["reason"]

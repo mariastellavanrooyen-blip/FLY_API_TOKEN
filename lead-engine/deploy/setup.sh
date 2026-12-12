@@ -38,10 +38,10 @@ fi
 chown root:seamwise "$ENVF" && chmod 640 "$ENVF"
 
 echo "== Services"
-cp deploy/seamwise-*.service deploy/seamwise-backup.timer /etc/systemd/system/
+cp deploy/seamwise-*.service deploy/seamwise-*.timer /etc/systemd/system/
 sed "s/leads.seamwise.co.za/$DOMAIN/" deploy/Caddyfile > /etc/caddy/Caddyfile
 systemctl daemon-reload
-systemctl enable --now seamwise-api seamwise-worker seamwise-backup.timer
+systemctl enable --now seamwise-api seamwise-worker seamwise-backup.timer seamwise-digest.timer
 systemctl restart seamwise-api seamwise-worker caddy
 
 echo

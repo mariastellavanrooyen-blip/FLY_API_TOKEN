@@ -5,13 +5,16 @@
   restore FILE  decrypt a backup into a new database file
   rescore       recalculate every ICP score
   status        print counts and what the worker is doing
+  digest        send the daily email of top new leads now
+  digest-test   send a test copy (doesn't change what the next daily email covers)
+  digest-preview FILE   write the email as an HTML file instead of sending it
 """
 import getpass
 import sys
 
 import segno
 
-from . import auth, backup, db, scoring
+from . import auth, backup, db, digest, scoring
 
 
 def create_user():
@@ -57,9 +60,26 @@ def status():
         print(f"Leads: {n}\nWorker heartbeat: {ws['heartbeat']}\nDoing: {ws['current']}\nLast backup: {ws['last_backup']}")
 
 
+def send_digest(test=False):
+    r = digest.run(test=test)
+    print("Sent" if r["sent"] else f"Not sent: {r['reason']}", {k: v for k, v in r.items() if k != "sent"})
+    if not r["sent"] and "missing" in r.get("reason", ""):
+        sys.exit(1)
+
+
+def preview_digest(path: str):
+    with db.session() as conn:
+        open(path, "w").write(digest.render_html(digest.gather(conn)))
+    print("Wrote", path)
+
+
 def main(argv=None):
     argv = argv or sys.argv[1:]
     cmds = {"create-user": create_user, "backup": do_backup, "rescore": rescore, "status": status}
+    if argv[:1] == ["digest-preview"] and len(argv) == 2:
+        return preview_digest(argv[1])
+    if argv[:1] in (["digest"], ["digest-test"]):
+        return send_digest(test=argv[0] == "digest-test")
     if argv[:1] == ["restore"] and len(argv) == 2:
         return do_restore(argv[1])
     if not argv or argv[0] not in cmds:

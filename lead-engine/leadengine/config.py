@@ -35,6 +35,18 @@ BACKUP_PASSPHRASE = os.environ.get("BACKUP_PASSPHRASE", "")
 BACKUP_REMOTE = os.environ.get("BACKUP_REMOTE", "gdrive:SeamwiseLeadBackups")
 BACKUP_KEEP_LOCAL = _int("BACKUP_KEEP_LOCAL", 7)
 
+# Daily email of top new leads (sent by the seamwise-digest timer at 07:00 SAST).
+DIGEST_ENABLED = os.environ.get("DIGEST_ENABLED", "1") == "1"
+DIGEST_TO = os.environ.get("DIGEST_TO", "")
+DIGEST_FROM = os.environ.get("DIGEST_FROM", "")
+DIGEST_TOP_N = _int("DIGEST_TOP_N", 10)
+DIGEST_MIN_SCORE = _int("DIGEST_MIN_SCORE", 40)
+DASHBOARD_URL = os.environ.get("DASHBOARD_URL", "")
+SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = _int("SMTP_PORT", 587)
+SMTP_USER = os.environ.get("SMTP_USER", "")
+SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+
 # Web security
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "1") == "1"
 SESSION_HOURS = _int("SESSION_HOURS", 12)

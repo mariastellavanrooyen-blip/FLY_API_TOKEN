@@ -205,6 +205,10 @@ function renderSystem(s) {
   ];
   $("#sys-worker").replaceChildren(...rows.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]));
   $("#sys-backup").textContent = "Last backup: " + (w.last_backup || "none yet");
+  const dg = s.digest || {};
+  $("#sys-digest").textContent = !dg.enabled ? "Turned off (DIGEST_ENABLED=0)."
+    : dg.missing ? `Not set up yet. Missing on the server: ${dg.missing}.`
+    : `Sending to ${dg.to}. Last sent: ${dg.last_sent ? new Date(dg.last_sent).toLocaleString() : "not yet"}.`;
 }
 
 async function loadSystem() {
@@ -225,6 +229,12 @@ $("#backup-now").addEventListener("click", async (e) => {
   e.target.disabled = true;
   try { await api("/api/backup", { method: "POST" }); $("#sys-backup").textContent = "Backup started…"; setTimeout(loadStats, 8000); }
   catch (err) { alert(err.message); } finally { setTimeout(() => (e.target.disabled = false), 8000); }
+});
+
+$("#digest-test").addEventListener("click", async (e) => {
+  e.target.disabled = true;
+  try { const r = await api("/api/digest/test", { method: "POST" }); alert(`Test email sent with ${r.leads} lead(s). Check your inbox.`); }
+  catch (err) { alert(err.message); } finally { e.target.disabled = false; }
 });
 
 // ---------- start ----------

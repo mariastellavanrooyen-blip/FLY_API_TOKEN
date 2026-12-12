@@ -95,6 +95,11 @@ CREATE TABLE IF NOT EXISTS audit_log (
     detail      TEXT
 );
 
+CREATE TABLE IF NOT EXISTS meta (
+    key     TEXT PRIMARY KEY,
+    value   TEXT
+);
+
 CREATE TABLE IF NOT EXISTS worker_status (
     id          INTEGER PRIMARY KEY CHECK (id = 1),
     heartbeat   TEXT,

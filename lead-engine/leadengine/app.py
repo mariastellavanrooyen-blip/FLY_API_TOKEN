@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, backup, config, db
+from . import auth, backup, config, db, digest
 from .targets import CATEGORIES, TOWNS
 
 STATIC = Path(__file__).parent / "static"
@@ -274,6 +274,8 @@ def stats(sess=Depends(current_session), conn=Depends(get_conn)):
         "google_calls_today": db.api_calls_today(conn, "google_places"),
         "google_daily_limit": config.GOOGLE_DAILY_CALL_LIMIT,
         "google_enabled": bool(config.GOOGLE_PLACES_API_KEY),
+        "digest": {"enabled": config.DIGEST_ENABLED, "to": config.DIGEST_TO, "missing": digest.configured(),
+                   "last_sent": (conn.execute("SELECT value FROM meta WHERE key='last_digest_at'").fetchone() or [None])[0]},
         "sectors": [c[0] for c in CATEGORIES.values()],
         "provinces": sorted({t[1] for t in TOWNS}),
         "statuses": STATUSES,
@@ -302,6 +304,17 @@ def backup_now(sess=Depends(current_session), conn=Depends(get_conn)):
     threading.Thread(target=run, daemon=True).start()
     db.audit(conn, sess["username"], "backup_requested")
     return {"started": True}
+
+
+@app.post("/api/digest/test")
+def digest_test(sess=Depends(current_session), conn=Depends(get_conn)):
+    try:
+        r = digest.run(conn, test=True)
+    except Exception as e:  # SMTP errors: show the reason, never the password
+        raise HTTPException(502, f"Email failed: {type(e).__name__}: {str(e)[:200]}")
+    if not r["sent"]:
+        raise HTTPException(400, r["reason"])
+    return r
 
 
 # ---------- dashboard ----------
