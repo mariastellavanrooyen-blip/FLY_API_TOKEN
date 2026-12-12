@@ -10,11 +10,12 @@
   digest-preview FILE   write the email as an HTML file instead of sending it
 """
 import getpass
+import os
 import sys
 
 import segno
 
-from . import auth, backup, db, digest, scoring
+from . import auth, backup, config, db, digest, scoring
 
 
 def create_user():
@@ -26,9 +27,19 @@ def create_user():
         uri = auth.create_user(conn, username, pw)
         db.audit(conn, "cli", "user_created", username)
     print("\nScan this QR code with Google Authenticator or Microsoft Authenticator:\n")
-    segno.make(uri).terminal(compact=True)
+    qr = segno.make(uri)
+    if os.name == "nt":  # Windows terminals often can't draw it: show it as a picture instead
+        png = config.DATA_DIR / "login-qr.png"
+        qr.save(str(png), scale=8, border=2)
+        os.startfile(png)  # opens in the Photos app
+        print("(The QR code has opened in a picture window.)")
+    else:
+        qr.terminal(compact=True)
     print("\nOr type this key into the app by hand:", uri.split("secret=")[1].split("&")[0])
     print("You will need the 6-digit code from the app every time you log in.")
+    if os.name == "nt":
+        input("\nPress Enter once your phone shows Seamwise codes (the QR picture is then deleted)... ")
+        png.unlink(missing_ok=True)
 
 
 def do_backup():

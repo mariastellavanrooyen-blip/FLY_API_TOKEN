@@ -604,3 +604,38 @@ def test_overview_counts_kpis_pipeline_and_status_events(client, conn):
     assert pipe["new"] == 2 and pipe["replied"] == 1
     assert [r["label"] for r in o["recent"][:2]] == ["Replied", "Email sent"]
     assert o["follow_ups"][0]["lead_id"] == lid
+
+
+# ---------- laptop mode ----------
+
+def test_laptop_schedule_catches_up_after_the_laptop_was_off():
+    from datetime import datetime, timezone
+    from leadengine import desktop
+    now = datetime(2026, 12, 12, 9, 30, tzinfo=timezone.utc)  # 11:30 in South Africa
+    assert desktop.backup_due(None, now)
+    assert desktop.backup_due("2026-12-11T08:00:00+00:00 (copied to Google Drive)", now)
+    assert not desktop.backup_due("2026-12-12T02:00:00+00:00 (local only: no Drive folder set)", now)
+    # email: once per SA day, from 07:00, even if the laptop only woke up later
+    assert desktop.digest_due(None, now, 7)
+    assert desktop.digest_due("2026-12-11T05:00:00+00:00", now, 7)
+    assert not desktop.digest_due("2026-12-12T05:10:00+00:00", now, 7)
+    early = datetime(2026, 12, 12, 4, 0, tzinfo=timezone.utc)  # 06:00 SA
+    assert not desktop.digest_due("2026-12-11T05:00:00+00:00", early, 7)
+
+
+def test_settings_file_and_drive_folder_backup(tmp_path, monkeypatch, conn):
+    import leadengine
+    from leadengine import backup, config
+    f = tmp_path / "settings.env"
+    f.write_text("# comment\r\nSW_TEST_A=hello world\r\nSW_TEST_B=\"quoted\"\r\nSW_TEST_C=keep\r\n", encoding="utf-8")
+    monkeypatch.setenv("SW_TEST_C", "from environment")
+    leadengine.load_settings(f)
+    assert os.environ["SW_TEST_A"] == "hello world" and os.environ["SW_TEST_B"] == "quoted"
+    assert os.environ["SW_TEST_C"] == "from environment"  # the environment wins
+    for k in ("SW_TEST_A", "SW_TEST_B"):
+        monkeypatch.delenv(k)
+    drive = tmp_path / "My Drive" / "Seamwise backups"
+    monkeypatch.setattr(config, "BACKUP_REMOTE", "")
+    monkeypatch.setattr(config, "BACKUP_COPY_DIR", str(drive))
+    r = backup.make_backup("a long test passphrase", upload=True)
+    assert r["uploaded"] and (drive / Path(r["file"]).name).exists()

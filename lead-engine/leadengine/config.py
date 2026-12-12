@@ -10,7 +10,11 @@ def _int(name: str, default: int) -> int:
         return default
 
 
-DATA_DIR = Path(os.environ.get("LEAD_DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
+if os.name == "nt" and os.environ.get("LOCALAPPDATA"):  # Windows laptop: keep data out of the code folder
+    _DEFAULT_DATA = Path(os.environ["LOCALAPPDATA"]) / "SeamwiseLeads" / "data"
+else:
+    _DEFAULT_DATA = Path(__file__).resolve().parent.parent / "data"
+DATA_DIR = Path(os.environ.get("LEAD_DATA_DIR", _DEFAULT_DATA))
 DB_PATH = DATA_DIR / "leads.db"
 BACKUP_DIR = DATA_DIR / "backups"
 
@@ -32,7 +36,10 @@ RESEARCH_AFTER_DAYS = _int("RESEARCH_AFTER_DAYS", 30)
 
 # Backups: passphrase that encrypts them, rclone remote to copy them to.
 BACKUP_PASSPHRASE = os.environ.get("BACKUP_PASSPHRASE", "")
-BACKUP_REMOTE = os.environ.get("BACKUP_REMOTE", "gdrive:SeamwiseLeadBackups")
+BACKUP_REMOTE = os.environ.get("BACKUP_REMOTE", "" if os.name == "nt" else "gdrive:SeamwiseLeadBackups")
+# Laptop: a folder that Google Drive for desktop syncs (e.g. G:\My Drive\Seamwise backups).
+BACKUP_COPY_DIR = os.environ.get("BACKUP_COPY_DIR", "")
+BACKUP_KEEP_DRIVE = _int("BACKUP_KEEP_DRIVE", 30)
 BACKUP_KEEP_LOCAL = _int("BACKUP_KEEP_LOCAL", 7)
 
 # Daily email of top new leads (sent by the seamwise-digest timer at 07:00 SAST).
@@ -60,6 +67,13 @@ DAILY_GOAL_MAX = _int("DAILY_GOAL_MAX", 100)
 # Website checks run this many at a time; leads are re-checked after RECHECK_DAYS.
 CHECK_WORKERS = _int("CHECK_WORKERS", 5)
 RECHECK_DAYS = _int("RECHECK_DAYS", 30)
+
+# Laptop mode (leadengine.desktop): dashboard port, and whether to stop Windows
+# going to sleep on its own while plugged in (closing the lid still sleeps).
+DESKTOP_PORT = _int("DESKTOP_PORT", 8000)
+KEEP_AWAKE = os.environ.get("KEEP_AWAKE", "1") == "1"
+# Hour (South African time) after which the daily email goes out, or on the first start after it.
+DIGEST_HOUR = _int("DIGEST_HOUR", 7)
 
 # Web security
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "1") == "1"

@@ -67,10 +67,21 @@ def make_backup(passphrase: str | None = None, upload: bool = True) -> dict:
         else:
             upload_error = "rclone is not installed"
 
+    if upload and config.BACKUP_COPY_DIR:  # laptop: Google Drive for desktop syncs this folder
+        try:
+            dest = Path(config.BACKUP_COPY_DIR)
+            dest.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(out, dest / out.name)
+            for f in sorted(dest.glob("leads-*.db.gz.enc"))[:-config.BACKUP_KEEP_DRIVE]:
+                f.unlink()
+            uploaded, upload_error = True, None
+        except OSError as e:
+            upload_error = f"could not copy to {config.BACKUP_COPY_DIR}: {e}"
+
     conn = db.connect()
     db.init(conn)
     conn.execute("UPDATE worker_status SET last_backup=? WHERE id=1",
-                 (f"{db.now()} ({'uploaded to Drive' if uploaded else 'local only: ' + (upload_error or 'no remote')})",))
+                 (f"{db.now()} ({'copied to Google Drive' if uploaded else 'local only: ' + (upload_error or 'no Drive folder set')})",))
     db.audit(conn, "system", "backup", f"{out.name} uploaded={uploaded} {upload_error or ''}")
     conn.close()
     return {"file": str(out), "uploaded": uploaded, "error": upload_error}

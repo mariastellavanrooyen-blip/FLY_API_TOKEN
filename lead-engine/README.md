@@ -101,7 +101,67 @@ Every draft follows the Seamwise voice: no em dashes, no "hope you're well", one
 - **POPIA:** stores business contact details only and has a *Do-not-contact* list. Add an email, website or phone
   and every matching lead, current or future, is taken off your lists.
 
-## Setup (about 45 minutes, once)
+## Setup on your Windows laptop (about 30 minutes, free)
+
+The engine runs on the laptop itself: it searches whenever the laptop is on and you're signed in,
+and catches up on backups and the daily email the next time you open it. Nothing to pay.
+
+### 1. Google Drive for desktop (for backups)
+Install **Google Drive for desktop** from google.com/drive/download and sign in. Open File Explorer:
+note the drive letter it shows for Google Drive (usually **G:**), and create a folder
+**My Drive → Seamwise backups**.
+
+### 2. Download the engine
+1. Open https://github.com/mariastellavanrooyen-blip/FLY_API_TOKEN/archive/refs/heads/claude/stoic-goldberg-xhoga6.zip
+   (once the pull request is merged, use the main branch's **Code → Download ZIP** instead).
+2. In Downloads, right-click the ZIP → **Extract All**.
+
+### 3. Install
+Open the extracted folder → **lead-engine → deploy → windows** and double-click **install.cmd**.
+If Windows shows "Windows protected your PC", click **More info → Run anyway** (the files aren't signed).
+The installer:
+- installs Python if it's missing (a few minutes),
+- opens **settings.env** in Notepad: fill in `BACKUP_PASSPHRASE` (a long sentence; **save it in your
+  password manager**), check the `BACKUP_COPY_DIR` drive letter, add your name under `OUTREACH_SENDER_NAME`,
+  then save and close Notepad,
+- asks you to choose a username and password, and opens a QR code to scan with Google Authenticator
+  or Microsoft Authenticator,
+- sets the engine to start by itself whenever you sign in to Windows, and puts a **Seamwise Leads**
+  icon on your desktop.
+
+The dashboard opens at **http://localhost:8000**. It only answers on this laptop.
+
+### 4. Keep it searching
+- Leave the laptop plugged in and signed in. With `KEEP_AWAKE=1` (the default) the engine stops Windows
+  going to sleep by itself while it's on mains power; closing the lid still puts it to sleep.
+- Searching pauses while the laptop sleeps or is off and carries on where it left off.
+
+### 5. Daily email (optional, 10 minutes)
+Same as the server's step 7 below: create a Gmail app password, put `SMTP_USER`, `SMTP_PASSWORD`
+and `DIGEST_TO` in settings.env, then double-click **restart.cmd**. The email goes out at 07:00, or the
+first time the laptop is on after that.
+
+### What changes without a Google Places key
+Until you add a key, the engine uses the free sources: the Law Society member list, OpenStreetMap and
+firms' own websites. That means **no Google ratings and no confirmed "no website" leads**, and fewer
+qualified leads a day than the 50–100 goal: Law Society entries have names and towns but no phone or
+email, so they only qualify once a website or contact is found. When you're ready to pay Google's
+prepayment, create a key (server step 3 below; under *Application restrictions* choose **None**, because
+a home internet address changes, and keep the *API restrictions* and the 30-a-day cap), add it as
+`GOOGLE_PLACES_API_KEY` in settings.env and run **restart.cmd**.
+
+### Laptop files
+| What | Where |
+|---|---|
+| Settings | `%LOCALAPPDATA%\SeamwiseLeads\settings.env` |
+| Leads database and 7 local backups | `%LOCALAPPDATA%\SeamwiseLeads\data` |
+| Log (if something seems stuck) | `%LOCALAPPDATA%\SeamwiseLeads\data\engine.log` |
+| Update to a newer version | download and extract the new ZIP, run its **install.cmd** (your data and settings are kept) |
+| Stop and remove auto-start | **uninstall.cmd** (keeps your data) |
+
+## Later: always-on server on Google Cloud (about 45 minutes)
+Searches 24/7 and lets you open the dashboard from the Honor tab anywhere. Google may ask new
+South African accounts for a prepayment (about US$30) before the free tier starts.
 
 ### 1. Google Cloud account and free server
 1. Go to console.cloud.google.com, sign in, create a project called `seamwise-leads`, and add a billing card
@@ -130,7 +190,7 @@ At your domain host for seamwise.co.za, add an **A record**: `leads` → the sta
 On the VM page click **SSH**, then:
 ```bash
 sudo apt-get install -y git
-git clone https://github.com/mariastellavanrooyen-blip/FLY_API_TOKEN.git
+git clone -b claude/stoic-goldberg-xhoga6 https://github.com/mariastellavanrooyen-blip/FLY_API_TOKEN.git   # or the main branch once merged
 cd FLY_API_TOKEN/lead-engine
 sudo bash deploy/setup.sh leads.seamwise.co.za
 ```
