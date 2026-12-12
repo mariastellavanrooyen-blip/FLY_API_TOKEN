@@ -1,0 +1,39 @@
+"""Settings, read from environment variables (see .env.example)."""
+import os
+from pathlib import Path
+
+
+def _int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+DATA_DIR = Path(os.environ.get("LEAD_DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
+DB_PATH = DATA_DIR / "leads.db"
+BACKUP_DIR = DATA_DIR / "backups"
+
+# Google Places API (New). Leave empty to run on the free sources only.
+GOOGLE_PLACES_API_KEY = os.environ.get("GOOGLE_PLACES_API_KEY", "")
+# Our own daily ceiling on Places calls, kept under Google's free monthly allowance.
+GOOGLE_DAILY_CALL_LIMIT = _int("GOOGLE_DAILY_CALL_LIMIT", 30)
+
+# Use OpenStreetMap (free, no key) as an extra source.
+USE_OPENSTREETMAP = os.environ.get("USE_OPENSTREETMAP", "1") == "1"
+
+# How long the worker rests between search jobs, in seconds.
+WORKER_PAUSE_SECONDS = _int("WORKER_PAUSE_SECONDS", 90)
+# A town + category is searched again only after this many days.
+RESEARCH_AFTER_DAYS = _int("RESEARCH_AFTER_DAYS", 30)
+
+# Backups: passphrase that encrypts them, rclone remote to copy them to.
+BACKUP_PASSPHRASE = os.environ.get("BACKUP_PASSPHRASE", "")
+BACKUP_REMOTE = os.environ.get("BACKUP_REMOTE", "gdrive:SeamwiseLeadBackups")
+BACKUP_KEEP_LOCAL = _int("BACKUP_KEEP_LOCAL", 7)
+
+# Web security
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "1") == "1"
+SESSION_HOURS = _int("SESSION_HOURS", 12)
+
+USER_AGENT = "SeamwiseLeadBot/1.0 (+https://www.seamwise.co.za)"

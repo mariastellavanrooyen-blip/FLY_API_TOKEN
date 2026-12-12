@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seamwise Lead Engine</title>
+<meta name="theme-color" content="#0E0F11">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,700&display=swap">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<!-- Login -->
+<main id="login" class="login" hidden>
+  <form id="login-form" class="login-card" autocomplete="on">
+    <div class="wordmark">SEAMWISE</div>
+    <p class="eyebrow">LEAD ENGINE</p>
+    <h1>Joined up. Leads that find you.</h1>
+    <label>Username <input name="username" autocomplete="username" required maxlength="64"></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+    <label>6-digit code from your authenticator app
+      <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" required maxlength="7">
+    </label>
+    <p id="login-error" class="error" role="alert"></p>
+    <button class="btn btn-primary" type="submit">Log in</button>
+  </form>
+</main>
+
+<!-- App -->
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="brand"><span class="wordmark">SEAMWISE</span><span class="brand-sub">Lead Engine</span></div>
+    <div class="worker" id="worker"><span class="dot"></span><span id="worker-text">Connecting…</span></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-view="leads" role="tab">Leads</button>
+      <button class="tab" data-view="system" role="tab">System</button>
+      <button class="tab ghost" id="logout">Log out</button>
+    </nav>
+  </header>
+
+  <section id="view-leads" class="view">
+    <div class="stats" id="stats"></div>
+
+    <div class="filters">
+      <input id="f-q" type="search" placeholder="Search company, town, email, contact" maxlength="100">
+      <div class="chips" id="f-flag">
+        <button class="chip active" data-flag="">All</button>
+        <button class="chip" data-flag="no_website">No website</button>
+        <button class="chip" data-flag="low_rating">Rating under 4</button>
+        <button class="chip" data-flag="outdated">Outdated site</button>
+        <button class="chip" data-flag="has_email">Has email</button>
+      </div>
+      <div class="selects">
+        <select id="f-sector"><option value="">All sectors</option></select>
+        <select id="f-province"><option value="">All provinces</option></select>
+        <select id="f-status"><option value="">Active statuses</option></select>
+        <select id="f-score">
+          <option value="0">Any score</option><option value="40">Score 40+</option>
+          <option value="60">Score 60+</option><option value="80">Score 80+</option>
+        </select>
+        <select id="f-sort">
+          <option value="score">Best match first</option><option value="newest">Newest first</option>
+          <option value="company">A to Z</option>
+        </select>
+        <button class="btn" id="export">Export CSV</button>
+      </div>
+    </div>
+
+    <p class="count" id="count"></p>
+    <div class="leads" id="leads"></div>
+    <div class="pager"><button class="btn" id="prev">Previous</button><span id="page"></span><button class="btn" id="next">Next</button></div>
+  </section>
+
+  <section id="view-system" class="view" hidden>
+    <div class="panel">
+      <h2>Search engine</h2>
+      <dl class="kv" id="sys-worker"></dl>
+    </div>
+    <div class="panel">
+      <h2>Backups</h2>
+      <p class="muted">Encrypted nightly and copied to your Google Drive. Only your backup passphrase can open them.</p>
+      <p id="sys-backup"></p>
+      <button class="btn btn-primary" id="backup-now">Back up now</button>
+    </div>
+    <div class="panel">
+      <h2>Do-not-contact list</h2>
+      <p class="muted">POPIA opt-outs. Add an email, website or phone number and every matching lead is taken off your lists, now and in future searches.</p>
+      <form id="dnc-form" class="row">
+        <input name="value" placeholder="email, website or phone" required maxlength="254">
+        <input name="reason" placeholder="reason (optional)" maxlength="500">
+        <button class="btn btn-primary">Add</button>
+      </form>
+      <ul class="list" id="dnc-list"></ul>
+    </div>
+    <div class="panel">
+      <h2>Activity log</h2>
+      <ul class="list small" id="audit-list"></ul>
+    </div>
+  </section>
+</div>
+
+<!-- Lead detail -->
+<dialog id="detail" class="detail">
+  <form method="dialog" class="detail-close"><button class="btn ghost" aria-label="Close">Close</button></form>
+  <div id="detail-body"></div>
+</dialog>
+
+<template id="lead-card">
+  <article class="card" tabindex="0">
+    <div class="score"></div>
+    <div class="card-main">
+      <h3 class="company"></h3>
+      <p class="meta"></p>
+      <p class="contact"></p>
+      <div class="reasons"></div>
+    </div>
+    <span class="status-pill"></span>
+  </article>
+</template>
+</body>
+</html>

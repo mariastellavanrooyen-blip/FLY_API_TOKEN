@@ -1,0 +1,103 @@
+"""Where to search and what to search for."""
+
+# (town, province, latitude, longitude, search radius in km)
+TOWNS = [
+    ("Johannesburg", "Gauteng", -26.2041, 28.0473, 25),
+    ("Sandton", "Gauteng", -26.1076, 28.0567, 10),
+    ("Pretoria", "Gauteng", -25.7479, 28.2293, 25),
+    ("Centurion", "Gauteng", -25.8603, 28.1894, 12),
+    ("Midrand", "Gauteng", -25.9992, 28.1263, 10),
+    ("Randburg", "Gauteng", -26.0936, 28.0064, 10),
+    ("Roodepoort", "Gauteng", -26.1625, 27.8725, 12),
+    ("Kempton Park", "Gauteng", -26.1000, 28.2333, 12),
+    ("Benoni", "Gauteng", -26.1885, 28.3208, 12),
+    ("Boksburg", "Gauteng", -26.2125, 28.2625, 12),
+    ("Germiston", "Gauteng", -26.2309, 28.1772, 10),
+    ("Springs", "Gauteng", -26.2500, 28.4000, 12),
+    ("Krugersdorp", "Gauteng", -26.0853, 27.7750, 12),
+    ("Vereeniging", "Gauteng", -26.6731, 27.9261, 15),
+    ("Vanderbijlpark", "Gauteng", -26.7111, 27.8378, 12),
+    ("Cape Town", "Western Cape", -33.9249, 18.4241, 15),
+    ("Bellville", "Western Cape", -33.9000, 18.6333, 10),
+    ("Claremont", "Western Cape", -33.9833, 18.4667, 8),
+    ("Durbanville", "Western Cape", -33.8333, 18.6500, 10),
+    ("Somerset West", "Western Cape", -34.0833, 18.8500, 12),
+    ("Stellenbosch", "Western Cape", -33.9321, 18.8602, 12),
+    ("Paarl", "Western Cape", -33.7342, 18.9621, 12),
+    ("George", "Western Cape", -33.9630, 22.4617, 15),
+    ("Mossel Bay", "Western Cape", -34.1831, 22.1460, 12),
+    ("Worcester", "Western Cape", -33.6465, 19.4485, 12),
+    ("Hermanus", "Western Cape", -34.4187, 19.2345, 12),
+    ("Knysna", "Western Cape", -34.0363, 23.0471, 12),
+    ("Durban", "KwaZulu-Natal", -29.8587, 31.0218, 20),
+    ("Umhlanga", "KwaZulu-Natal", -29.7262, 31.0844, 8),
+    ("Pietermaritzburg", "KwaZulu-Natal", -29.6006, 30.3794, 15),
+    ("Ballito", "KwaZulu-Natal", -29.5389, 31.2144, 10),
+    ("Richards Bay", "KwaZulu-Natal", -28.7807, 32.0383, 15),
+    ("Newcastle", "KwaZulu-Natal", -27.7580, 29.9318, 15),
+    ("Port Shepstone", "KwaZulu-Natal", -30.7414, 30.4549, 15),
+    ("Gqeberha", "Eastern Cape", -33.9608, 25.6022, 20),
+    ("East London", "Eastern Cape", -33.0153, 27.9116, 15),
+    ("Mthatha", "Eastern Cape", -31.5889, 28.7844, 15),
+    ("Makhanda", "Eastern Cape", -33.3042, 26.5328, 10),
+    ("Bloemfontein", "Free State", -29.0852, 26.1596, 20),
+    ("Welkom", "Free State", -27.9774, 26.7351, 15),
+    ("Bethlehem", "Free State", -28.2308, 28.3071, 12),
+    ("Polokwane", "Limpopo", -23.9045, 29.4689, 20),
+    ("Tzaneen", "Limpopo", -23.8332, 30.1635, 12),
+    ("Mbombela", "Mpumalanga", -25.4753, 30.9694, 20),
+    ("Witbank (eMalahleni)", "Mpumalanga", -25.8713, 29.2332, 15),
+    ("Middelburg", "Mpumalanga", -25.7751, 29.4648, 12),
+    ("Secunda", "Mpumalanga", -26.5167, 29.2000, 12),
+    ("Rustenburg", "North West", -25.6676, 27.2421, 15),
+    ("Potchefstroom", "North West", -26.7145, 27.0970, 12),
+    ("Klerksdorp", "North West", -26.8521, 26.6667, 12),
+    ("Mahikeng", "North West", -25.8652, 25.6442, 12),
+    ("Kimberley", "Northern Cape", -28.7282, 24.7499, 15),
+    ("Upington", "Northern Cape", -28.4478, 21.2561, 15),
+]
+
+# category key -> (sector label, Google text-search phrases, OpenStreetMap tags)
+CATEGORIES = {
+    "attorneys": (
+        "Law firm",
+        ["attorneys", "law firm"],
+        ['"office"="lawyer"'],
+    ),
+    "medical": (
+        "Private practice: medical",
+        ["general practitioner doctor private practice", "medical practice"],
+        ['"amenity"="doctors"', '"healthcare"="doctor"'],
+    ),
+    "dental": (
+        "Private practice: dental",
+        ["dentist"],
+        ['"amenity"="dentist"', '"healthcare"="dentist"'],
+    ),
+    "allied_health": (
+        "Private practice: allied health",
+        ["physiotherapist", "psychologist practice", "optometrist", "occupational therapist"],
+        ['"healthcare"="physiotherapist"', '"healthcare"="psychotherapist"', '"healthcare"="optometrist"'],
+    ),
+    "accounting": (
+        "Finance: accounting & tax",
+        ["accountants", "bookkeeping services", "tax practitioner"],
+        ['"office"="accountant"', '"office"="tax_advisor"'],
+    ),
+    "financial_advice": (
+        "Finance: financial advisers",
+        ["financial advisor", "financial planner", "wealth management"],
+        ['"office"="financial_advisor"', '"office"="financial"', '"office"="insurance"'],
+    ),
+}
+
+# Big national names and chains. Matched against the normalised company name.
+LARGE_FIRM_MARKERS = [
+    "webberwentzel", "bowmans", "ensafrica", "cliffedekker", "nortonrose", "werksmans",
+    "bakermckenzie", "adamsadams", "spoorfisher", "fasken", "glynmarais", "allenovery", "dlapiper",
+    "deloitte", "pwc", "pricewaterhouse", "kpmg", "ernstyoung", "bdo", "mazars", "grantthornton",
+    "nexia", "moorestephens", "oldmutual", "sanlam", "discovery", "liberty", "momentum",
+    "allangray", "investec", "stanlib", "psg", "absa", "fnb", "nedbank", "standardbank",
+    "capitec", "netcare", "mediclinic", "lifehealthcare", "specsavers", "dischem", "clicks",
+    "spectacularsavers", "torgaoptical", "mellins", "intercare", "hollard", "outsurance",
+]

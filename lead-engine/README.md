@@ -1,0 +1,123 @@
+# Seamwise Lead Engine
+
+An always-on lead finder for Seamwise. It searches all of South Africa, town by town, for
+**law firms, private practices (medical, dental, allied health) and finance firms
+(accountants, tax, financial advisers)**. It flags the ones that fit your ideal customer
+profile (ICP) and adds them to a secure, backed-up lead list you open from your tablet or laptop.
+
+![Dashboard](docs/dashboard.png)
+
+## What it does
+
+| Step | What happens |
+|---|---|
+| **Find** | Rotates through 53 towns × 6 sectors. Sources: Google Places (ratings, websites, phones) and OpenStreetMap (free). Each area is searched again every 30 days. |
+| **Check** | Visits each firm's own website (max 3 pages, respects robots.txt) for the contact person, a business email, and signs it's outdated: no HTTPS, not mobile-friendly, old copyright year, no contact form or booking, or site down. |
+| **Score** | ICP score 0–100 with reasons: **no website** (biggest weight), **rating under 4.0**, **outdated or broken site**, **small to medium firm**. Large national firms and chains (seen in 4+ towns, 400+ reviews, or a known big brand) are set aside automatically. |
+| **Store** | One database, duplicates merged (same name, phone or website in the same town), every change logged. |
+| **Back up** | Every night: encrypted (AES-256) copy to your Google Drive, plus 7 copies on the server. |
+
+**Each lead holds:** company, sector, town, province, address, contact person and role,
+email (marked *generic* like info@ or *named*), phone, website, Google rating and review count,
+firm size, ICP score, why it was flagged, status (new → contacted → replied → meeting → won/lost)
+and your notes. Export any filtered view to CSV.
+
+## Security
+
+- **Login with password + 6-digit 2FA code** (Google/Microsoft Authenticator). Passwords hashed with Argon2.
+- **Lockout** after 5 wrong attempts for 15 minutes.
+- Sessions in secure, HTTP-only cookies; every change needs a CSRF token; strict browser security headers.
+- **HTTPS only** (Caddy, automatic certificate). The app itself listens only inside the server.
+- Services run as a locked-down user with no access outside their data folder; automatic security updates.
+- The website checker refuses private and internal addresses, so a bad listing can't reach the server's internals.
+- Exports are protected against spreadsheet formula injection. Scraped text is never run as code in the dashboard.
+- **POPIA:** stores business contact details only and has a *Do-not-contact* list. Add an email, website or phone
+  and every matching lead, current or future, is taken off your lists.
+
+## Setup (about 45 minutes, once)
+
+### 1. Google Cloud account and free server
+1. Go to console.cloud.google.com, sign in, create a project called `seamwise-leads`, and add a billing card
+   (needed for the free tier; you will not be charged inside the free limits).
+2. **Compute Engine → VM instances → Create instance**:
+   - Region **us-central1**, **us-east1** or **us-west1** (only these are free)
+   - Machine type **e2-micro**
+   - Boot disk **Debian 12**, *Standard persistent disk*, **30 GB**
+   - Firewall: tick **Allow HTTP** and **Allow HTTPS**
+3. **VPC network → IP addresses**: reserve the VM's external IP as *static* (free while the VM runs).
+4. **Billing → Budgets & alerts**: create a budget of R20 with alerts at 50% and 100%.
+
+### 2. Point a subdomain at it
+At your domain host for seamwise.co.za, add an **A record**: `leads` → the static IP.
+
+### 3. Google Places key (for ratings)
+1. **APIs & Services → Library**: enable **Places API (New)**.
+2. **Credentials → Create credentials → API key**. Restrict it to *Places API (New)* only,
+   and under *Application restrictions* choose *IP addresses* and enter the VM's static IP.
+3. **APIs & Services → Places API (New) → Quotas**: set *requests per day* to **30**.
+   Google gives a free monthly allowance per type of call; check the current numbers on its
+   Places pricing page. Thirty calls a day is about 900 a month, and each call returns up to 20 firms.
+   The engine also counts its own calls and stops at `GOOGLE_DAILY_CALL_LIMIT`.
+
+### 4. Install
+On the VM page click **SSH**, then:
+```bash
+sudo apt-get install -y git
+git clone https://github.com/mariastellavanrooyen-blip/FLY_API_TOKEN.git
+cd FLY_API_TOKEN/lead-engine
+sudo bash deploy/setup.sh leads.seamwise.co.za
+```
+(If the repo is private, GitHub will ask you to sign in; use a personal access token as the password.)
+
+### 5. Settings and login
+```bash
+sudo nano /etc/seamwise-leads.env
+```
+Fill in `GOOGLE_PLACES_API_KEY` and a long `BACKUP_PASSPHRASE`. **Save the passphrase in your
+password manager: without it, backups can't be opened.** Then:
+```bash
+sudo systemctl restart seamwise-api seamwise-worker
+sudo -u seamwise bash -c 'set -a; . /etc/seamwise-leads.env; cd /opt/seamwise-leads && venv/bin/python -m leadengine.cli create-user'
+```
+Scan the QR code with your authenticator app.
+
+### 6. Google Drive backups
+On the server:
+```bash
+sudo -u seamwise rclone config --config /var/lib/seamwise-leads/rclone.conf
+```
+Choose `n` (new remote), name it **gdrive**, storage **drive**, leave client id/secret empty,
+scope **1** (full access), and answer **n** to "Use auto config?". It prints a command
+(`rclone authorize "drive" ...`). Run it on any computer with a browser and rclone installed
+(the Windows laptop later, or a friend's), sign in to Google, and paste the result back.
+Until then, backups are still made nightly on the server. The System tab shows "local only".
+
+### 7. Install the dashboard on your Honor tab
+Open **https://leads.seamwise.co.za** in Chrome → ⋮ menu → **Add to Home screen / Install app**.
+Do the same on Windows later (Chrome or Edge → install icon in the address bar).
+
+## Everyday use
+- **Leads tab:** best matches first. Tap a lead to see why it was flagged, update its status, add notes or the contact person.
+- **System tab:** what the engine is doing right now, Google usage today, *Back up now*, do-not-contact list, activity log.
+- The dot in the top bar is **cyan** when the engine is working and **red** if it has stopped for more than 15 minutes.
+
+## Updating
+```bash
+cd ~/FLY_API_TOKEN && git pull && cd lead-engine && sudo bash deploy/setup.sh leads.seamwise.co.za
+```
+
+## Restoring a backup
+```bash
+sudo -u seamwise bash -c 'cd /opt/seamwise-leads && venv/bin/python -m leadengine.cli restore /var/lib/seamwise-leads/backups/leads-YYYYMMDD-HHMM.db.gz.enc'
+```
+
+## Tuning
+Settings live in `/etc/seamwise-leads.env` (see `.env.example`). Towns, sectors, search phrases and the
+large-firm list are in `leadengine/targets.py`. Score weights are in `leadengine/scoring.py`.
+
+## Developing locally
+```bash
+pip install -r requirements.txt pytest
+python -m pytest tests
+COOKIE_SECURE=0 uvicorn leadengine.app:app --reload   # http://localhost:8000
+```

@@ -36,6 +36,12 @@ Don't want to touch GitHub settings? You can also just run it locally — see
 `http://localhost:4173` in Chrome/Edge after `npm run build && npm run preview` and
 install it from there the same way.
 
+## 🎯 Seamwise Lead Engine
+
+An always-on lead finder for Seamwise: finds law firms, private practices and finance firms across South Africa
+with no website, low ratings or outdated sites, scores them against the ICP and keeps them in a secure,
+backed-up dashboard. It lives in [`lead-engine/`](lead-engine/README.md).
+
 ## 🌿 Tend: self-care journal
 
 A care journal set up like Book Nook, with index tabs for self care, mental care and physical care.
