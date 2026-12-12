@@ -123,7 +123,7 @@ def _filters(q, status, sector, province, min_score, flag):
         where.append("icp_score >= ?")
         args.append(min_score)
     if flag == "no_website":
-        where.append("(website IS NULL OR website = '')")
+        where.append("(website IS NULL OR website = '') AND sources LIKE '%google_places%'")
     elif flag == "low_rating":
         where.append("rating < 4.0 AND review_count > 0")
     elif flag == "outdated":
@@ -262,7 +262,7 @@ def stats(sess=Depends(current_session), conn=Depends(get_conn)):
         "total": one(f"SELECT COUNT(*) FROM leads WHERE {active}"),
         "hot": one(f"SELECT COUNT(*) FROM leads WHERE {active} AND icp_score >= 60"),
         "new_today": one("SELECT COUNT(*) FROM leads WHERE created_at >= date('now')"),
-        "no_website": one(f"SELECT COUNT(*) FROM leads WHERE {active} AND (website IS NULL OR website='')"),
+        "no_website": one(f"SELECT COUNT(*) FROM leads WHERE {active} AND (website IS NULL OR website='') AND sources LIKE '%google_places%'"),
         "with_email": one(f"SELECT COUNT(*) FROM leads WHERE {active} AND email IS NOT NULL"),
         "excluded": one("SELECT COUNT(*) FROM leads WHERE status IN ('excluded','do_not_contact')"),
         "by_status": {r[0]: r[1] for r in conn.execute("SELECT status, COUNT(*) FROM leads GROUP BY status")},

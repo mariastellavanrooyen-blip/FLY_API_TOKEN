@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from . import config, db, enrich, scoring
-from .finders import google_places, openstreetmap
+from .finders import google_places, lssa, openstreetmap
 from .targets import CATEGORIES, TOWNS
 
 log = logging.getLogger("leadengine.worker")
@@ -26,7 +26,11 @@ def _stop(*_):
     _running = False
 
 
-def sources() -> list[str]:
+NATIONWIDE = "All of South Africa"
+
+
+def area_sources() -> list[str]:
+    """Sources searched town by town."""
     s = []
     if google_places.enabled():
         s.append("google_places")
@@ -35,12 +39,19 @@ def sources() -> list[str]:
     return s
 
 
+def sources() -> list[str]:
+    return area_sources() + (["lssa"] if config.USE_LSSA else [])
+
+
 def seed_jobs(conn) -> None:
     for town in TOWNS:
         for cat in CATEGORIES:
-            for src in sources():
+            for src in area_sources():
                 conn.execute("INSERT OR IGNORE INTO search_jobs(town, category, source) VALUES (?,?,?)",
                              (town[0], cat, src))
+    if config.USE_LSSA:  # one national list, re-read on the same 30-day cycle
+        conn.execute("INSERT OR IGNORE INTO search_jobs(town, category, source) VALUES (?,?,?)",
+                     (NATIONWIDE, "attorneys", "lssa"))
     conn.commit()
 
 
@@ -50,7 +61,7 @@ def next_job(conn, skip_sources: set[str]):
     if not active:
         return None
     q = ("SELECT * FROM search_jobs WHERE source IN (%s) AND (last_run_at IS NULL OR last_run_at < ?) "
-         "ORDER BY last_run_at IS NOT NULL, last_run_at, id LIMIT 1") % ",".join("?" * len(active))
+         "ORDER BY last_run_at IS NOT NULL, source != 'lssa', last_run_at, id LIMIT 1") % ",".join("?" * len(active))
     return conn.execute(q, (*active, cutoff)).fetchone()
 
 
@@ -60,13 +71,16 @@ def heartbeat(conn, current: str) -> None:
 
 
 def run_job(conn, job, client: httpx.Client) -> int:
-    town = TOWN_BY_NAME[job["town"]]
     sector, phrases, osm_tags = CATEGORIES[job["category"]]
-    if job["source"] == "google_places":
+    if job["source"] == "lssa":
+        candidates = lssa.search(client)
+    elif job["source"] == "google_places":
+        town = TOWN_BY_NAME[job["town"]]
         candidates = []
         for phrase in phrases:
             candidates += google_places.search(conn, town, job["category"], phrase, sector, client)
     else:
+        town = TOWN_BY_NAME[job["town"]]
         candidates = openstreetmap.search(town, job["category"], osm_tags, sector, client)
 
     created = 0

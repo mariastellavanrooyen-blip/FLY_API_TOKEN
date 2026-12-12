@@ -217,23 +217,28 @@ def upsert_candidate(conn, c: dict) -> tuple[int, bool]:
             "rating": c.get("rating") if c.get("rating") is not None else existing["rating"],
             "review_count": c.get("review_count") if c.get("review_count") is not None else existing["review_count"],
             "email": existing["email"] or c.get("email"),
+            "contact_name": existing["contact_name"] or c.get("contact_name"),
+            # the role belongs to whichever name we keep
+            "contact_role": existing["contact_role"] if existing["contact_name"] else c.get("contact_role"),
         }
         conn.execute(
             """UPDATE leads SET address=?, phone=?, website=?, rating=?, review_count=?, email=?,
-                   sources=?, source_ids=?, updated_at=? WHERE id=?""",
+                   contact_name=?, contact_role=?, sources=?, source_ids=?, updated_at=? WHERE id=?""",
             (merged["address"], merged["phone"], merged["website"], merged["rating"],
-             merged["review_count"], merged["email"], json.dumps(sorted(sources)),
-             json.dumps(source_ids), ts, existing["id"]),
+             merged["review_count"], merged["email"], merged["contact_name"], merged["contact_role"],
+             json.dumps(sorted(sources)), json.dumps(source_ids), ts, existing["id"]),
         )
         conn.commit()
         return existing["id"], False
 
     cur = conn.execute(
         """INSERT INTO leads(dedupe_key, company, sector, town, province, address, phone, website,
-               email, rating, review_count, sources, source_ids, created_at, updated_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               email, contact_name, contact_role, rating, review_count, sources, source_ids,
+               created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (dedupe_key(c["company"], c.get("town")), c["company"], c["sector"], c.get("town"),
          c.get("province"), c.get("address"), phone, c.get("website"), c.get("email"),
+         c.get("contact_name"), c.get("contact_role"),
          c.get("rating"), c.get("review_count"), json.dumps([c["source"]]),
          json.dumps({c["source"]: c.get("source_id")} if c.get("source_id") else {}), ts, ts),
     )

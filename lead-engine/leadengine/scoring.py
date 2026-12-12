@@ -52,9 +52,17 @@ def score(lead: dict, checks: dict | None, size: str) -> tuple[int, list[str], b
     pts, reasons = 10, []  # base: in a target sector
     website = lead.get("website")
 
-    if not website:
+    sources = lead.get("sources") or []
+    if isinstance(sources, str):
+        sources = json.loads(sources)
+    if not website and "google_places" in sources:
         pts += 40
         reasons.append("No website")
+    elif not website:
+        # Registers and OpenStreetMap often just don't record websites, so this is
+        # weaker evidence until Google confirms it.
+        pts += 15
+        reasons.append("No website listed (not yet confirmed on Google)")
     elif checks:
         if not checks.get("reachable"):
             pts += 35

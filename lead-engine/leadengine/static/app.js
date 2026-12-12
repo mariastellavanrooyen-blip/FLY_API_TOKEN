@@ -116,7 +116,7 @@ function card(l) {
   const contact = [l.contact_name && `${l.contact_name}${l.contact_role ? " (" + l.contact_role + ")" : ""}`, l.email, l.phone].filter(Boolean);
   $(".contact", c).textContent = contact.join(" · ") || "No contact details yet";
   $(".reasons", c).append(...(l.reasons || []).map(r =>
-    el("span", { class: "reason" + (/No website|Low rating|broken/.test(r) ? " strong" : ""), text: r })));
+    el("span", { class: "reason" + (/^No website$|Low rating|broken/.test(r) ? " strong" : ""), text: r })));
   $(".status-pill", c).textContent = l.status.replaceAll("_", " ");
   const open = () => openDetail(l.id);
   c.addEventListener("click", open);

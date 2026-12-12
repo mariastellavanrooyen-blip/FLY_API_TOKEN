@@ -11,9 +11,9 @@ profile (ICP) and adds them to a secure, backed-up lead list you open from your 
 
 | Step | What happens |
 |---|---|
-| **Find** | Rotates through 53 towns × 6 sectors. Sources: Google Places (ratings, websites, phones) and OpenStreetMap (free). Each area is searched again every 30 days. |
+| **Find** | Rotates through 53 towns × 6 sectors. Sources: Google Places (ratings, websites, phones), OpenStreetMap (free) and the Law Society of South Africa's public membership list (free; adds a named attorney for each firm). Each source is searched again every 30 days. |
 | **Check** | Visits each firm's own website (max 3 pages, respects robots.txt) for the contact person, a business email, and signs it's outdated: no HTTPS, not mobile-friendly, old copyright year, no contact form or booking, or site down. |
-| **Score** | ICP score 0–100 with reasons: **no website** (biggest weight), **rating under 4.0**, **outdated or broken site**, **small to medium firm**. Large national firms and chains (seen in 4+ towns, 400+ reviews, or a known big brand) are set aside automatically. |
+| **Score** | ICP score 0–100 with reasons: **no website** (biggest weight; only claimed once Google confirms it, since registers and OpenStreetMap often just don't record websites), **rating under 4.0**, **outdated or broken site**, **small to medium firm**. Large national firms and chains (seen in 4+ towns, 400+ reviews, or a known big brand) are set aside automatically. |
 | **Store** | One database, duplicates merged (same name, phone or website in the same town), every change logged. |
 | **Back up** | Every night: encrypted (AES-256) copy to your Google Drive, plus 7 copies on the server. |
 
@@ -21,6 +21,14 @@ profile (ICP) and adds them to a secure, backed-up lead list you open from your 
 email (marked *generic* like info@ or *named*), phone, website, Google rating and review count,
 firm size, ICP score, why it was flagged, status (new → contacted → replied → meeting → won/lost)
 and your notes. Export any filtered view to CSV.
+
+## Registers: what is and isn't used
+
+| Register | Used? | Why |
+|---|---|---|
+| **Law Society of South Africa** membership list | Yes | Public page; its robots.txt allows automated access (checked before every read). About 110 firms, each with a named attorney. When Google later finds the same firm, the two records merge: the attorney's name stays and Google adds the rating, phone and website. |
+| **Legal Practice Council** firm and practitioner lists | No | The LPC's robots.txt forbids automated access to these lists, and its attorneys' roll refuses automated requests. Respecting that protects Seamwise's reputation. |
+| **FSCA** register of financial services providers | Not yet | The FSCA's register search (www2.fsca.co.za) was down when this was built (December 2026; every page returned "Bad Gateway"), and the FSCA says it is replacing it. Financial advisers are still found through Google and OpenStreetMap. The FSCA source can be added once the register is back. |
 
 ## Security
 

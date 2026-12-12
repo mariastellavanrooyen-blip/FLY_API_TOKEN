@@ -98,6 +98,6 @@ LARGE_FIRM_MARKERS = [
     "deloitte", "pwc", "pricewaterhouse", "kpmg", "ernstyoung", "bdo", "mazars", "grantthornton",
     "nexia", "moorestephens", "oldmutual", "sanlam", "discovery", "liberty", "momentum",
     "allangray", "investec", "stanlib", "psg", "absa", "fnb", "nedbank", "standardbank",
-    "capitec", "netcare", "mediclinic", "lifehealthcare", "specsavers", "dischem", "clicks",
+    "capitec", "legalaid", "netcare", "mediclinic", "lifehealthcare", "specsavers", "dischem", "clicks",
     "spectacularsavers", "torgaoptical", "mellins", "intercare", "hollard", "outsurance",
 ]

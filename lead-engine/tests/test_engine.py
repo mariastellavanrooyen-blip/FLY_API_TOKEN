@@ -33,7 +33,8 @@ def conn():
 
 def test_no_website_small_firm_scores_high():
     from leadengine.scoring import score
-    pts, reasons, excluded = score({"website": None, "rating": 3.2, "review_count": 14}, None, "small")
+    pts, reasons, excluded = score({"website": None, "rating": 3.2, "review_count": 14,
+                                    "sources": ["google_places"]}, None, "small")
     assert not excluded
     assert pts >= 80
     assert "No website" in reasons
@@ -129,12 +130,12 @@ def test_worker_runs_osm_job_and_scores(conn, monkeypatch):
 
     monkeypatch.setattr(openstreetmap, "search", fake_search)
     worker.seed_jobs(conn)
-    job = worker.next_job(conn, {"google_places"})
+    job = worker.next_job(conn, {"google_places", "lssa"})
     with httpx.Client() as client:
         assert worker.run_job(conn, job, client) == 1
         worker.enrich_pending(conn, client)
     lead = conn.execute("SELECT * FROM leads").fetchone()
-    assert lead["icp_score"] >= 50 and "No website" in lead["reasons"]
+    assert "No website listed (not yet confirmed on Google)" in lead["reasons"]
 
 
 # ---------- API security ----------
@@ -208,3 +209,44 @@ def test_shared_phone_in_other_town_is_not_merged(conn):
     a = {"source": "x", "company": "Alpha Dental", "sector": "d", "town": "Durban", "phone": "0310000000"}
     b = {"source": "x", "company": "Beta Physio", "sector": "d", "town": "Pretoria", "phone": "0310000000"}
     assert db.upsert_candidate(conn, a)[0] != db.upsert_candidate(conn, b)[0]
+
+
+def test_no_website_only_claimed_when_google_confirms():
+    from leadengine.scoring import score
+    _, reasons, _ = score({"website": None, "sources": ["lssa"]}, None, "unknown")
+    assert "No website" not in reasons
+    assert any("not yet confirmed" in r for r in reasons)
+
+
+LSSA_HTML = """<table>
+<tr><td>Gauteng</td></tr>
+<tr><td>Aletta Cm</td><td>Prinsloo</td><td>Menlyn, Pretoria</td><td>AC Prinsloo Attorneys</td></tr>
+<tr><td>M.W.</td><td>Mpofu</td><td>Sandton</td><td>MW Mpofu Attorneys</td></tr>
+<tr><td>Free State</td></tr>
+<tr><td>Puseletso</td><td>Tsautse</td><td>Phuthaditjhaba</td><td>Legal Aid South Africa</td></tr>
+</table>"""
+
+
+def test_lssa_parse_and_merge_with_google(conn):
+    from leadengine import db, scoring
+    from leadengine.finders import lssa
+    rows = lssa.parse(LSSA_HTML)
+    assert [r["province"] for r in rows] == ["Gauteng", "Gauteng", "Free State"]
+    assert rows[0]["town"] == "Pretoria" and rows[0]["contact_name"] == "Aletta Cm Prinsloo"
+    assert rows[1]["contact_name"] == "M.W. Mpofu"
+    lead_id, _ = db.upsert_candidate(conn, rows[0])
+    same_id, new = db.upsert_candidate(conn, {"source": "google_places", "company": "AC Prinsloo Attorneys",
+                                              "sector": "Law firm", "town": "Pretoria", "rating": 3.9,
+                                              "review_count": 11})
+    assert same_id == lead_id and not new
+    row = conn.execute("SELECT * FROM leads WHERE id=?", (lead_id,)).fetchone()
+    assert row["contact_name"] == "Aletta Cm Prinsloo" and row["rating"] == 3.9
+    legal_aid, _ = db.upsert_candidate(conn, rows[2])
+    scoring.rescore(conn, legal_aid)
+    assert conn.execute("SELECT status FROM leads WHERE id=?", (legal_aid,)).fetchone()[0] == "excluded"
+
+
+def test_lssa_job_runs_first(conn):
+    from leadengine import worker
+    worker.seed_jobs(conn)
+    assert worker.next_job(conn, set())["source"] == "lssa"

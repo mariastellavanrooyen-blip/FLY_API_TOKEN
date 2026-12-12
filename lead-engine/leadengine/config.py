@@ -22,6 +22,9 @@ GOOGLE_DAILY_CALL_LIMIT = _int("GOOGLE_DAILY_CALL_LIMIT", 30)
 # Use OpenStreetMap (free, no key) as an extra source.
 USE_OPENSTREETMAP = os.environ.get("USE_OPENSTREETMAP", "1") == "1"
 
+# Law Society of South Africa public membership list (free, adds named attorneys).
+USE_LSSA = os.environ.get("USE_LSSA", "1") == "1"
+
 # How long the worker rests between search jobs, in seconds.
 WORKER_PAUSE_SECONDS = _int("WORKER_PAUSE_SECONDS", 90)
 # A town + category is searched again only after this many days.
