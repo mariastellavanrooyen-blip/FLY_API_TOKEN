@@ -46,7 +46,7 @@ function ago(iso) {
 function showLogin() { $("#app").hidden = true; $("#login").hidden = false; }
 async function showApp() {
   $("#login").hidden = true; $("#app").hidden = false;
-  await loadStats(true); await loadLeads();
+  await loadStats(true); await Promise.all([loadOverview(), loadLeads()]);
 }
 
 $("#login-form").addEventListener("submit", async (e) => {
@@ -172,7 +172,7 @@ async function openDetail(id) {
     try {
       await api(`/api/leads/${id}`, { method: "PATCH", body: {
         status: status.value, contact_name: name.value, contact_role: role.value, email: email.value || null, notes: notes.value } });
-      msg.textContent = "Saved"; loadLeads(); loadStats();
+      msg.textContent = "Saved"; loadLeads(); loadStats(); loadOverview();
     } catch (e) { msg.textContent = e.message; }
   }});
   const dnc = el("button", { class: "btn", text: "Do not contact", onclick: async () => {
@@ -204,7 +204,7 @@ async function openDetail(id) {
       status.value = "contacted";
       try {
         await api(`/api/leads/${id}`, { method: "PATCH", body: { status: "contacted", notes: notes.value } });
-        mmsg.textContent = "Marked as contacted"; loadLeads(); loadStats();
+        mmsg.textContent = "Marked as contacted"; loadLeads(); loadStats(); loadOverview();
       } catch (e) { mmsg.textContent = e.message; }
     }});
     mail.append(el("p", { class: "muted", text: `Angle: ${d.angle.replaceAll("_", " ")}. Edit anything before sending.` }),
@@ -235,13 +235,16 @@ $("#prev").addEventListener("click", () => { state.page--; loadLeads(); });
 $("#next").addEventListener("click", () => { state.page++; loadLeads(); });
 $("#export").addEventListener("click", () => { location.href = "/api/export.csv?" + query(); });
 
-// ---------- tabs + system ----------
-document.querySelectorAll(".tab[data-view]").forEach(t => t.addEventListener("click", () => {
-  document.querySelectorAll(".tab[data-view]").forEach(x => x.classList.toggle("active", x === t));
-  $("#view-leads").hidden = t.dataset.view !== "leads";
-  $("#view-system").hidden = t.dataset.view !== "system";
-  if (t.dataset.view === "system") loadSystem();
-}));
+// ---------- views + system ----------
+function showView(view) {
+  document.querySelectorAll(".tab[data-view]").forEach(x => x.classList.toggle("active", x.dataset.view === view));
+  for (const v of ["overview", "leads", "system"]) $(`#view-${v}`).hidden = v !== view;
+  if (view === "system") loadSystem();
+  if (view === "overview") loadOverview();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tab[data-view]").forEach(t => t.addEventListener("click", () => showView(t.dataset.view)));
+document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => showView(b.dataset.goto)));
 
 function renderSystem(s) {
   const w = s.worker || {};
@@ -298,7 +301,212 @@ $("#digest-test").addEventListener("click", async (e) => {
   catch (err) { alert(err.message); } finally { e.target.disabled = false; }
 });
 
+// ---------- overview (the lead monitor) ----------
+const NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs = {}, ...kids) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) k === "text" ? (e.textContent = v) : e.setAttribute(k, v);
+  for (const c of kids) if (c != null) e.append(c);
+  return e;
+}
+const ICONS = {
+  check: "M20 6 9 17l-5-5", search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
+  mail: "M4 5h16v14H4zM4 6l8 7 8-7", send: "M22 2 11 13M22 2l-7 20-4-9-9-4z",
+  reply: "M9 17l-5-5 5-5M4 12h11a5 5 0 0 1 5 5v2", cal: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4",
+};
+const icon = (name, warm) => el("span", { class: "ico" + (warm ? " warm" : "") },
+  svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: ICONS[name] })));
+const prev = { qualified: null };
+
+function greeting(user) {
+  const h = Number(new Intl.DateTimeFormat("en-ZA", { hour: "numeric", hour12: false, timeZone: "Africa/Johannesburg" }).format(new Date()));
+  const part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const name = user ? user.charAt(0).toUpperCase() + user.slice(1) : "";
+  return name ? `${part}, ${name}` : part;
+}
+
+function kpiCard(k, iconName, warm) {
+  const trend = el("span", { class: "trend" });
+  if (k.change_pct == null) trend.append(k.previous === 0 && k.value > 0 ? "New this week" : "No change from last week");
+  else {
+    const up = k.change_pct >= 0;
+    trend.append(el("span", { class: up ? "up" : "down", text: `${up ? "▲" : "▼"} ${Math.abs(k.change_pct)}%` }), " vs last week");
+  }
+  return el("div", { class: "kpi" }, icon(iconName, warm), el("span", { class: "lbl", text: k.label }),
+    el("b", { text: k.value.toLocaleString() }), trend);
+}
+
+// Smooth line through points without overshooting (monotone cubic), as an SVG path string.
+function smooth(pts) {
+  const n = pts.length;
+  if (n < 3) return pts.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join("");
+  const d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+    if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+  }
+  let path = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = (pts[i + 1][0] - pts[i][0]) / 3;
+    path += `C${pts[i][0] + h},${pts[i][1] + m[i] * h} ${pts[i + 1][0] - h},${pts[i + 1][1] - m[i + 1] * h} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+  }
+  return path;
+}
+
+function areaChart(series, groups) {
+  const W = 640, H = 230, L = 30, R = 8, T = 10, B = 26;
+  const totals = series.map(d => groups.reduce((a, g) => a + d[g], 0));
+  const max = Math.max(4, ...totals);
+  const step = Math.ceil(max / 4);
+  const top = step * 4;
+  const x = i => L + (i * (W - L - R)) / (series.length - 1);
+  const y = v => T + (H - T - B) * (1 - v / top);
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": `Qualified leads per day for the last ${series.length} days. Today: ${totals[totals.length - 1]}.` });
+  for (let v = 0; v <= top; v += step) {
+    root.append(svg("line", { class: "grid-line", x1: L, x2: W - R, y1: y(v), y2: y(v) }),
+      svg("text", { class: "axis", x: L - 8, y: y(v) + 4, "text-anchor": "end", text: String(v) }));
+  }
+  series.forEach((d, i) => {
+    if (i % 7 === (series.length - 1) % 7) {
+      const label = new Date(d.day + "T12:00:00").toLocaleDateString("en-ZA", { day: "numeric", month: "short" });
+      root.append(svg("text", { class: "axis", x: x(i), y: H - 6, "text-anchor": i === series.length - 1 ? "end" : "middle", text: label }));
+    }
+  });
+  // stacked, smoothed bands: first group at the bottom; each band's top edge in its own colour
+  const base = series.map(() => 0);
+  const layers = groups.map(g => {
+    const lower = base.slice();
+    series.forEach((d, i) => { base[i] += d[g]; });
+    return { lower, upper: base.slice() };
+  });
+  layers.slice().reverse().forEach((ly, ri) => {
+    const gi = layers.length - 1 - ri;
+    const top = ly.upper.map((v, i) => [x(i), y(v)]);
+    const bottom = ly.lower.map((v, i) => [x(i), y(v)]).reverse();
+    const area = smooth(top) + "L" + smooth(bottom).slice(1) + "Z";
+    root.append(svg("path", { class: `area c${gi}`, d: area }));
+  });
+  layers.forEach((ly, gi) => root.append(svg("path", { class: `area-line c${gi}`, d: smooth(ly.upper.map((v, i) => [x(i), y(v)])) })));
+  // hover targets: one invisible column per day with a tooltip
+  series.forEach((d, i) => {
+    const w = (W - L - R) / (series.length - 1);
+    root.append(svg("rect", { x: x(i) - w / 2, y: T, width: w, height: H - T - B, fill: "transparent" },
+      svg("title", { text: `${d.day}: ${groups.map(g => `${g} ${d[g]}`).join(", ")} (total ${totals[i]})` })));
+  });
+  return root;
+}
+
+function donut(items) {
+  const total = items.reduce((a, b) => a + b.count, 0);
+  const r = 62, C = 2 * Math.PI * r;
+  const root = svg("svg", { viewBox: "0 0 170 170", width: "170", height: "170", role: "img",
+    "aria-label": items.map(i => `${i.status}: ${i.count}`).join(", ") });
+  root.append(svg("circle", { class: "donut-track", cx: 85, cy: 85, r, "stroke-width": 18 }));
+  let off = 0;
+  items.forEach((it, i) => {
+    if (!it.count) return;
+    const len = (it.count / total) * C;
+    root.append(svg("circle", { class: `donut-seg c${i}`, cx: 85, cy: 85, r, "stroke-width": 18,
+      "stroke-dasharray": `${Math.max(0, len - 2)} ${C}`, "stroke-dashoffset": -off, transform: "rotate(-90 85 85)", fill: "none" },
+      svg("title", { text: `${it.status}: ${it.count}` })));
+    off += len;
+  });
+  root.append(svg("text", { class: "donut-big", x: 85, y: 88, "text-anchor": "middle", text: total.toLocaleString() }),
+    svg("text", { class: "donut-small", x: 85, y: 106, "text-anchor": "middle", text: "leads" }));
+  return root;
+}
+
+function goalRing(g) {
+  const r = 62, C = 2 * Math.PI * r, frac = Math.min(1, g.today / g.min);
+  const root = svg("svg", { viewBox: "0 0 150 150", role: "img", "aria-label": `${g.today} of ${g.min} qualified leads today` },
+    svg("circle", { class: "ring-track", cx: 75, cy: 75, r }),
+    svg("circle", { class: "ring-val" + (g.status === "below" ? " below" : ""), cx: 75, cy: 75, r,
+      "stroke-dasharray": `${frac * C} ${C}`, transform: "rotate(-90 75 75)" }),
+    svg("text", { class: "ring-big", x: 75, y: 80, "text-anchor": "middle", text: String(g.today) }),
+    svg("text", { class: "ring-small", x: 75, y: 98, "text-anchor": "middle", text: `of ${g.min} today` }));
+  const note = g.status === "below" ? `${g.min - g.today} to go for today's minimum`
+    : g.status === "on_target" ? "On target today" : "Above target today";
+  const best = Math.max(1, ...g.last_7_days.map(d => d.qualified));
+  const spark = el("div", { class: "spark", title: "Qualified leads, last 7 days" }, ...g.last_7_days.map(d => {
+    const b = el("i", { title: `${d.day}: ${d.qualified}` }); b.style.height = Math.max(8, Math.round(d.qualified / best * 100)) + "%"; return b; }));
+  return [root, el("p", { class: "goal-note", text: note }),
+    el("p", { class: "muted small", text: `Target ${g.min}–${g.max} a day` + (g.requalified_today ? ` · ${g.requalified_today} back on the list` : "") }), spark];
+}
+
+function when(iso) {
+  const d = new Date(iso), today = new Date();
+  return d.toDateString() === today.toDateString()
+    ? d.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString("en-ZA", { day: "numeric", month: "short" });
+}
+
+function toast(text, strong) {
+  const t = $("#toast");
+  t.replaceChildren(el("b", { text: strong }), " " + text);
+  t.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 7000);
+}
+
+async function loadOverview() {
+  const o = await api("/api/overview");
+  $("#greet").textContent = greeting(o.user);
+  const g = o.goal;
+  $("#greet-sub").textContent = g.today
+    ? `${g.today} qualified lead${g.today === 1 ? "" : "s"} came in today. Here's the picture.`
+    : "Here's what's coming in today.";
+  $("#today-date").textContent = new Date().toLocaleDateString("en-ZA", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+
+  const icons = [["check", false], ["search", false], ["mail", true], ["send", true]];
+  $("#kpis").replaceChildren(...o.kpis.map((k, i) => kpiCard(k, ...icons[i])));
+
+  $("#area-chart").replaceChildren(areaChart(o.series, o.groups));
+  $("#area-legend").replaceChildren(...o.groups.map((name, i) => el("li", {}, el("span", { class: `sw c${i}` }), name)));
+
+  const total = o.pipeline.reduce((a, b) => a + b.count, 0) || 1;
+  $("#donut").replaceChildren(donut(o.pipeline));
+  $("#pipeline").replaceChildren(...o.pipeline.map((p, i) => el("li", {}, el("span", { class: `sw c${i}` }),
+    el("span", { text: p.status }), el("b", { text: `${p.count.toLocaleString()} · ${Math.round(p.count / total * 100)}%` }))));
+
+  const head = el("tr", {}, ...["Firm", "What happened", "When"].map(h => el("th", { text: h })));
+  $("#recent").replaceChildren(el("thead", {}, head), el("tbody", {}, ...(o.recent.length ? o.recent.map(r => {
+    const tr = el("tr", { "data-id": r.lead_id, tabindex: "0" },
+      el("td", { text: r.company, title: `${r.company}${r.town ? ", " + r.town : ""}` }),
+      el("td", {}, el("span", { class: "tag" + (r.kind.startsWith("status_") ? " warm" : ""), text: r.label })),
+      el("td", { class: "when", text: when(r.at) }));
+    tr.addEventListener("click", () => openDetail(r.lead_id));
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") openDetail(r.lead_id); });
+    return tr;
+  }) : [el("tr", {}, el("td", { colspan: "3", class: "empty", text: "Nothing yet. New leads appear here as the engine finds them." }))])));
+
+  $("#ring").replaceChildren(...goalRing(g));
+
+  $("#follow").replaceChildren(...(o.follow_ups.length ? o.follow_ups.map(f => {
+    const replied = f.status === "replied";
+    const li = el("li", { tabindex: "0" }, icon(replied ? "reply" : "cal", !replied),
+      el("div", {}, el("b", { text: f.company }), el("small", { text: `${replied ? "Replied, waiting on you" : "Meeting booked"} · ${when(f.since)}` })),
+      el("span", { class: "chev", text: "›" }));
+    li.addEventListener("click", () => openDetail(f.lead_id));
+    li.addEventListener("keydown", e => { if (e.key === "Enter") openDetail(f.lead_id); });
+    return li;
+  }) : [el("li", { class: "empty", text: "No replies waiting. Mark a lead as replied or meeting and it shows here." })]));
+
+  if (prev.qualified != null && g.today > prev.qualified) {
+    const n = g.today - prev.qualified;
+    toast(`new qualified lead${n === 1 ? "" : "s"} just came in`, `+${n}`);
+  }
+  prev.qualified = g.today;
+  document.title = g.today ? `(${g.today}) Seamwise Lead Engine` : "Seamwise Lead Engine";
+}
+
 // ---------- start ----------
-setInterval(() => { if (!$("#app").hidden) loadStats().catch(() => {}); }, 30000);
+setInterval(() => {
+  if ($("#app").hidden) return;
+  loadStats().catch(() => {});
+  loadOverview().catch(() => {});
+}, 30000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 api("/api/me").then(r => { state.csrf = r.csrf; showApp(); }).catch(showLogin);

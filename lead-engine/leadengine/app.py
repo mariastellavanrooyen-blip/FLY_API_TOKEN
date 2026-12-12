@@ -189,10 +189,13 @@ def update_lead(lead_id: int, body: LeadPatch, sess=Depends(current_session), co
         raise HTTPException(400, "Unknown status")
     if not changes:
         return get_lead(lead_id, sess, conn)
+    before = conn.execute("SELECT status FROM leads WHERE id=?", (lead_id,)).fetchone()
     sets = ", ".join(f"{k}=?" for k in changes)
     cur = conn.execute(f"UPDATE leads SET {sets}, updated_at=? WHERE id=?", (*changes.values(), db.now(), lead_id))
     if not cur.rowcount:
         raise HTTPException(404, "Lead not found")
+    if "status" in changes and before and before[0] != changes["status"]:
+        db.add_event(conn, lead_id, "status_" + changes["status"])
     conn.commit()
     db.audit(conn, sess["username"], "lead_update", f"{lead_id}: {', '.join(changes)}")
     return get_lead(lead_id, sess, conn)
@@ -295,6 +298,11 @@ def stats(sess=Depends(current_session), conn=Depends(get_conn)):
         "provinces": sorted({t[1] for t in TOWNS}),
         "statuses": STATUSES,
     }
+
+
+@app.get("/api/overview")
+def overview(sess=Depends(current_session), conn=Depends(get_conn)):
+    return {"user": sess["username"], **metrics.overview(conn)}
 
 
 @app.get("/api/yield")

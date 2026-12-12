@@ -120,3 +120,69 @@ def untried_phrases(conn, category: str, phrases: list[str], town: str) -> int:
     used = {r[0] for r in conn.execute(
         "SELECT DISTINCT phrase FROM phrase_runs WHERE category = ? AND town = ?", (category, town))}
     return len(set(phrases) - used)
+
+
+# ---------- overview page ----------
+
+SECTOR_GROUPS = (("Law", "sector = 'Law firm'"), ("Health", "sector LIKE 'Private practice%'"),
+                 ("Finance", "sector LIKE 'Finance%'"))
+PIPELINE = ("new", "contacted", "replied", "meeting", "won", "lost")
+EVENT_LABELS = {"qualified": "Qualified", "requalified": "Back on the list", "rating_drop": "Rating dropped",
+                "website_down": "Website went down", "status_contacted": "Email sent", "status_replied": "Replied",
+                "status_meeting": "Meeting booked", "status_won": "Won", "status_lost": "Lost"}
+
+
+def _count(conn, sql: str, start: str, end: str | None) -> int:
+    """sql ends with the time column to compare, e.g. '... AND created_at'."""
+    col = sql.rsplit(" ", 1)[-1]
+    q, args = sql + " >= ?", [start]
+    if end is not None:
+        q, args = q + f" AND {col} < ?", args + [end]
+    return conn.execute(q, args).fetchone()[0]
+
+
+def _kpi(conn, label: str, sql: str) -> dict:
+    """This week (the last 7 South African days, today included) against the 7 days before."""
+    this_week = _count(conn, sql, db.sa_day_start_utc(6), None)
+    last_week = _count(conn, sql, db.sa_day_start_utc(13), db.sa_day_start_utc(6))
+    change = None if not last_week else round((this_week - last_week) / last_week * 100)
+    return {"label": label, "value": this_week, "previous": last_week, "change_pct": change}
+
+
+def overview(conn, days: int = 30) -> dict:
+    kpis = [
+        _kpi(conn, "Qualified leads", f"SELECT COUNT(*) FROM leads WHERE {ACTIVE} AND qualified_at"),
+        _kpi(conn, "New firms found", f"SELECT COUNT(*) FROM leads WHERE {ACTIVE} AND created_at"),
+        _kpi(conn, "New with an email", f"SELECT COUNT(*) FROM leads WHERE {ACTIVE} AND email IS NOT NULL AND created_at"),
+        _kpi(conn, "Emails sent", "SELECT COUNT(*) FROM lead_events WHERE kind = 'status_contacted' AND at"),
+    ]
+    # qualified leads per SA day, split by sector group
+    start = db.sa_day_start_utc(days - 1)
+    rows = conn.execute(
+        f"SELECT date(datetime(qualified_at, '+2 hours')) AS d, "
+        + ", ".join(f"SUM(CASE WHEN {w} THEN 1 ELSE 0 END)" for _, w in SECTOR_GROUPS)
+        + f" FROM leads WHERE {ACTIVE} AND qualified_at >= ? GROUP BY d", (start,)).fetchall()
+    by_day = {r[0]: list(r[1:]) for r in rows}
+    today = datetime.now(db.SAST).date()
+    series = []
+    for ago in range(days - 1, -1, -1):
+        d = (today - timedelta(days=ago)).isoformat()
+        vals = by_day.get(d, [0] * len(SECTOR_GROUPS))
+        series.append({"day": d, **{g: v for (g, _), v in zip(SECTOR_GROUPS, vals)}})
+    counts = dict(conn.execute("SELECT status, COUNT(*) FROM leads GROUP BY status").fetchall())
+    recent = conn.execute(
+        "SELECT e.lead_id, e.kind, e.at, l.company, l.town, l.icp_score FROM lead_events e "
+        "JOIN leads l ON l.id = e.lead_id ORDER BY e.at DESC, e.id DESC LIMIT 8").fetchall()
+    follow = conn.execute(
+        "SELECT id, company, town, status, updated_at FROM leads WHERE status IN ('replied', 'meeting') "
+        "ORDER BY CASE status WHEN 'replied' THEN 0 ELSE 1 END, updated_at LIMIT 5").fetchall()
+    return {
+        "kpis": kpis,
+        "groups": [g for g, _ in SECTOR_GROUPS],
+        "series": series,
+        "pipeline": [{"status": s, "count": counts.get(s, 0)} for s in PIPELINE],
+        "recent": [{"lead_id": r[0], "kind": r[1], "label": EVENT_LABELS.get(r[1], r[1].replace("_", " ")),
+                    "at": r[2], "company": r[3], "town": r[4], "score": r[5]} for r in recent],
+        "follow_ups": [{"lead_id": r[0], "company": r[1], "town": r[2], "status": r[3], "since": r[4]} for r in follow],
+        "goal": goal(conn),
+    }

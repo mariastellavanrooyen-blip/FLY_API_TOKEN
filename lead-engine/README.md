@@ -178,9 +178,13 @@ Open **https://leads.seamwise.co.za** in Chrome → ⋮ menu → **Add to Home s
 Do the same on Windows later (Chrome or Edge → install icon in the address bar).
 
 ## Everyday use
+- **Overview (the lead monitor):** opens first and refreshes every 30 seconds. Four cards for this week against last week (qualified leads, new firms found, new firms with an email, emails sent), a chart of qualified leads coming in per day for 30 days (law, health, finance), your pipeline by status, recent activity, the daily goal ring and follow-ups (leads that replied or booked a meeting). When new qualified leads arrive while it's open, a note pops up and the browser tab shows today's count.
 - **Leads tab:** best matches first. Tap a lead to see why it was flagged, update its status, add notes or the contact person.
 - **System tab:** what the engine is doing right now, Google usage today, *Back up now*, *Send me a test email*, do-not-contact list, activity log.
-- The dot in the top bar is **cyan** when the engine is working and **red** if it has stopped for more than 15 minutes.
+- The dot at the bottom of the side bar is **green** when the engine is working and **red** if it has stopped for more than 15 minutes.
+- Colours and type follow the pinned *Seamwise Lead Engine* design system (navy, slate, steel, mist, sand on cream).
+
+![On the tablet](docs/tablet.png)
 
 ## Updating
 ```bash

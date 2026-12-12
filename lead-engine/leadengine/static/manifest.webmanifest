@@ -3,8 +3,8 @@
   "short_name": "Seamwise Leads",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0E0F11",
-  "theme_color": "#0E0F11",
+  "background_color": "#071739",
+  "theme_color": "#071739",
   "icons": [
     { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" },
     { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png" },

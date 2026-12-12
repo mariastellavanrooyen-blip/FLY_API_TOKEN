@@ -579,3 +579,28 @@ def test_cold_email_endpoint_and_csv(client, conn):
     assert "email_body" in client.get("/api/export.csv").text.splitlines()[0]
     client.post("/api/dnc", json={"value": "hello@naidoo.co.za"}, headers={"X-CSRF-Token": csrf})
     assert client.get(f"/api/leads/{lid}/email").status_code == 409
+
+
+def test_overview_counts_kpis_pipeline_and_status_events(client, conn):
+    from leadengine import db
+    for i, sector in enumerate(["Law firm", "Private practice: dental", "Finance: accounting & tax"]):
+        db.upsert_candidate(conn, {"source": "google_places", "company": f"Firm {i}", "sector": sector,
+                                   "town": "Durban", "email": f"a{i}@firm{i}.co.za", "phone": "031 000 000" + str(i)})
+    conn.execute("UPDATE leads SET qualified_at=?, icp_score=60", (db.now(),))
+    conn.commit()
+    r = client.post("/api/login", json={"username": "maria", "password": "a-long-test-password",
+                                        "code": client.totp.now()})
+    csrf = r.json()["csrf"]
+    lid = conn.execute("SELECT id FROM leads ORDER BY id LIMIT 1").fetchone()[0]
+    client.patch(f"/api/leads/{lid}", json={"status": "contacted"}, headers={"X-CSRF-Token": csrf})
+    client.patch(f"/api/leads/{lid}", json={"status": "replied"}, headers={"X-CSRF-Token": csrf})
+    o = client.get("/api/overview").json()
+    assert o["user"] == "maria"
+    kpi = {k["label"]: k for k in o["kpis"]}
+    assert kpi["Qualified leads"]["value"] == 3 and kpi["Emails sent"]["value"] == 1
+    assert kpi["New with an email"]["value"] == 3 and kpi["Qualified leads"]["change_pct"] is None
+    assert len(o["series"]) == 30 and {k: o["series"][-1][k] for k in o["groups"]} == {"Law": 1, "Health": 1, "Finance": 1}
+    pipe = {p["status"]: p["count"] for p in o["pipeline"]}
+    assert pipe["new"] == 2 and pipe["replied"] == 1
+    assert [r["label"] for r in o["recent"][:2]] == ["Replied", "Email sent"]
+    assert o["follow_ups"][0]["lead_id"] == lid
