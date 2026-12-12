@@ -1,0 +1,10 @@
+[Unit]
+Description=Seamwise Lead Engine - encrypted backup to Google Drive
+
+[Service]
+Type=oneshot
+User=seamwise
+Group=seamwise
+WorkingDirectory=/opt/seamwise-leads
+EnvironmentFile=/etc/seamwise-leads.env
+ExecStart=/opt/seamwise-leads/venv/bin/python -m leadengine.cli backup

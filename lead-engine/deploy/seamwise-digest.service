@@ -1,0 +1,12 @@
+[Unit]
+Description=Seamwise Lead Engine - daily email of top new leads
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=seamwise
+Group=seamwise
+WorkingDirectory=/opt/seamwise-leads
+EnvironmentFile=/etc/seamwise-leads.env
+ExecStart=/opt/seamwise-leads/venv/bin/python -m leadengine.cli digest

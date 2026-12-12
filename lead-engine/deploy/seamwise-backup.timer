@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly Seamwise lead backup (02:00 South African time)
+
+[Timer]
+OnCalendar=*-*-* 00:00:00 UTC
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

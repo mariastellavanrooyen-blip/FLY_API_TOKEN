@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seamwise Lead Engine</title>
+<meta name="theme-color" content="#071739">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=Libre+Caslon+Text:wght@400&display=swap">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<!-- Login -->
+<main id="login" class="login" hidden>
+  <form id="login-form" class="login-card" autocomplete="on">
+    <div class="wordmark">SEAMWISE</div>
+    <p class="eyebrow">LEAD ENGINE</p>
+    <h1>Joined up. Leads that find you.</h1>
+    <label>Username <input name="username" autocomplete="username" required maxlength="64"></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+    <label>6-digit code from your authenticator app
+      <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" required maxlength="7">
+    </label>
+    <p id="login-error" class="error" role="alert"></p>
+    <button class="btn btn-primary" type="submit">Log in</button>
+  </form>
+</main>
+
+<!-- App -->
+<div id="app" class="shell" hidden>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span><span class="wordmark">SEAMWISE</span><span class="brand-sub">Lead Engine</span></span></div>
+    <nav class="nav" role="tablist">
+      <button class="tab active" data-view="overview" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 4v4h6V4z"/></svg><span>Overview</span></button>
+      <button class="tab" data-view="leads" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 10.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3 3 0 0 1 0 5.8"/></svg><span>Leads</span></button>
+      <button class="tab" data-view="system" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 13.5l1.6 1.2-2 3.4-1.9-.8a7 7 0 0 1-1.7 1l-.3 2H11l-.3-2a7 7 0 0 1-1.7-1l-1.9.8-2-3.4 1.6-1.2a7 7 0 0 1 0-2L5.1 10.3l2-3.4 1.9.8a7 7 0 0 1 1.7-1L11 4.7h4l.3 2a7 7 0 0 1 1.7 1l1.9-.8 2 3.4-1.6 1.2a7 7 0 0 1 0 2"/></svg><span>System</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="worker" id="worker"><span class="dot"></span><span id="worker-text">Connecting…</span></div>
+      <button class="tab ghost" id="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg><span>Log out</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+  <section id="view-overview" class="view">
+    <header class="hello">
+      <div><h1 id="greet">Good morning</h1><p class="muted" id="greet-sub">Here's what's coming in today.</p></div>
+      <span class="date-pill" id="today-date"></span>
+    </header>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid grid-main">
+      <div class="panel">
+        <div class="panel-head"><h2>Leads coming in</h2><span class="muted small">Qualified leads per day, last 30 days</span></div>
+        <div id="area-chart" class="chart"></div>
+        <ul class="legend" id="area-legend"></ul>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Pipeline</h2><span class="muted small">Where your leads are</span></div>
+        <div class="donut-wrap"><div id="donut"></div><ul class="legend-list" id="pipeline"></ul></div>
+      </div>
+    </div>
+    <div class="grid grid-low">
+      <div class="panel">
+        <div class="panel-head"><h2>Recent activity</h2><button class="link" data-goto="leads">All leads</button></div>
+        <table class="activity" id="recent"></table>
+      </div>
+      <div class="panel goal-panel">
+        <div class="panel-head"><h2>Daily goal</h2></div>
+        <div id="ring"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Follow-ups</h2><span class="muted small">Replies and meetings</span></div>
+        <ul class="follow" id="follow"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-leads" class="view" hidden>
+    <header class="hello"><div><h1>Leads</h1><p class="muted">Every firm in your ICP, best match first.</p></div></header>
+    <div class="stats" id="stats"></div>
+
+    <div class="filters">
+      <input id="f-q" type="search" placeholder="Search company, town, email, contact" maxlength="100">
+      <div class="chips" id="f-flag">
+        <button class="chip active" data-flag="">All</button>
+        <button class="chip" data-flag="no_website">No website</button>
+        <button class="chip" data-flag="low_rating">Rating under 4</button>
+        <button class="chip" data-flag="outdated">Outdated site</button>
+        <button class="chip" data-flag="has_email">Has email</button>
+      </div>
+      <div class="selects">
+        <select id="f-sector"><option value="">All sectors</option></select>
+        <select id="f-province"><option value="">All provinces</option></select>
+        <select id="f-status"><option value="">Active statuses</option></select>
+        <select id="f-score">
+          <option value="0">Any score</option><option value="40">Score 40+</option>
+          <option value="60">Score 60+</option><option value="80">Score 80+</option>
+        </select>
+        <select id="f-sort">
+          <option value="score">Best match first</option><option value="newest">Newest first</option>
+          <option value="company">A to Z</option>
+        </select>
+        <button class="btn" id="export">Export CSV</button>
+      </div>
+    </div>
+
+    <p class="count" id="count"></p>
+    <div class="leads" id="leads"></div>
+    <div class="pager"><button class="btn" id="prev">Previous</button><span id="page"></span><button class="btn" id="next">Next</button></div>
+  </section>
+
+  <section id="view-system" class="view" hidden>
+    <header class="hello"><div><h1>System</h1><p class="muted">The search engine, backups, daily email and opt-outs.</p></div></header>
+    <div class="panel">
+      <h2>Search engine</h2>
+      <dl class="kv" id="sys-worker"></dl>
+    </div>
+    <div class="panel">
+      <h2>What's working</h2>
+      <p class="muted">Qualified leads per search. The engine uses these numbers to run the most productive searches first.</p>
+      <div id="yield"></div>
+    </div>
+    <div class="panel">
+      <h2>Backups</h2>
+      <p class="muted">Encrypted nightly and copied to your Google Drive. Only your backup passphrase can open them.</p>
+      <p id="sys-backup"></p>
+      <button class="btn btn-primary" id="backup-now">Back up now</button>
+    </div>
+    <div class="panel">
+      <h2>Daily email</h2>
+      <p class="muted">Your top new leads, every morning at 07:00.</p>
+      <p id="sys-digest"></p>
+      <button class="btn" id="digest-test">Send me a test email</button>
+    </div>
+    <div class="panel">
+      <h2>Do-not-contact list</h2>
+      <p class="muted">POPIA opt-outs. Add an email, website or phone number and every matching lead is taken off your lists, now and in future searches.</p>
+      <form id="dnc-form" class="row">
+        <input name="value" placeholder="email, website or phone" required maxlength="254">
+        <input name="reason" placeholder="reason (optional)" maxlength="500">
+        <button class="btn btn-primary">Add</button>
+      </form>
+      <ul class="list" id="dnc-list"></ul>
+    </div>
+    <div class="panel">
+      <h2>Activity log</h2>
+      <ul class="list small" id="audit-list"></ul>
+    </div>
+  </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Lead detail -->
+<dialog id="detail" class="detail">
+  <form method="dialog" class="detail-close"><button class="btn ghost" aria-label="Close">Close</button></form>
+  <div id="detail-body"></div>
+</dialog>
+
+<template id="lead-card">
+  <article class="card" tabindex="0">
+    <div class="score"></div>
+    <div class="card-main">
+      <h3 class="company"></h3>
+      <p class="meta"></p>
+      <p class="contact"></p>
+      <div class="reasons"></div>
+    </div>
+    <span class="status-pill"></span>
+  </article>
+</template>
+</body>
+</html>
