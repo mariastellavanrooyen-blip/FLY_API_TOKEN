@@ -44,8 +44,9 @@ def size_band(name: str, review_count: int | None, towns_with_same_name: int) ->
     return "small"
 
 
-def score(lead: dict, checks: dict | None, size: str) -> tuple[int, list[str], bool]:
-    """Returns (score, reasons, excluded)."""
+def score(lead: dict, checks: dict | None, size: str,
+          recent_events: list[tuple[str, str]] = ()) -> tuple[int, list[str], bool]:
+    """Returns (score, reasons, excluded). recent_events: (kind, detail) from the last 60 days."""
     if size == "large":
         return 0, ["Large firm or chain: outside the small-to-medium ICP"], True
 
@@ -99,12 +100,25 @@ def score(lead: dict, checks: dict | None, size: str) -> tuple[int, list[str], b
     if size in ("small", "medium"):
         pts += 5
         reasons.append(f"{size.capitalize()} firm")
-    if lead.get("email"):
-        pts += 3
-    if lead.get("contact_name"):
-        pts += 2
+    kinds = dict(recent_events)
+    if "rating_drop" in kinds:
+        pts += 5
+        reasons.append(f"Rating dropped recently ({kinds['rating_drop']})")
+    if "website_down" in kinds and checks and not checks.get("reachable"):
+        reasons.append("Website went down since the last check")
 
-    return min(pts, 100), reasons, False
+    # Leads you can actually reach rank higher.
+    if lead.get("email"):
+        pts += 6
+    if lead.get("phone"):
+        pts += 2
+    if lead.get("contact_name"):
+        pts += 4
+    if not lead.get("email") and not lead.get("phone"):
+        pts -= 10
+        reasons.append("No contact details found yet")
+
+    return max(0, min(pts, 100)), reasons, False
 
 
 def towns_with_name(conn, normalised: str) -> int:
@@ -115,18 +129,39 @@ def towns_with_name(conn, normalised: str) -> int:
     return row["n"] if row else 0
 
 
+INACTIVE = ("excluded", "do_not_contact")
+
+
 def rescore(conn, lead_id: int) -> None:
-    from .db import normalise_name, now
+    from datetime import datetime, timedelta, timezone
+
+    from . import config
+    from .db import add_event, normalise_name, now
 
     lead = dict(conn.execute("SELECT * FROM leads WHERE id=?", (lead_id,)).fetchone())
     checks = json.loads(lead["site_checks"]) if lead["site_checks"] else None
     size = size_band(lead["company"], lead["review_count"], towns_with_name(conn, normalise_name(lead["company"])))
-    pts, reasons, excluded = score(lead, checks, size)
+    since = (datetime.now(timezone.utc) - timedelta(days=60)).isoformat(timespec="seconds")
+    events = [(r["kind"], r["detail"]) for r in conn.execute(
+        "SELECT kind, detail FROM lead_events WHERE lead_id=? AND at >= ? "
+        "AND kind IN ('rating_drop','website_down') ORDER BY id", (lead_id, since))]
+    pts, reasons, excluded = score(lead, checks, size, events)
     status = lead["status"]
     if excluded and status == "new":
         status = "excluded"
+
+    # Goal tracking: note the moment a lead reaches the qualifying score.
+    qualified_at = lead["qualified_at"]
+    qualifies = pts >= config.QUALIFIED_SCORE and status not in INACTIVE
+    if qualifies and not qualified_at:
+        before = conn.execute("SELECT 1 FROM lead_events WHERE lead_id=? AND kind IN ('qualified','requalified')",
+                              (lead_id,)).fetchone()
+        qualified_at = now()
+        add_event(conn, lead_id, "requalified" if before else "qualified", "; ".join(reasons)[:500])
+    elif not qualifies and qualified_at:
+        qualified_at = None
     conn.execute(
-        "UPDATE leads SET icp_score=?, reasons=?, size_band=?, status=?, updated_at=? WHERE id=?",
-        (pts, json.dumps(reasons), size, status, now(), lead_id),
+        "UPDATE leads SET icp_score=?, reasons=?, size_band=?, status=?, qualified_at=?, updated_at=? WHERE id=?",
+        (pts, json.dumps(reasons), size, status, qualified_at, now(), lead_id),
     )
     conn.commit()

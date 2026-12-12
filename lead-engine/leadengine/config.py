@@ -47,6 +47,14 @@ SMTP_PORT = _int("SMTP_PORT", 587)
 SMTP_USER = os.environ.get("SMTP_USER", "")
 SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 
+# Daily goal: a lead counts as qualified when its ICP score reaches QUALIFIED_SCORE.
+QUALIFIED_SCORE = _int("QUALIFIED_SCORE", 40)
+DAILY_GOAL_MIN = _int("DAILY_GOAL_MIN", 50)
+DAILY_GOAL_MAX = _int("DAILY_GOAL_MAX", 100)
+# Website checks run this many at a time; leads are re-checked after RECHECK_DAYS.
+CHECK_WORKERS = _int("CHECK_WORKERS", 5)
+RECHECK_DAYS = _int("RECHECK_DAYS", 30)
+
 # Web security
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "1") == "1"
 SESSION_HOURS = _int("SESSION_HOURS", 12)

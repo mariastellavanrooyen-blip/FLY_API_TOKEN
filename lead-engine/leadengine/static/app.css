@@ -48,13 +48,33 @@ button, input, select { font: inherit; color: inherit; }
 .view { padding: 20px; max-width: 1200px; margin: 0 auto; }
 
 /* stats */
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; align-items: start; }
 .stat { background: var(--white); border-radius: var(--radius); padding: 16px; border: 1px solid var(--line); }
 .stat b { display: block; font-size: 28px; font-weight: 700; line-height: 1.1; }
 .stat span { color: var(--grey); font-size: 13px; }
 .stat.accent { background: var(--ink); color: var(--white); border-color: var(--ink); }
 .stat.accent b { color: var(--cyan); }
 .stat.accent span { color: var(--grey-2); }
+
+/* daily goal */
+.stat.goal { grid-column: span 2; display: grid; gap: 4px; }
+.goal-bar { position: relative; height: 8px; background: var(--ink-3); border-radius: 99px; margin-top: 6px; }
+.goal-bar i { display: block; height: 100%; background: var(--cyan); border-radius: 99px; }
+.goal.below .goal-bar i { background: #E8A33D; }
+.goal-mark { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--white); }
+.stat.goal small { color: var(--grey-2); font-size: 12px; }
+.spark { display: flex; align-items: flex-end; gap: 4px; height: 28px; margin-top: 4px; }
+.spark i { flex: 1; background: #3A3F46; border-radius: 3px 3px 0 0; }
+.spark i:last-child { background: var(--cyan); }
+@media (max-width: 600px) { .stat.goal { grid-column: 1 / -1; } }
+
+/* yield tables */
+.yield { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+.yield th, .yield td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--mist); }
+.yield th { color: var(--grey); font-weight: 500; }
+.yield td:first-child { text-transform: capitalize; }
+#yield h3 { font-size: 14px; margin: 14px 0 4px; }
+#yield { overflow-x: auto; }
 
 /* filters */
 .filters { display: grid; gap: 10px; margin-bottom: 8px; }

@@ -11,8 +11,8 @@ profile (ICP) and adds them to a secure, backed-up lead list you open from your 
 
 | Step | What happens |
 |---|---|
-| **Find** | Rotates through 53 towns × 6 sectors. Sources: Google Places (ratings, websites, phones), OpenStreetMap (free) and the Law Society of South Africa's public membership list (free; adds a named attorney for each firm). Each source is searched again every 30 days. |
-| **Check** | Visits each firm's own website (max 3 pages, respects robots.txt) for the contact person, a business email, and signs it's outdated: no HTTPS, not mobile-friendly, old copyright year, no contact form or booking, or site down. |
+| **Find** | Searches 174 towns and suburbs (all nine provinces, with many smaller towns, where online presence is weakest) × 11 practice types: attorneys, conveyancers, GPs, dentists, physios/psychologists/optometrists/OTs, speech therapists/audiologists/dietitians, chiropractors/podiatrists, accountants, tax and payroll, financial advisers, insurance brokers. Sources: Google Places (ratings, websites, phones), OpenStreetMap (free) and the Law Society of South Africa's public membership list (free; adds a named attorney for each firm). The most productive searches run first (see *Daily goal* below). |
+| **Check** | Checks 5 websites at a time. Visits each firm's own website (max 3 pages, respects robots.txt) for the contact person, a business email, and signs it's outdated: no HTTPS, not mobile-friendly, old copyright year, no contact form or booking, or site down. |
 | **Score** | ICP score 0–100 with reasons: **no website** (biggest weight; only claimed once Google confirms it, since registers and OpenStreetMap often just don't record websites), **rating under 4.0**, **outdated or broken site**, **small to medium firm**. Large national firms and chains (seen in 4+ towns, 400+ reviews, or a known big brand) are set aside automatically. |
 | **Store** | One database, duplicates merged (same name, phone or website in the same town), every change logged. |
 | **Email you** | Every morning at 07:00: your top 10 new leads (score 40+) since the last email, with contact details and why each was flagged. It also warns you if the search engine has stopped. |
@@ -22,6 +22,32 @@ profile (ICP) and adds them to a secure, backed-up lead list you open from your 
 email (marked *generic* like info@ or *named*), phone, website, Google rating and review count,
 firm size, ICP score, why it was flagged, status (new → contacted → replied → meeting → won/lost)
 and your notes. Export any filtered view to CSV.
+
+## Daily goal: 50–100 qualified leads a day
+
+A lead is **qualified** when its ICP score reaches 40 (`QUALIFIED_SCORE`). The dashboard's first tile shows
+today's count against the goal (`DAILY_GOAL_MIN`–`DAILY_GOAL_MAX`) with the last 7 days, and the morning
+email says how yesterday went.
+
+How the engine gets the most out of the free Google allowance (30 calls a day):
+
+- **Most productive searches first.** Every search is logged. *System → What's working* shows qualified
+  leads per Google call by source, practice type and town, and the engine ranks waiting searches by those
+  numbers. New towns and types start at the overall average, so each gets a fair try.
+- **No paying twice for the same firms.** Google returns up to 3 pages (60 firms) per search. The engine
+  reads the next page only while most results are new, and stops as soon as 70% of a page is firms it already has.
+- **Dry searches wait longer.** A search that found fewer than 3 new firms is repeated after 90 days instead of 30.
+- **Contact quality counts.** Emails whose domain can't receive mail are dropped (the check only runs when
+  the server's DNS is reliable; otherwise emails are kept). Leads with an email, phone and named person rank
+  higher; leads with no way to reach them rank lower.
+- **Existing leads are watched.** Every website is checked again after 30 days (`RECHECK_DAYS`). A site that
+  went down, or a Google rating that dropped (seen when a search repeats), can push a lead back over the bar.
+  It then counts again today and is marked *back on the list* in the email.
+
+**What to expect:** at first, most searches find mostly new firms, so the daily count should be highest in
+the first weeks. South Africa has a limited number of small practices and firms in these sectors, so after
+the first full sweep (a few months), the daily number will settle lower. From then on it mostly comes from
+new firms and from existing firms whose rating or website gets worse. The yield tables show you where it comes from.
 
 ## Registers: what is and isn't used
 

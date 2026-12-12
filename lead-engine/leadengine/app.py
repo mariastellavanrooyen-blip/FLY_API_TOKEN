@@ -12,8 +12,8 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, backup, config, db, digest
-from .targets import CATEGORIES, TOWNS
+from . import auth, backup, config, db, digest, metrics
+from .targets import SECTORS, TOWNS
 
 STATIC = Path(__file__).parent / "static"
 COOKIE = "le_session"
@@ -268,6 +268,8 @@ def stats(sess=Depends(current_session), conn=Depends(get_conn)):
         "by_status": {r[0]: r[1] for r in conn.execute("SELECT status, COUNT(*) FROM leads GROUP BY status")},
         "by_sector": {r[0]: r[1] for r in conn.execute(
             f"SELECT sector, COUNT(*) FROM leads WHERE {active} GROUP BY sector ORDER BY 2 DESC")},
+        "goal": metrics.goal(conn),
+        "towns": len(TOWNS),
         "jobs_done": one("SELECT COUNT(*) FROM search_jobs WHERE last_run_at IS NOT NULL"),
         "jobs_total": one("SELECT COUNT(*) FROM search_jobs"),
         "worker": ws,
@@ -276,9 +278,21 @@ def stats(sess=Depends(current_session), conn=Depends(get_conn)):
         "google_enabled": bool(config.GOOGLE_PLACES_API_KEY),
         "digest": {"enabled": config.DIGEST_ENABLED, "to": config.DIGEST_TO, "missing": digest.configured(),
                    "last_sent": (conn.execute("SELECT value FROM meta WHERE key='last_digest_at'").fetchone() or [None])[0]},
-        "sectors": [c[0] for c in CATEGORIES.values()],
+        "sectors": SECTORS,
         "provinces": sorted({t[1] for t in TOWNS}),
         "statuses": STATUSES,
+    }
+
+
+@app.get("/api/yield")
+def yield_report(sess=Depends(current_session), conn=Depends(get_conn)):
+    """Which sources, sectors and towns produce qualified leads, per search spent."""
+    towns = metrics.yield_by(conn, "town", "google_places") or metrics.yield_by(conn, "town")
+    return {
+        "by_source": metrics.yield_by(conn, "source"),
+        "by_category": metrics.yield_by(conn, "category"),
+        "best_towns": towns[:10],
+        "weakest_towns": [t for t in towns if t["calls"] >= 3][-10:][::-1],
     }
 
 

@@ -3,7 +3,7 @@ import json
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from . import config
 
@@ -95,6 +95,31 @@ CREATE TABLE IF NOT EXISTS audit_log (
     detail      TEXT
 );
 
+-- What happened to a lead over time: qualified, requalified, rating_drop, website_down ...
+CREATE TABLE IF NOT EXISTS lead_events (
+    id          INTEGER PRIMARY KEY,
+    lead_id     INTEGER NOT NULL REFERENCES leads(id),
+    at          TEXT NOT NULL,
+    kind        TEXT NOT NULL,
+    detail      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_events_lead ON lead_events(lead_id, kind);
+CREATE INDEX IF NOT EXISTS idx_events_kind ON lead_events(kind, id);
+
+-- One row per search run, for the yield report and smarter scheduling.
+CREATE TABLE IF NOT EXISTS job_runs (
+    id          INTEGER PRIMARY KEY,
+    job_id      INTEGER NOT NULL,
+    source      TEXT NOT NULL,
+    town        TEXT NOT NULL,
+    category    TEXT NOT NULL,
+    ran_at      TEXT NOT NULL,
+    calls       INTEGER NOT NULL DEFAULT 0,
+    results     INTEGER NOT NULL DEFAULT 0,
+    new_leads   INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_runs_job ON job_runs(job_id);
+
 CREATE TABLE IF NOT EXISTS meta (
     key     TEXT PRIMARY KEY,
     value   TEXT
@@ -126,10 +151,55 @@ def connect(path=None) -> sqlite3.Connection:
     return conn
 
 
+# Columns added after the first release; added in place on existing databases.
+LATER_COLUMNS = {
+    "leads": [("qualified_at", "TEXT"), ("found_by_job", "INTEGER"), ("checked_at", "TEXT")],
+}
+
+
 def init(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    for table, cols in LATER_COLUMNS.items():
+        have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for name, kind in cols:
+            if name not in have:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_leads_qualified ON leads(qualified_at)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_leads_job ON leads(found_by_job)")
     conn.execute("INSERT OR IGNORE INTO worker_status(id) VALUES (1)")
+    _backfill_qualified(conn)
     conn.commit()
+
+
+def _backfill_qualified(conn) -> None:
+    """One-off for databases from before the goal tracker: mark already-qualified
+    leads as qualified on the day they were found, without flooding the next email."""
+    if conn.execute("SELECT 1 FROM meta WHERE key='qualified_backfilled'").fetchone():
+        return
+    rows = conn.execute(
+        "SELECT id, created_at FROM leads WHERE icp_score >= ? AND qualified_at IS NULL "
+        "AND status NOT IN ('excluded','do_not_contact')", (config.QUALIFIED_SCORE,)).fetchall()
+    for r in rows:
+        conn.execute("UPDATE leads SET qualified_at=? WHERE id=?", (r["created_at"], r["id"]))
+        conn.execute("INSERT INTO lead_events(lead_id, at, kind, detail) VALUES (?,?,?,?)",
+                     (r["id"], r["created_at"], "qualified", "before goal tracking"))
+    max_event = conn.execute("SELECT COALESCE(MAX(id), 0) FROM lead_events").fetchone()[0]
+    conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('last_digest_event_id', ?)", (str(max_event),))
+    conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('qualified_backfilled', '1')")
+
+
+def add_event(conn, lead_id: int, kind: str, detail: str = "") -> None:
+    conn.execute("INSERT INTO lead_events(lead_id, at, kind, detail) VALUES (?,?,?,?)",
+                 (lead_id, now(), kind, detail[:500]))
+
+
+SAST = timezone(timedelta(hours=2))
+
+
+def sa_day_start_utc(days_ago: int = 0) -> str:
+    """Midnight South African time, as a UTC ISO string for comparing with stored times."""
+    d = datetime.now(SAST).date() - timedelta(days=days_ago)
+    return datetime(d.year, d.month, d.day, tzinfo=SAST).astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
 @contextmanager
@@ -226,6 +296,9 @@ def upsert_candidate(conn, c: dict) -> tuple[int, bool]:
             # the role belongs to whichever name we keep
             "contact_role": existing["contact_role"] if existing["contact_name"] else c.get("contact_role"),
         }
+        old, new = existing["rating"], merged["rating"]
+        if old is not None and new is not None and new < old - 0.05:
+            add_event(conn, existing["id"], "rating_drop", f"{old:.1f} to {new:.1f}")
         conn.execute(
             """UPDATE leads SET address=?, phone=?, website=?, rating=?, review_count=?, email=?,
                    contact_name=?, contact_role=?, sources=?, source_ids=?, updated_at=? WHERE id=?""",
@@ -239,13 +312,14 @@ def upsert_candidate(conn, c: dict) -> tuple[int, bool]:
     cur = conn.execute(
         """INSERT INTO leads(dedupe_key, company, sector, town, province, address, phone, website,
                email, contact_name, contact_role, rating, review_count, sources, source_ids,
-               created_at, updated_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               found_by_job, created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (dedupe_key(c["company"], c.get("town")), c["company"], c["sector"], c.get("town"),
          c.get("province"), c.get("address"), phone, c.get("website"), c.get("email"),
          c.get("contact_name"), c.get("contact_role"),
          c.get("rating"), c.get("review_count"), json.dumps([c["source"]]),
-         json.dumps({c["source"]: c.get("source_id")} if c.get("source_id") else {}), ts, ts),
+         json.dumps({c["source"]: c.get("source_id")} if c.get("source_id") else {}),
+         c.get("job_id"), ts, ts),
     )
     conn.commit()
     return cur.lastrowid, True

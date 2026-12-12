@@ -1,32 +1,44 @@
 """The always-on search loop.
 
-Rotates through every town x category x source, oldest first, so all of South
-Africa is covered and nothing is searched again before RESEARCH_AFTER_DAYS.
-New leads get their website checked and an ICP score straight away."""
+Each cycle: run the most promising search that's due, then check websites.
+
+- Scheduling: due searches are ranked by how many qualified leads per call their
+  category and town have produced so far (smoothed, so new places get a fair try).
+  Google searches go first each day, while the free allowance lasts; then free sources.
+- Searches that keep finding new firms are repeated every RESEARCH_AFTER_DAYS;
+  ones that found almost nothing new wait three times as long.
+- Google pages stop early once a page is mostly firms we already have.
+- New leads get their website checked (CHECK_WORKERS at a time); every lead's
+  website is checked again after RECHECK_DAYS, and a site going down is recorded."""
 import json
 import logging
 import signal
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from . import config, db, enrich, scoring
+from . import config, db, enrich, metrics, scoring
 from .finders import google_places, lssa, openstreetmap
 from .targets import CATEGORIES, TOWNS
 
 log = logging.getLogger("leadengine.worker")
 TOWN_BY_NAME = {t[0]: t for t in TOWNS}
-ENRICH_PER_CYCLE = 25
+NATIONWIDE = "All of South Africa"
+NEW_PER_CYCLE = 50
+RECHECK_PER_CYCLE = 10
+KNOWN_STOP = 0.7        # stop paging once 70% of a page is firms we already have
+LOW_YIELD_NEW = 3       # a search that found fewer new firms than this...
+LOW_YIELD_WAIT = 3      # ...waits this many times longer before it runs again
+RERUN_WEIGHT = 0.5      # repeat searches mostly find known firms, so rank them lower
+SOURCE_ORDER = {"lssa": 0, "google_places": 1, "openstreetmap": 2}
 _running = True
 
 
 def _stop(*_):
     global _running
     _running = False
-
-
-NATIONWIDE = "All of South Africa"
 
 
 def area_sources() -> list[str]:
@@ -45,24 +57,48 @@ def sources() -> list[str]:
 
 def seed_jobs(conn) -> None:
     for town in TOWNS:
-        for cat in CATEGORIES:
+        for cat, (_, _, osm_tags) in CATEGORIES.items():
             for src in area_sources():
+                if src == "openstreetmap" and not osm_tags:
+                    continue
                 conn.execute("INSERT OR IGNORE INTO search_jobs(town, category, source) VALUES (?,?,?)",
                              (town[0], cat, src))
-    if config.USE_LSSA:  # one national list, re-read on the same 30-day cycle
+    if config.USE_LSSA:  # one national list
         conn.execute("INSERT OR IGNORE INTO search_jobs(town, category, source) VALUES (?,?,?)",
                      (NATIONWIDE, "attorneys", "lssa"))
     conn.commit()
 
 
-def next_job(conn, skip_sources: set[str]):
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=config.RESEARCH_AFTER_DAYS)).isoformat()
+def due_jobs(conn, skip_sources: set[str]) -> list:
     active = [s for s in sources() if s not in skip_sources]
     if not active:
+        return []
+    now = datetime.now(timezone.utc)
+    normal = (now - timedelta(days=config.RESEARCH_AFTER_DAYS)).isoformat()
+    slow = (now - timedelta(days=config.RESEARCH_AFTER_DAYS * LOW_YIELD_WAIT)).isoformat()
+    q = ("SELECT * FROM search_jobs WHERE source IN (%s) AND (last_run_at IS NULL "
+         "OR (last_run_at < ? AND (last_found >= ? OR last_error IS NOT NULL)) OR last_run_at < ?)"
+         ) % ",".join("?" * len(active))
+    return conn.execute(q, (*active, normal, LOW_YIELD_NEW, slow)).fetchall()
+
+
+def next_job(conn, skip_sources: set[str]):
+    jobs = due_jobs(conn, skip_sources)
+    if not jobs:
         return None
-    q = ("SELECT * FROM search_jobs WHERE source IN (%s) AND (last_run_at IS NULL OR last_run_at < ?) "
-         "ORDER BY last_run_at IS NOT NULL, source != 'lssa', last_run_at, id LIMIT 1") % ",".join("?" * len(active))
-    return conn.execute(q, (*active, cutoff)).fetchone()
+    rate_cache = {}
+
+    def priority(job) -> float:
+        if job["source"] == "lssa":
+            return 1.0
+        if job["source"] not in rate_cache:
+            rate_cache[job["source"]] = metrics.rates(conn, job["source"])
+        cat_rates, town_rates, overall = rate_cache[job["source"]]
+        p = cat_rates.get(job["category"], overall) * town_rates.get(job["town"], overall) / overall
+        return p * (RERUN_WEIGHT if job["last_run_at"] else 1.0)
+
+    return min(jobs, key=lambda j: (SOURCE_ORDER.get(j["source"], 9), -priority(j),
+                                    j["last_run_at"] is not None, j["id"]))
 
 
 def heartbeat(conn, current: str) -> None:
@@ -70,64 +106,132 @@ def heartbeat(conn, current: str) -> None:
     conn.commit()
 
 
-def run_job(conn, job, client: httpx.Client) -> int:
-    sector, phrases, osm_tags = CATEGORIES[job["category"]]
-    if job["source"] == "lssa":
-        candidates = lssa.search(client)
-    elif job["source"] == "google_places":
-        town = TOWN_BY_NAME[job["town"]]
-        candidates = []
-        for phrase in phrases:
-            candidates += google_places.search(conn, town, job["category"], phrase, sector, client)
-    else:
-        town = TOWN_BY_NAME[job["town"]]
-        candidates = openstreetmap.search(town, job["category"], osm_tags, sector, client)
-
-    created = 0
+def _save(conn, candidates: list[dict], job_id: int) -> tuple[int, int]:
+    """Upsert a batch. Returns (new leads, how many were already known)."""
+    created = known = 0
     for c in candidates:
+        c["job_id"] = job_id
         lead_id, is_new = db.upsert_candidate(conn, c)
-        created += is_new
-        if not is_new:
+        if is_new:
+            created += 1
+        else:
+            known += 1
             scoring.rescore(conn, lead_id)
+    return created, known
+
+
+def run_job(conn, job, client: httpx.Client) -> int:
+    """Runs one search and records it in job_runs. Returns the number of new leads."""
+    sector, phrases, osm_tags = CATEGORIES[job["category"]]
+    calls = results = created = 0
+    try:
+        if job["source"] == "google_places":
+            town = TOWN_BY_NAME[job["town"]]
+            for phrase in phrases:
+                for page in google_places.search_pages(conn, town, job["category"], phrase, sector, client):
+                    calls += 1
+                    results += len(page)
+                    new, known = _save(conn, page, job["id"])
+                    created += new
+                    if not page or known / len(page) >= KNOWN_STOP:
+                        break  # the rest of this search is mostly firms we have
+        else:
+            calls = 1
+            if job["source"] == "lssa":
+                candidates = lssa.search(client)
+            else:
+                candidates = openstreetmap.search(TOWN_BY_NAME[job["town"]], job["category"], osm_tags,
+                                                  sector, client)
+            results = len(candidates)
+            created, _ = _save(conn, candidates, job["id"])
+    finally:
+        if calls:
+            conn.execute(
+                "INSERT INTO job_runs(job_id, source, town, category, ran_at, calls, results, new_leads) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (job["id"], job["source"], job["town"], job["category"], db.now(), calls, results, created))
+            conn.commit()
     return created
 
 
-def enrich_pending(conn, client: httpx.Client, limit: int = ENRICH_PER_CYCLE) -> int:
-    rows = conn.execute(
-        "SELECT * FROM leads WHERE enriched_at IS NULL ORDER BY id LIMIT ?", (limit,)
-    ).fetchall()
-    for lead in rows:
-        if not _running:
-            break
-        heartbeat(conn, f"Checking website of {lead['company']}")
-        email, email_type = lead["email"], lead["email_type"]
-        contact_name, contact_role = lead["contact_name"], lead["contact_role"]
-        checks = None
-        if lead["website"]:
-            try:
-                checks = enrich.check_website(lead["website"], client)
-            except Exception as e:  # one bad site must never stop the loop
-                log.warning("website check failed for %s: %s", lead["website"], e)
-                checks = {"reachable": False, "error": type(e).__name__}
-            email = email or checks.get("email")
-            email_type = email_type or checks.get("email_type") or (enrich.classify_email(email) if email else None)
-            contact_name = contact_name or checks.get("contact_name")
-            contact_role = contact_role or checks.get("contact_role")
-        elif email:
-            email_type = email_type or enrich.classify_email(email)
+# ---------- website checks ----------
 
-        status = lead["status"]
-        if db.is_do_not_contact(conn, email, lead["website"], lead["phone"]):
-            status = "do_not_contact"
-        conn.execute(
-            """UPDATE leads SET site_checks=?, email=?, email_type=?, contact_name=?, contact_role=?,
-                   status=?, enriched_at=?, updated_at=? WHERE id=?""",
-            (json.dumps(checks) if checks else None, email, email_type, contact_name, contact_role,
-             status, db.now(), db.now(), lead["id"]),
-        )
-        conn.commit()
-        scoring.rescore(conn, lead["id"])
-    return len(rows)
+def _check(lead: dict, client: httpx.Client) -> dict:
+    """Network work for one lead (runs in a thread): website check and email domain check."""
+    out = {"checks": None, "email_ok": {}}
+    if lead["website"]:
+        try:
+            out["checks"] = enrich.check_website(lead["website"], client)
+        except Exception as e:  # one bad site must never stop the loop
+            log.warning("website check failed for %s: %s", lead["website"], e)
+            out["checks"] = {"reachable": False, "error": type(e).__name__}
+    for email in {lead["email"], (out["checks"] or {}).get("email")} - {None}:
+        try:
+            out["email_ok"][email] = enrich.email_domain_ok(email)
+        except Exception:
+            out["email_ok"][email] = None
+    return out
+
+
+def _apply(conn, lead: dict, result: dict) -> None:
+    """Write one lead's check results (main thread only)."""
+    checks = result["checks"]
+    bad = {e for e, ok in result["email_ok"].items() if ok is False}
+    email = lead["email"] if lead["email"] not in bad else None
+    email_type = lead["email_type"] if email else None
+    contact_name, contact_role = lead["contact_name"], lead["contact_role"]
+    if checks:
+        found = checks.get("email")
+        if not email and found and found not in bad:
+            email, email_type = found, checks.get("email_type")
+        if not contact_name and checks.get("contact_name"):
+            contact_name, contact_role = checks["contact_name"], checks.get("contact_role")
+        if bad:
+            checks["emails_rejected"] = sorted(bad)
+        previous = json.loads(lead["site_checks"]) if lead["site_checks"] else None
+        if previous and previous.get("reachable") and not checks.get("reachable"):
+            db.add_event(conn, lead["id"], "website_down", checks.get("error") or "no response")
+    if email and not email_type:
+        email_type = enrich.classify_email(email)
+
+    status = lead["status"]
+    if db.is_do_not_contact(conn, email, lead["website"], lead["phone"]):
+        status = "do_not_contact"
+    ts = db.now()
+    conn.execute(
+        """UPDATE leads SET site_checks=?, email=?, email_type=?, contact_name=?, contact_role=?, status=?,
+               enriched_at=COALESCE(enriched_at, ?), checked_at=?, updated_at=? WHERE id=?""",
+        (json.dumps(checks) if checks else lead["site_checks"], email, email_type, contact_name, contact_role,
+         status, ts, ts, ts, lead["id"]),
+    )
+    conn.commit()
+    scoring.rescore(conn, lead["id"])
+
+
+def leads_to_check(conn, new_limit: int = NEW_PER_CYCLE, recheck_limit: int = RECHECK_PER_CYCLE) -> list[dict]:
+    new = conn.execute("SELECT * FROM leads WHERE enriched_at IS NULL ORDER BY id LIMIT ?", (new_limit,)).fetchall()
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=config.RECHECK_DAYS)).isoformat(timespec="seconds")
+    old = conn.execute(
+        "SELECT * FROM leads WHERE enriched_at IS NOT NULL AND website IS NOT NULL "
+        "AND status NOT IN ('excluded','do_not_contact','won','lost') "
+        "AND COALESCE(checked_at, enriched_at) < ? ORDER BY COALESCE(checked_at, enriched_at) LIMIT ?",
+        (cutoff, recheck_limit)).fetchall()
+    return [dict(r) for r in new] + [dict(r) for r in old]
+
+
+def enrich_pending(conn, client: httpx.Client, new_limit: int = NEW_PER_CYCLE,
+                   recheck_limit: int = RECHECK_PER_CYCLE) -> int:
+    leads = leads_to_check(conn, new_limit, recheck_limit)
+    if not leads:
+        return 0
+    heartbeat(conn, f"Checking {len(leads)} websites")
+    with ThreadPoolExecutor(max_workers=max(1, config.CHECK_WORKERS)) as pool:
+        results = pool.map(lambda lead: _check(lead, client), leads)
+        for lead, result in zip(leads, results):
+            if not _running:
+                break
+            _apply(conn, lead, result)
+    return len(leads)
 
 
 def loop() -> None:
@@ -139,7 +243,8 @@ def loop() -> None:
     seed_jobs(conn)
     limit_hit_day = None
     headers = {"User-Agent": config.USER_AGENT}
-    with httpx.Client(headers=headers) as client:
+    limits = httpx.Limits(max_connections=config.CHECK_WORKERS * 2 + 4)
+    with httpx.Client(headers=headers, limits=limits) as client:
         while _running:
             today = datetime.now(timezone.utc).date()
             skip = {"google_places"} if limit_hit_day == today else set()

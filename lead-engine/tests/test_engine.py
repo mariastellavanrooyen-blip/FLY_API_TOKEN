@@ -33,7 +33,7 @@ def conn():
 
 def test_no_website_small_firm_scores_high():
     from leadengine.scoring import score
-    pts, reasons, excluded = score({"website": None, "rating": 3.2, "review_count": 14,
+    pts, reasons, excluded = score({"website": None, "rating": 3.2, "review_count": 14, "phone": "0123456789",
                                     "sources": ["google_places"]}, None, "small")
     assert not excluded
     assert pts >= 80
@@ -55,9 +55,20 @@ def test_outdated_site_reasons():
     from leadengine.scoring import score
     checks = {"reachable": True, "https": False, "mobile_friendly": False, "stale_copyright": True,
               "copyright_year": 2016, "has_form": False, "has_booking": False}
-    pts, reasons, _ = score({"website": "http://x.co.za", "rating": 4.6, "review_count": 30}, checks, "small")
+    pts, reasons, _ = score({"website": "http://x.co.za", "rating": 4.6, "review_count": 30, "phone": "0123456789"},
+                            checks, "small")
     assert any(r.startswith("Outdated website") and "no HTTPS" in r for r in reasons)
     assert pts >= 40
+
+
+def test_reachable_leads_rank_above_unreachable_ones():
+    from leadengine.scoring import score
+    base = {"website": None, "sources": ["google_places"], "rating": 3.8, "review_count": 20}
+    with_contact, _, _ = score({**base, "email": "info@a.co.za", "phone": "0123456789",
+                                "contact_name": "A Person"}, None, "small")
+    without, reasons, _ = score(base, None, "small")
+    assert with_contact - without == 22
+    assert "No contact details found yet" in reasons
 
 
 # ---------- website parsing ----------
@@ -297,7 +308,9 @@ def test_digest_sends_top_new_leads_once(conn, monkeypatch):
     # the next daily email only covers leads found after this one
     assert digest.gather(conn)["new_total"] == 0
     # a test email doesn't move that marker
-    db.upsert_candidate(conn, {"source": "x", "company": "Later Inc", "sector": "Law firm", "town": "Durban"})
+    later, _ = db.upsert_candidate(conn, {"source": "google_places", "company": "Later Inc", "sector": "Law firm",
+                                          "town": "Durban", "rating": 3.0, "review_count": 9, "phone": "0315550000"})
+    scoring.rescore(conn, later)
     digest.run(conn, test=True)
     assert digest.gather(conn)["new_total"] == 1
 
@@ -307,3 +320,147 @@ def test_digest_reports_missing_settings(conn, monkeypatch):
     monkeypatch.setattr(config, "SMTP_PASSWORD", "")
     r = digest.run(conn)
     assert not r["sent"] and "SMTP_PASSWORD" in r["reason"]
+
+
+
+# ---------- productivity changes ----------
+
+def _google_lead(conn, name, town="Durban", rating=3.2, **extra):
+    from leadengine import db, scoring
+    lid, _ = db.upsert_candidate(conn, {"source": "google_places", "company": name, "sector": "Law firm",
+                                        "town": town, "rating": rating, "review_count": 20,
+                                        "phone": extra.pop("phone", "0310000000"), **extra})
+    scoring.rescore(conn, lid)
+    return lid
+
+
+def test_goal_counts_qualified_today_and_requalified(conn):
+    from leadengine import db, metrics, scoring
+    a = _google_lead(conn, "Alpha Attorneys", phone="0310000001")
+    _google_lead(conn, "Beta Attorneys", phone="0310000002")
+    g = metrics.goal(conn)
+    assert g["today"] == 2 and g["status"] == "below" and len(g["last_7_days"]) == 7
+    # drops below the bar (gets a website that is fine), then a rating drop brings it back
+    conn.execute("UPDATE leads SET website='https://alpha.co.za', site_checks=?, rating=4.8 WHERE id=?",
+                 ('{"reachable": true, "https": true, "mobile_friendly": true, "has_form": true}', a))
+    scoring.rescore(conn, a)
+    assert conn.execute("SELECT qualified_at FROM leads WHERE id=?", (a,)).fetchone()[0] is None
+    db.upsert_candidate(conn, {"source": "google_places", "company": "Alpha Attorneys", "sector": "Law firm",
+                               "town": "Durban", "rating": 3.1, "review_count": 25})
+    scoring.rescore(conn, a)
+    kinds = [r[0] for r in conn.execute("SELECT kind FROM lead_events WHERE lead_id=? ORDER BY id", (a,))]
+    assert kinds == ["qualified", "rating_drop", "requalified"]
+    assert metrics.goal(conn)["requalified_today"] == 1
+
+
+def test_google_paging_stops_when_page_is_mostly_known(conn, monkeypatch):
+    from leadengine import worker
+    from leadengine.finders import google_places
+    calls = []
+
+    def fake_pages(conn_, town, cat, phrase, sector, client):
+        for n in range(3):
+            calls.append((phrase, n))
+            yield [{"source": "google_places", "company": f"Firm {i}", "sector": sector, "town": town[0],
+                    "phone": f"01100000{i:02d}", "rating": 4.5, "review_count": 10} for i in range(20)]
+
+    monkeypatch.setattr(google_places, "search_pages", fake_pages)
+    monkeypatch.setattr(google_places, "enabled", lambda: True)
+    worker.seed_jobs(conn)
+    job = conn.execute("SELECT * FROM search_jobs WHERE source='google_places' AND category='attorneys' "
+                       "AND town='Durban'").fetchone()
+    with httpx.Client() as client:
+        assert worker.run_job(conn, job, client) == 20
+    # phrase 1: page 1 all new, page 2 all known -> stop; phrase 2: page 1 all known -> stop
+    assert calls == [("attorneys", 0), ("attorneys", 1), ("law firm", 0)]
+    run = conn.execute("SELECT calls, results, new_leads FROM job_runs").fetchone()
+    assert tuple(run) == (3, 60, 20)
+
+
+def test_scheduler_prefers_productive_categories_and_waits_on_dry_searches(conn, monkeypatch):
+    from leadengine import db, worker
+    from leadengine.finders import google_places
+    monkeypatch.setattr(google_places, "enabled", lambda: True)
+    worker.seed_jobs(conn)
+    job = lambda cat, town: conn.execute("SELECT * FROM search_jobs WHERE source='google_places' AND category=? "
+                                         "AND town=?", (cat, town)).fetchone()
+    # dental in Polokwane produced 6 qualified leads from 2 calls; medical there produced none from 6
+    for cat, calls, qualified in (("dental", 2, 6), ("medical", 6, 0)):
+        j = job(cat, "Polokwane")
+        conn.execute("INSERT INTO job_runs(job_id, source, town, category, ran_at, calls, results, new_leads) "
+                     "VALUES (?, 'google_places', 'Polokwane', ?, ?, ?, 20, ?)", (j["id"], cat, db.now(), calls, qualified))
+        for i in range(qualified):
+            lid = _google_lead(conn, f"Dental {i}", town="Polokwane", phone=f"01500000{i:02d}")
+            conn.execute("UPDATE leads SET found_by_job=? WHERE id=?", (j["id"], lid))
+        conn.execute("UPDATE search_jobs SET last_run_at=?, last_found=? WHERE id=?", (db.now(), qualified, j["id"]))
+    conn.commit()
+    nxt = worker.next_job(conn, {"lssa", "openstreetmap"})
+    assert nxt["source"] == "google_places" and nxt["category"] == "dental" and nxt["last_run_at"] is None
+    # a dry search isn't due again after 30 days, only after 90
+    old = "2000-01-01T00:00:00+00:00"
+    from datetime import datetime, timedelta, timezone
+    forty_days = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat()
+    conn.execute("UPDATE search_jobs SET last_run_at=?, last_found=0 WHERE id=?", (forty_days, job("medical", "Durban")["id"]))
+    conn.execute("UPDATE search_jobs SET last_run_at=?, last_found=9 WHERE id=?", (forty_days, job("dental", "Durban")["id"]))
+    due = {(j["category"], j["town"]) for j in worker.due_jobs(conn, {"lssa", "openstreetmap"})}
+    assert ("dental", "Durban") in due and ("medical", "Durban") not in due
+
+
+def test_osm_jobs_only_for_categories_with_map_tags(conn):
+    from leadengine import worker
+    worker.seed_jobs(conn)
+    cats = {r[0] for r in conn.execute("SELECT DISTINCT category FROM search_jobs WHERE source='openstreetmap'")}
+    assert "conveyancing" not in cats and "payroll_tax" not in cats and "attorneys" in cats
+
+
+def test_parallel_checks_record_site_going_down_and_drop_dead_emails(conn, monkeypatch):
+    import json as _json
+    from leadengine import db, enrich, worker
+    lid = _google_lead(conn, "Gamma Dental", rating=4.6, website="https://gamma.co.za", email="info@gamma-old.co.za")
+    conn.execute("UPDATE leads SET enriched_at='2000-01-01T00:00:00+00:00', site_checks=? WHERE id=?",
+                 (_json.dumps({"reachable": True, "https": True, "mobile_friendly": True, "has_form": True}), lid))
+    conn.commit()
+    monkeypatch.setattr(enrich, "check_website", lambda url, client: {"reachable": False, "error": "ConnectTimeout"})
+    monkeypatch.setattr(enrich, "email_domain_ok", lambda e: False if "gamma-old" in e else True)
+    with httpx.Client() as client:
+        assert worker.enrich_pending(conn, client) == 1
+    row = conn.execute("SELECT * FROM leads WHERE id=?", (lid,)).fetchone()
+    assert row["email"] is None and "gamma-old" in row["site_checks"]
+    assert "Website went down since the last check" in row["reasons"]
+    assert row["qualified_at"] is not None  # broken site pushed it over the bar
+    assert conn.execute("SELECT kind FROM lead_events WHERE lead_id=? AND kind='website_down'", (lid,)).fetchone()
+
+
+def test_email_domain_check_keeps_emails_when_dns_is_unreliable(monkeypatch):
+    from leadengine import enrich
+    monkeypatch.setattr(enrich, "_dns_trusted", False)
+    enrich._domain_cache.clear()
+    assert enrich.email_domain_ok("someone@made-up-domain.example") is None  # kept, not rejected
+    assert enrich.email_domain_ok("x@gmail.com") is True
+
+
+def test_yield_report_and_backfill(conn, client):
+    from leadengine import db
+    lid = _google_lead(conn, "Delta Attorneys")
+    r = client.post("/api/login", json={"username": "maria", "password": "a-long-test-password",
+                                        "code": client.totp.now()})
+    stats = client.get("/api/stats").json()
+    assert stats["goal"]["today"] == 1 and stats["towns"] > 150
+    y = client.get("/api/yield").json()
+    assert set(y) == {"by_source", "by_category", "best_towns", "weakest_towns"}
+
+
+def test_backfill_marks_old_qualified_leads_without_flooding_email(tmp_path):
+    import sqlite3
+    from leadengine import db, digest
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.executescript(db.SCHEMA.split("-- What happened")[0])  # leads table as it was before
+    old.execute("INSERT INTO leads(dedupe_key, company, sector, icp_score, status, created_at, updated_at) "
+                "VALUES ('a|', 'Old Firm', 'Law firm', 70, 'new', '2026-11-01T08:00:00+00:00', 'x')")
+    old.commit(); old.close()
+    conn = db.connect(path)
+    db.init(conn)
+    row = conn.execute("SELECT qualified_at FROM leads").fetchone()
+    assert row[0] == "2026-11-01T08:00:00+00:00"
+    assert digest.gather(conn)["new_total"] == 0

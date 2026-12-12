@@ -228,3 +228,56 @@ def check_website(url: str, client: httpx.Client) -> dict:
         result["stale_copyright"] = result["copyright_year"] <= date.today().year - STALE_COPYRIGHT_YEARS
     return result
 
+
+
+# ---------- email deliverability ----------
+
+FREE_MAIL = {"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com",
+             "icloud.com", "mweb.co.za", "telkomsa.net", "webmail.co.za", "vodamail.co.za", "iafrica.com"}
+_domain_cache: dict[str, bool | None] = {}
+_dns_trusted: bool | None = None
+
+
+def _dns_works() -> bool:
+    """Only trust 'no such domain' answers if DNS can see gmail.com's mail servers."""
+    global _dns_trusted
+    if _dns_trusted is None:
+        import dns.resolver
+        try:
+            _dns_trusted = bool(dns.resolver.resolve("gmail.com", "MX", lifetime=5))
+        except Exception:
+            _dns_trusted = False
+    return _dns_trusted
+
+
+def email_domain_ok(email: str) -> bool | None:
+    """True: the domain can receive mail. False: it definitely can't (no MX and no A record).
+    None: couldn't tell, so the email is kept."""
+    import dns.exception
+    import dns.resolver
+
+    domain = email.rsplit("@", 1)[-1].lower()
+    if domain in FREE_MAIL:
+        return True
+    if domain in _domain_cache:
+        return _domain_cache[domain]
+    if not _dns_works():
+        return None
+    result: bool | None
+    try:
+        dns.resolver.resolve(domain, "MX", lifetime=5)
+        result = True
+    except dns.resolver.NXDOMAIN:
+        result = False
+    except dns.resolver.NoAnswer:
+        try:  # no MX record: mail falls back to the domain's own address
+            dns.resolver.resolve(domain, "A", lifetime=5)
+            result = True
+        except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+            result = False
+        except dns.exception.DNSException:
+            result = None
+    except dns.exception.DNSException:
+        result = None
+    _domain_cache[domain] = result
+    return result

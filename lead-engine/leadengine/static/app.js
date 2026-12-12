@@ -66,11 +66,11 @@ async function loadStats(fillFilters = false) {
   const s = await api("/api/stats");
   state.meta = s;
   const tiles = [
-    ["Leads in your ICP", s.total, true], ["Hot leads (60+)", s.hot], ["Found today", s.new_today],
+    ["Leads in your ICP", s.total], ["Hot leads (60+)", s.hot], ["Found today", s.new_today],
     ["No website", s.no_website], ["With an email", s.with_email],
   ];
-  $("#stats").replaceChildren(...tiles.map(([label, n, accent]) =>
-    el("div", { class: "stat" + (accent ? " accent" : "") }, el("b", { text: (n ?? 0).toLocaleString() }), el("span", { text: label }))));
+  $("#stats").replaceChildren(goalTile(s.goal), ...tiles.map(([label, n]) =>
+    el("div", { class: "stat" }, el("b", { text: (n ?? 0).toLocaleString() }), el("span", { text: label }))));
 
   const w = s.worker || {};
   const fresh = w.heartbeat && (Date.now() - new Date(w.heartbeat)) < 15 * 60 * 1000;
@@ -82,6 +82,23 @@ async function loadStats(fillFilters = false) {
     fill("#f-sector", s.sectors); fill("#f-province", s.provinces); fill("#f-status", s.statuses);
   }
   renderSystem(s);
+}
+
+function goalTile(g) {
+  if (!g) return el("div");
+  const pct = Math.min(100, Math.round((g.today / g.max) * 100));
+  const bar = el("div", { class: "goal-bar" }, el("i"));
+  bar.firstChild.style.width = pct + "%";
+  const mark = el("span", { class: "goal-mark" }); mark.style.left = Math.round((g.min / g.max) * 100) + "%";
+  bar.append(mark);
+  const note = g.status === "below" ? `${g.min - g.today} to go for today's minimum`
+    : g.status === "on_target" ? "On target today" : "Above target today";
+  const best = Math.max(1, ...g.last_7_days.map(d => d.qualified));
+  const spark = el("div", { class: "spark", title: "Qualified leads, last 7 days" }, ...g.last_7_days.map(d => {
+    const b = el("i", { title: `${d.day}: ${d.qualified}` }); b.style.height = Math.max(6, Math.round(d.qualified / best * 100)) + "%"; return b; }));
+  return el("div", { class: "stat accent goal " + g.status },
+    el("b", { text: `${g.today} / ${g.min}–${g.max}` }), el("span", { text: "Qualified leads today" }),
+    bar, el("small", { text: note + (g.requalified_today ? ` · ${g.requalified_today} re-qualified` : "") }), spark);
 }
 
 // ---------- leads ----------
@@ -199,7 +216,7 @@ function renderSystem(s) {
   const w = s.worker || {};
   const rows = [
     ["Status", w.current || "-"], ["Last heartbeat", ago(w.heartbeat)],
-    ["Areas searched", `${s.jobs_done} of ${s.jobs_total} town/category searches`],
+    ["Areas searched", `${s.jobs_done} of ${s.jobs_total} searches (${s.towns} towns and suburbs)`],
     ["Google Places", s.google_enabled ? `${s.google_calls_today} of ${s.google_daily_limit} calls used today` : "Not connected (free sources only)"],
     ["Set aside", `${s.excluded} large firms, chains or opt-outs`],
   ];
@@ -211,8 +228,19 @@ function renderSystem(s) {
     : `Sending to ${dg.to}. Last sent: ${dg.last_sent ? new Date(dg.last_sent).toLocaleString() : "not yet"}.`;
 }
 
+function yieldTable(rows, label) {
+  const t = el("table", { class: "yield" }, el("tr", {}, ...[label, "Searches", "Google calls / runs", "New leads", "Qualified", "Qualified per call"].map(h => el("th", { text: h }))));
+  for (const r of rows) t.append(el("tr", {}, ...[String(r.key).replaceAll("_", " "), r.runs, r.calls, r.new_leads, r.qualified, r.qualified_per_call ?? "-"].map(v => el("td", { text: String(v) }))));
+  return rows.length ? t : el("p", { class: "muted", text: "No searches recorded yet." });
+}
+
 async function loadSystem() {
-  const [dnc, audit] = await Promise.all([api("/api/dnc"), api("/api/audit")]);
+  const [dnc, audit, yld] = await Promise.all([api("/api/dnc"), api("/api/audit"), api("/api/yield")]);
+  $("#yield").replaceChildren(
+    el("h3", { text: "By source" }), yieldTable(yld.by_source, "Source"),
+    el("h3", { text: "By practice type" }), yieldTable(yld.by_category, "Practice type"),
+    el("h3", { text: "Best towns" }), yieldTable(yld.best_towns, "Town"),
+    el("h3", { text: "Weakest towns (searched 3+ times)" }), yieldTable(yld.weakest_towns, "Town"));
   $("#dnc-list").replaceChildren(...dnc.map(d => el("li", {},
     el("span", { text: `${d.value}${d.reason ? " · " + d.reason : ""}` }),
     el("button", { class: "btn", text: "Remove", onclick: async () => { await api(`/api/dnc/${d.id}`, { method: "DELETE" }); loadSystem(); } }))));
