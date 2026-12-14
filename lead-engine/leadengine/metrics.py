@@ -128,7 +128,7 @@ SECTOR_GROUPS = (("Law", "sector = 'Law firm'"), ("Health", "sector LIKE 'Privat
                  ("Finance", "sector LIKE 'Finance%'"))
 PIPELINE = ("new", "contacted", "replied", "meeting", "won", "lost")
 EVENT_LABELS = {"qualified": "Qualified", "requalified": "Back on the list", "rating_drop": "Rating dropped",
-                "website_down": "Website went down", "status_contacted": "Email sent", "status_replied": "Replied",
+                "website_down": "Website went down", "website_found": "Website found", "status_contacted": "Email sent", "status_replied": "Replied",
                 "status_meeting": "Meeting booked", "status_won": "Won", "status_lost": "Lost"}
 
 

@@ -685,3 +685,53 @@ def test_openstreetmap_falls_back_to_another_server_when_busy():
         found = openstreetmap.search(TOWNS[0], "allied_health", ["healthcare=physiotherapist"], "Private practice: allied health", client)
     assert len(calls) == 2 and calls[0] != calls[1]
     assert [f["company"] for f in found] == ["Sandton Physio"]
+
+
+# ---------- website finder ----------
+
+def test_website_finder_guesses_and_verifies(conn, monkeypatch):
+    import socket
+    from leadengine import db, worker
+    from leadengine.finders import website_finder as wf
+    assert wf.candidates("Van Dyk Saayman Attorneys", "Law firm")[:2] == ["vandyksaayman.co.za", "vandyksaaymanattorneys.co.za"]
+    page = "<html><title>Van Dyk Saayman Attorneys | Hermanus</title><body>" + "We are attorneys and conveyancers in Hermanus. " * 10 + \
+           "<a href='mailto:info@vandyksaayman.co.za'>info@vandyksaayman.co.za</a></body></html>"
+    parked = "<html><body>" + "This domain is for sale. " * 20 + "</body></html>"
+    assert wf.page_matches(page, "Van Dyk Saayman Attorneys", "Hermanus", "Law firm")
+    assert not wf.page_matches(parked, "Van Dyk Saayman Attorneys", "Hermanus", "Law firm")
+    other = "<html><body>" + "Saayman Plumbing in Hermanus fixes pipes. " * 10 + "</body></html>"
+    assert not wf.page_matches(other, "Van Dyk Saayman Attorneys", "Hermanus", "Law firm")
+    # a one-word name needs the town as well as the kind of work
+    botha = "<html><body>" + "Botha attorneys, specialists in property law. " * 10 + "</body></html>"
+    assert not wf.page_matches(botha, "Botha Inc", "Polokwane", "Law firm")
+    assert wf.page_matches(botha + " Polokwane", "Botha Inc", "Polokwane", "Law firm")
+
+    real_gai = socket.getaddrinfo
+    def fake_gai(host, *a, **k):
+        if host in ("vandyksaaymanattorneys.co.za",):
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+        if host.endswith(".co.za"):
+            raise socket.gaierror("no such host")
+        return real_gai(host, *a, **k)
+    monkeypatch.setattr(socket, "getaddrinfo", fake_gai)
+
+    def handler(request):
+        if request.url.host == "vandyksaaymanattorneys.co.za":
+            if request.url.path == "/robots.txt":
+                return httpx.Response(404)
+            return httpx.Response(200, text=page, headers={"content-type": "text/html"})
+        return httpx.Response(404)
+
+    db.upsert_candidate(conn, {"source": "lssa", "company": "Van Dyk Saayman Attorneys", "sector": "Law firm",
+                               "town": "Hermanus", "contact_name": "Lizani Lewis"})
+    conn.execute("UPDATE leads SET enriched_at=?", (db.now(),))
+    conn.commit()
+    monkeypatch.setattr(worker.enrich, "email_domain_ok", lambda e: True)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        assert worker.find_websites(conn, client) == 1
+        assert worker.find_websites(conn, client) == 0  # never searched twice
+        worker.enrich_pending(conn, client)
+    lead = dict(conn.execute("SELECT * FROM leads").fetchone())
+    assert lead["website"] == "https://vandyksaaymanattorneys.co.za"
+    assert lead["email"] == "info@vandyksaayman.co.za"
+    assert conn.execute("SELECT kind FROM lead_events WHERE kind='website_found'").fetchone()

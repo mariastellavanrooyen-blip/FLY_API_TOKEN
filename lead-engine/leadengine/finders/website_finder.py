@@ -1,0 +1,121 @@
+"""Find a firm's website when the source didn't give one (free, no API key).
+
+Most small South African firms use their name as a .co.za address:
+"Botha Attorneys" -> bothaattorneys.co.za, botha.co.za, bothainc.co.za ...
+We try a handful of such addresses and keep one only if the page itself names the firm
+AND mentions its kind of work or its town, so unrelated sites, parked domains and
+"for sale" pages are rejected. The normal website check then reads the site for
+emails, phone numbers and the contact person."""
+import re
+import socket
+import ssl
+
+import httpx
+
+from .. import enrich
+
+STOP = {"attorneys", "attorney", "prokureurs", "prokureur", "incorporated", "inc", "and", "en", "associates",
+        "the", "law", "legal", "firm", "practice", "dr", "drs", "dental", "clinic", "accountants", "accounting",
+        "consulting", "cc", "pty", "ltd", "co", "of", "van", "der", "de", "du", "le", "chartered", "sa",
+        "conveyancers", "partners", "group", "services", "medical", "centre", "center"}
+SURNAME_PARTICLES = {"van", "der", "de", "du", "le"}
+SECTOR_WORDS = {
+    "law": ("attorney", "prokureur", "conveyanc", "law firm", "legal", "litigation", "advocate"),
+    "health": ("dent", "doctor", "practice", "physio", "clinic", "health", "medical", "therap", "patient",
+               "chiropract", "optometr", "dietitian", "audiolog", "podiatr", "psycholog"),
+    "finance": ("account", "tax", "financial", "bookkeep", "insurance", "broker", "payroll", "audit", "wealth"),
+}
+SUFFIXES = {
+    "law": ("", "attorneys", "inc", "law", "prokureurs"),
+    "health": ("", "dental", "practice", "clinic", "physio"),
+    "finance": ("", "accounting", "accountants", "tax", "financial"),
+}
+PARKED = ("domain is for sale", "buy this domain", "domain for sale", "parked free", "this domain has been",
+          "coming soon", "under construction", "website is under", "default web site page", "index of /")
+MAX_CANDIDATES = 8
+
+
+def group(sector: str | None) -> str:
+    s = (sector or "").lower()
+    if s.startswith("law"):
+        return "law"
+    if s.startswith("finance"):
+        return "finance"
+    return "health"
+
+
+def core_words(company: str) -> list[str]:
+    """Distinctive words of a firm's name, particles kept attached ('Van Dyk' -> 'vandyk')."""
+    raw = re.findall(r"[a-z0-9]+", company.lower().replace("'", ""))
+    words, i = [], 0
+    while i < len(raw):
+        w = raw[i]
+        if w in SURNAME_PARTICLES and i + 1 < len(raw):  # van dyk -> vandyk, van der merwe -> vandermerwe
+            j = i
+            while j < len(raw) and raw[j] in SURNAME_PARTICLES:
+                j += 1
+            if j < len(raw):
+                words.append("".join(raw[i:j + 1]))
+                i = j + 1
+                continue
+        if w not in STOP and len(w) >= 2 and not w.isdigit():
+            words.append(w)
+        i += 1
+    return words
+
+
+def candidates(company: str, sector: str | None) -> list[str]:
+    words = core_words(company)
+    if not words:
+        return []
+    bases = ["".join(words)]
+    if len(words) > 1 and len(words[0]) >= 4:
+        bases.append(words[0])  # "Bellairs & Solomons" -> bellairs.co.za too
+    if len(words) == 2:
+        bases.append("-".join(words))
+    hosts = []
+    for base in bases:
+        for suffix in SUFFIXES[group(sector)]:
+            h = f"{base}{suffix}.co.za"
+            if h not in hosts and len(base + suffix) <= 40:
+                hosts.append(h)
+    return hosts[:MAX_CANDIDATES]
+
+
+def page_matches(text: str, company: str, town: str | None, sector: str | None) -> bool:
+    t = re.sub(r"\s+", " ", text.lower())
+    squashed = re.sub(r"[^a-z0-9]", "", t)
+    if any(p in t for p in PARKED) or len(t) < 200:
+        return False
+    words = core_words(company)
+    if not words:
+        return False
+    hits = sum(1 for w in words if w in squashed)
+    name_ok = hits == len(words) if len(words) <= 2 else hits >= 2
+    work_ok = any(w in t for w in SECTOR_WORDS[group(sector)])
+    town_ok = bool(town) and town.lower() in t
+    if len(words) == 1:  # one common word or surname ("Botha", "Van der Merwe"): needs both to be sure
+        return name_ok and work_ok and town_ok
+    return name_ok and (work_ok or town_ok)
+
+
+def find(lead: dict, client: httpx.Client) -> str | None:
+    """Returns the firm's website URL, or None."""
+    for host in candidates(lead["company"], lead.get("sector")):
+        try:
+            socket.getaddrinfo(host, 443)
+        except (socket.gaierror, UnicodeError):
+            continue  # no such address: most guesses end here, quickly
+        for url in (f"https://{host}", f"http://{host}"):
+            try:
+                r = enrich._get(client, url)
+            except (httpx.HTTPError, enrich.BlockedAddress, ssl.SSLError, OSError):
+                continue
+            if r.status_code >= 400:
+                break
+            page = enrich.analyse_page(r.text)
+            text = f"{page.get('title') or ''} {page['text']}"
+            if page_matches(text, lead["company"], lead.get("town"), lead.get("sector")):
+                return str(r.request.url) if r.request else url
+            break  # the site answered but isn't this firm: try the next address
+    return None

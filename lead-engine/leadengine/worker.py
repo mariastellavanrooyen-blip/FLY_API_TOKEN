@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from . import config, db, enrich, metrics, scoring
-from .finders import google_places, lssa, openstreetmap
+from .finders import google_places, lssa, openstreetmap, website_finder
 from .targets import CATEGORIES, TOWNS
 
 log = logging.getLogger("leadengine.worker")
@@ -260,6 +260,47 @@ def enrich_pending(conn, client: httpx.Client, new_limit: int = NEW_PER_CYCLE,
     return len(leads)
 
 
+def leads_without_website(conn, limit: int) -> list[dict]:
+    """Checked leads with no website and no email that we haven't tried to find a site for."""
+    return [dict(r) for r in conn.execute(
+        "SELECT * FROM leads WHERE enriched_at IS NOT NULL AND website_searched_at IS NULL "
+        "AND COALESCE(website, '') = '' AND email IS NULL "
+        "AND status NOT IN ('excluded','do_not_contact','won','lost') "
+        "AND sources NOT LIKE '%manual_no_website%' ORDER BY id LIMIT ?", (limit,)).fetchall()]
+
+
+def find_websites(conn, client: httpx.Client, limit: int | None = None) -> int:
+    """Guess and verify websites for firms listed without one; found sites get the normal check next round."""
+    if not config.USE_WEBSITE_FINDER:
+        return 0
+    leads = leads_without_website(conn, limit or config.WEBSITE_FINDER_PER_CYCLE)
+    if not leads:
+        return 0
+    heartbeat(conn, f"Looking for websites of {len(leads)} firms")
+
+    def one(lead):
+        try:
+            return website_finder.find(lead, client)
+        except Exception as e:  # never let one firm stop the loop
+            log.warning("website search failed for %s: %s", lead["company"], e)
+            return None
+
+    found = 0
+    with ThreadPoolExecutor(max_workers=config.CHECK_WORKERS) as pool:
+        for lead, url in zip(leads, pool.map(one, leads)):
+            ts = db.now()
+            if url and not db.is_do_not_contact(conn, None, url, None):
+                conn.execute("UPDATE leads SET website=?, enriched_at=NULL, site_checks=NULL, website_searched_at=?, "
+                             "updated_at=? WHERE id=?", (url, ts, ts, lead["id"]))
+                db.add_event(conn, lead["id"], "website_found", url)
+                found += 1
+                log.info("  found %s for %s", url, lead["company"])
+            else:
+                conn.execute("UPDATE leads SET website_searched_at=? WHERE id=?", (ts, lead["id"]))
+    conn.commit()
+    return found
+
+
 def loop() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     signal.signal(signal.SIGTERM, _stop)
@@ -295,6 +336,8 @@ def loop() -> None:
                                  (retry_at.isoformat(timespec="seconds"), str(e)[:500], job["id"]))
                 conn.commit()
             enrich_pending(conn, client)
+            if find_websites(conn, client):
+                enrich_pending(conn, client)  # read the new sites now: emails, contact names, scores
             heartbeat(conn, "Resting between searches" if job else "All areas searched recently; waiting")
             for _ in range(config.WORKER_PAUSE_SECONDS if job else 1800):
                 if not _running:

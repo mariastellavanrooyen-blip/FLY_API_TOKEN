@@ -26,6 +26,10 @@ GOOGLE_DAILY_CALL_LIMIT = _int("GOOGLE_DAILY_CALL_LIMIT", 30)
 # Use OpenStreetMap (free, no key) as an extra source.
 USE_OPENSTREETMAP = os.environ.get("USE_OPENSTREETMAP", "1") == "1"
 
+# Try likely website addresses (firmname.co.za ...) for firms listed without one. Free.
+USE_WEBSITE_FINDER = os.environ.get("USE_WEBSITE_FINDER", "1") == "1"
+WEBSITE_FINDER_PER_CYCLE = _int("WEBSITE_FINDER_PER_CYCLE", 20)
+
 # Law Society of South Africa public membership list (free, adds named attorneys).
 USE_LSSA = os.environ.get("USE_LSSA", "1") == "1"
 
