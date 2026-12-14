@@ -1,18 +1,22 @@
-"""Find a firm's website when the source didn't give one (free, no API key).
+"""Find a firm's website (and phone) when the source didn't give one (free, no API key).
 
 Most small South African firms use their name as a .co.za address:
 "Botha Attorneys" -> bothaattorneys.co.za, botha.co.za, bothainc.co.za ...
 We try a handful of such addresses and keep one only if the page itself names the firm
 AND mentions its kind of work or its town, so unrelated sites, parked domains and
-"for sale" pages are rejected. The normal website check then reads the site for
+"for sale" pages are rejected. If no guess works, the firm's name and town are searched on
+the web; directories and social media are skipped, and a phone number is taken from a result only
+when that result names the firm. The normal website check then reads the site for
 emails, phone numbers and the contact person."""
 import re
 import socket
 import ssl
+from urllib.parse import urlparse
 
 import httpx
 
 from .. import enrich
+from . import web_search
 
 STOP = {"attorneys", "attorney", "prokureurs", "prokureur", "incorporated", "inc", "and", "en", "associates",
         "the", "law", "legal", "firm", "practice", "dr", "drs", "dental", "clinic", "accountants", "accounting",
@@ -33,6 +37,21 @@ SUFFIXES = {
 PARKED = ("domain is for sale", "buy this domain", "domain for sale", "parked free", "this domain has been",
           "coming soon", "under construction", "website is under", "default web site page", "index of /")
 MAX_CANDIDATES = 8
+MAX_SEARCH_SITES = 3  # firm-looking sites opened per web search
+# Directories, social media and big platforms: a result here is never the firm's own website.
+NOT_FIRM_SITES = (
+    "property24.com", "privateproperty.co.za", "procompare.co.za", "destinali.com", "bark.com", "attorneys.co.za",
+    "findanattorney.co.za", "southafricanlawyer.co.za", "golegal.co.za", "bizcommunity.com", "cylex.net.za",
+    "zoominfo.com", "datanyze.com", "dnb.com", "prospeo.io", "d7leadfinder.com", "yellosa.co.za", "brabys.com",
+    "snupit.co.za", "hellopeter.com", "lssa.org.za", "lpc.org.za", "gov.za", "justia.com", "findlaw.com",
+    "legal500.com", "chambers.com", "bestlawyers.com", "iflr1000.com", "ipstars.com", "lexafrica.com", "mondaq.com",
+    "linkedin.com", "facebook.com", "instagram.com", "twitter.com", "x.com", "youtube.com", "tiktok.com",
+    "google.com", "goo.gl", "wikipedia.org", "news24.com", "iol.co.za", "timeslive.co.za", "businesslive.co.za",
+    "yelp.com", "tripadvisor.com", "pink-book.co.za", "quicket.co.za", "xero.com", "africa-business.com",
+    "goodfirms.co", "populer.com", "neverbounce.com", "pages.dev", "onrender.com", "wixsite.com", "iafl.com",
+    "endole.co.uk", "sra.org.uk", "psg.co.za", "bdo.co.za", "medpages.info", "healthbridge.co.za", "doctoralia.co.za",
+)
+PHONE = re.compile(r"(?<![\d+])(?:\+27|0)[\s(-]*\d{2}[\s)-]*\d{3}[\s-]*\d{4}(?!\d)")
 
 
 def group(sector: str | None) -> str:
@@ -99,8 +118,100 @@ def page_matches(text: str, company: str, town: str | None, sector: str | None) 
     return name_ok and (work_ok or town_ok)
 
 
-def find(lead: dict, client: httpx.Client) -> str | None:
-    """Returns the firm's website URL, or None."""
+def is_firm_site(host: str) -> bool:
+    host = host.lower().removeprefix("www.")
+    return not any(host == d or host.endswith("." + d) for d in NOT_FIRM_SITES)
+
+
+def names_firm(text: str, company: str) -> bool:
+    squashed = re.sub(r"[^a-z0-9]", "", text.lower())
+    words = core_words(company)
+    return bool(words) and all(w in squashed for w in words)
+
+
+def normalise_phone(raw: str) -> str | None:
+    digits = re.sub(r"\D", "", raw)
+    if digits.startswith("27"):
+        digits = "0" + digits[2:]
+    if len(digits) != 10 or not digits.startswith("0") or digits[1] == "0":
+        return None
+    return f"{digits[:3]} {digits[3:6]} {digits[6:]}"
+
+
+def phone_from_results(results, lead: dict) -> str | None:
+    """A phone number from a search result that clearly names this firm in this town (or its kind of work)."""
+    town = (lead.get("town") or "").lower()
+    for r in results:
+        text = f"{r.title} {r.snippet}"
+        low = text.lower()
+        if not names_firm(text, lead["company"]):
+            continue
+        if not ((town and town in low) or any(w in low for w in SECTOR_WORDS[group(lead.get("sector"))])):
+            continue
+        for m in PHONE.finditer(r.snippet):
+            phone = normalise_phone(m.group())
+            if phone:
+                return phone
+    return None
+
+
+def _verify(url: str, lead: dict, client: httpx.Client) -> str | None:
+    """Opens url; returns the address it ended on if the page is this firm, else None."""
+    try:
+        r = enrich._get(client, url)
+    except (httpx.HTTPError, enrich.BlockedAddress, ssl.SSLError, OSError):
+        return None
+    if r.status_code >= 400:
+        return None
+    page = enrich.analyse_page(r.text)
+    text = f"{page.get('title') or ''} {page['text']}"
+    if page_matches(text, lead["company"], lead.get("town"), lead.get("sector")):
+        return str(r.request.url) if r.request else url
+    return None
+
+
+def search_query(lead: dict) -> str:
+    town = lead.get("town") or ""
+    if not town or town == "All of South Africa":
+        town = "South Africa"
+    return f'"{lead["company"]}" {town}'
+
+
+def find_details(lead: dict, client: httpx.Client) -> dict:
+    """{"website", "phone", "searched"}: guesses the address first, then searches the web.
+    "searched" is False when no web search could run (daily allowance used up or paused)."""
+    out = {"website": None, "phone": None, "searched": False}
+    out["website"] = guess(lead, client)
+    if out["website"] or not web_search.enabled():
+        out["searched"] = True
+        return out
+    results = web_search.search(search_query(lead), client)
+    if results is None:
+        return out
+    out["searched"] = True
+    tried = []
+    for res in results:
+        host = (urlparse(res.url).hostname or "").lower()
+        if not host or not is_firm_site(host) or host in tried:
+            continue
+        tried.append(host)
+        if len(tried) > MAX_SEARCH_SITES:
+            break
+        root = f"{urlparse(res.url).scheme}://{host}"
+        for url in dict.fromkeys((res.url, root)):
+            final = _verify(url, lead, client)
+            if final:
+                u = urlparse(final)
+                out["website"] = f"{u.scheme}://{u.hostname}"
+                break
+        if out["website"]:
+            break
+    out["phone"] = phone_from_results(results, lead)
+    return out
+
+
+def guess(lead: dict, client: httpx.Client) -> str | None:
+    """Tries likely .co.za addresses made from the firm's name."""
     for host in candidates(lead["company"], lead.get("sector")):
         try:
             socket.getaddrinfo(host, 443)
@@ -119,3 +230,8 @@ def find(lead: dict, client: httpx.Client) -> str | None:
                 return str(r.request.url) if r.request else url
             break  # the site answered but isn't this firm: try the next address
     return None
+
+
+def find(lead: dict, client: httpx.Client) -> str | None:
+    """Returns the firm's website URL, or None."""
+    return find_details(lead, client)["website"]

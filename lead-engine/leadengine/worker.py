@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from . import config, db, enrich, metrics, scoring
-from .finders import google_places, lssa, openstreetmap, website_finder
+from .finders import google_places, lssa, openstreetmap, web_search, website_finder
 from .targets import CATEGORIES, TOWNS
 
 log = logging.getLogger("leadengine.worker")
@@ -261,9 +261,12 @@ def enrich_pending(conn, client: httpx.Client, new_limit: int = NEW_PER_CYCLE,
 
 
 def leads_without_website(conn, limit: int) -> list[dict]:
-    """Checked leads with no website and no email that we haven't tried to find a site for."""
+    """Checked leads with no website and no email that we haven't tried to find a site for
+    (or only guessed for, before web search was available)."""
+    untried = "(website_searched_at IS NULL OR web_searched_at IS NULL)" if web_search.available() \
+        else "website_searched_at IS NULL"
     return [dict(r) for r in conn.execute(
-        "SELECT * FROM leads WHERE enriched_at IS NOT NULL AND website_searched_at IS NULL "
+        f"SELECT * FROM leads WHERE enriched_at IS NOT NULL AND {untried} "
         "AND COALESCE(website, '') = '' AND email IS NULL "
         "AND status NOT IN ('excluded','do_not_contact','won','lost') "
         "AND sources NOT LIKE '%manual_no_website%' ORDER BY id LIMIT ?", (limit,)).fetchall()]
@@ -280,23 +283,30 @@ def find_websites(conn, client: httpx.Client, limit: int | None = None) -> int:
 
     def one(lead):
         try:
-            return website_finder.find(lead, client)
+            return website_finder.find_details(lead, client)
         except Exception as e:  # never let one firm stop the loop
             log.warning("website search failed for %s: %s", lead["company"], e)
-            return None
+            return {"website": None, "phone": None, "searched": False}
 
     found = 0
     with ThreadPoolExecutor(max_workers=config.CHECK_WORKERS) as pool:
-        for lead, url in zip(leads, pool.map(one, leads)):
+        for lead, res in zip(leads, pool.map(one, leads)):
             ts = db.now()
+            url, phone = res["website"], res["phone"]
+            web_ts = ts if res["searched"] else None
+            conn.execute("UPDATE leads SET website_searched_at=?, web_searched_at=COALESCE(?, web_searched_at) "
+                         "WHERE id=?", (ts, web_ts, lead["id"]))
+            if phone and not lead.get("phone") and not db.is_do_not_contact(conn, None, None, phone):
+                conn.execute("UPDATE leads SET phone=?, updated_at=? WHERE id=?", (phone, ts, lead["id"]))
+                db.add_event(conn, lead["id"], "phone_found", phone)
+                scoring.rescore(conn, lead["id"])
+                log.info("  found phone %s for %s", phone, lead["company"])
             if url and not db.is_do_not_contact(conn, None, url, None):
-                conn.execute("UPDATE leads SET website=?, enriched_at=NULL, site_checks=NULL, website_searched_at=?, "
-                             "updated_at=? WHERE id=?", (url, ts, ts, lead["id"]))
+                conn.execute("UPDATE leads SET website=?, enriched_at=NULL, site_checks=NULL, updated_at=? "
+                             "WHERE id=?", (url, ts, lead["id"]))
                 db.add_event(conn, lead["id"], "website_found", url)
                 found += 1
                 log.info("  found %s for %s", url, lead["company"])
-            else:
-                conn.execute("UPDATE leads SET website_searched_at=? WHERE id=?", (ts, lead["id"]))
     conn.commit()
     return found
 

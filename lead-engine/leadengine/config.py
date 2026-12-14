@@ -29,6 +29,13 @@ USE_OPENSTREETMAP = os.environ.get("USE_OPENSTREETMAP", "1") == "1"
 # Try likely website addresses (firmname.co.za ...) for firms listed without one. Free.
 USE_WEBSITE_FINDER = os.environ.get("USE_WEBSITE_FINDER", "1") == "1"
 WEBSITE_FINDER_PER_CYCLE = _int("WEBSITE_FINDER_PER_CYCLE", 20)
+# Web search for firms whose website can't be guessed: free DuckDuckGo results, or Brave with a key.
+USE_WEB_SEARCH = os.environ.get("USE_WEB_SEARCH", "1") == "1"
+WEB_SEARCH_PER_DAY = _int("WEB_SEARCH_PER_DAY", 300)
+WEB_SEARCH_GAP = _int("WEB_SEARCH_GAP", 5)  # seconds between searches
+BRAVE_SEARCH_KEY = os.environ.get("BRAVE_SEARCH_KEY", "")
+WEB_SEARCH_USER_AGENT = os.environ.get(
+    "WEB_SEARCH_USER_AGENT", "Mozilla/5.0 (compatible; SeamwiseLeadBot/1.0; +https://www.seamwise.co.za)")
 
 # Law Society of South Africa public membership list (free, adds named attorneys).
 USE_LSSA = os.environ.get("USE_LSSA", "1") == "1"

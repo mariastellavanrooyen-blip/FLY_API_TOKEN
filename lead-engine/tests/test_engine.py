@@ -17,6 +17,9 @@ def tmp_data(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "leads.db")
     monkeypatch.setattr(config, "BACKUP_DIR", tmp_path / "backups")
     monkeypatch.setattr(config, "COOKIE_SECURE", False)
+    monkeypatch.setattr(config, "WEB_SEARCH_GAP", 0)
+    from leadengine.finders import web_search
+    web_search._state.update(last=0.0, day=None, count=0, paused_until=0.0)
     yield tmp_path
 
 
@@ -735,3 +738,87 @@ def test_website_finder_guesses_and_verifies(conn, monkeypatch):
     assert lead["website"] == "https://vandyksaaymanattorneys.co.za"
     assert lead["email"] == "info@vandyksaayman.co.za"
     assert conn.execute("SELECT kind FROM lead_events WHERE kind='website_found'").fetchone()
+
+
+def ddg_page(results):
+    from urllib.parse import quote
+    blocks = "".join(
+        f'<div class="result results_links web-result"><h2><a class="result__a" '
+        f'href="//duckduckgo.com/l/?uddg={quote(url, safe="")}&rut=x">{title}</a></h2>'
+        f'<a class="result__snippet">{snippet}</a></div>' for url, title, snippet in results)
+    return f"<html><body>{blocks}</body></html>"
+
+
+def test_web_search_finds_site_and_phone(conn, monkeypatch):
+    import socket
+    from leadengine import db, worker
+    from leadengine.finders import web_search, website_finder as wf
+    results = [
+        ("https://www.property24.com/attorneys/clarks/1", "Clarks Attorneys | Property24",
+         "Clarks Attorneys, Sandton. Tel 011 783 1066"),
+        ("https://clarkplumbing.co.za/", "Clark Plumbing Sandton", "Plumbers in Sandton"),
+        ("https://www.clarksattorneys.co.za/contact-us/", "Contact | Clarks Attorneys", "Get in touch with our team"),
+    ]
+    parsed = web_search.parse_ddg(ddg_page(results))
+    assert [r.url for r in parsed] == [r[0] for r in results]
+    assert wf.phone_from_results(parsed, {"company": "Clarks Attorneys", "town": "Sandton", "sector": "Law firm"}) == "011 783 1066"
+    assert not wf.is_firm_site("www.property24.com") and wf.is_firm_site("www.clarksattorneys.co.za")
+
+    site = "<html><title>Clarks Attorneys</title><body>" + "Clarks Attorneys, family law attorneys in Sandton. " * 8 + \
+           "<a href='mailto:info@clarksattorneys.co.za'>info@clarksattorneys.co.za</a></body></html>"
+    plumber = "<html><title>Clark Plumbing</title><body>" + "Clark Plumbing fixes geysers in Sandton. " * 8 + "</body></html>"
+    seen = []
+
+    def handler(request):
+        host, path = request.url.host, request.url.path
+        seen.append(host)
+        if host == "html.duckduckgo.com":
+            return httpx.Response(200, text=ddg_page(results))
+        if path == "/robots.txt":
+            return httpx.Response(404)
+        if host == "www.clarksattorneys.co.za":
+            return httpx.Response(200, text=site, headers={"content-type": "text/html"})
+        if host == "clarkplumbing.co.za":
+            return httpx.Response(200, text=plumber, headers={"content-type": "text/html"})
+        return httpx.Response(404)
+
+    real_gai = socket.getaddrinfo
+    def fake_gai(host, *a, **k):
+        if host.endswith(".co.za") or host.endswith(".com"):
+            if host in ("www.clarksattorneys.co.za", "clarkplumbing.co.za"):
+                return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+            raise socket.gaierror("no such host")  # the guessed addresses don't exist
+        return real_gai(host, *a, **k)
+    monkeypatch.setattr(socket, "getaddrinfo", fake_gai)
+
+    db.upsert_candidate(conn, {"source": "lssa", "company": "Clarks Attorneys", "sector": "Law firm", "town": "Sandton"})
+    conn.execute("UPDATE leads SET enriched_at=?, website_searched_at=?", (db.now(), db.now()))  # guessed before
+    conn.commit()
+    monkeypatch.setattr(worker.enrich, "email_domain_ok", lambda e: True)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        assert worker.find_websites(conn, client) == 1
+        assert "property24.com" not in " ".join(seen)  # directories are never opened
+        assert worker.find_websites(conn, client) == 0  # searched once only
+        worker.enrich_pending(conn, client)
+    lead = dict(conn.execute("SELECT * FROM leads").fetchone())
+    assert lead["website"] == "https://www.clarksattorneys.co.za"
+    assert lead["phone"] == "011 783 1066"
+    assert lead["email"] == "info@clarksattorneys.co.za"
+    kinds = {r[0] for r in conn.execute("SELECT kind FROM lead_events")}
+    assert {"website_found", "phone_found"} <= kinds
+
+
+def test_web_search_pauses_when_refused(conn, monkeypatch):
+    from leadengine import config
+    from leadengine.finders import web_search
+    monkeypatch.setattr(config, "WEB_SEARCH_PER_DAY", 2)
+    calls = []
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(202, text="<div class='anomaly-modal'></div>")
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        assert web_search.search("x", client) is None
+        assert not web_search.available()  # paused for an hour after a refusal
+        assert web_search.search("y", client) is None and len(calls) == 1
+    web_search._state.update(paused_until=0.0, count=2)
+    assert not web_search.available()  # daily allowance used up

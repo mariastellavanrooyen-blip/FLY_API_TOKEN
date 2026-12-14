@@ -169,7 +169,8 @@ def connect(path=None) -> sqlite3.Connection:
 # Columns added after the first release; added in place on existing databases.
 LATER_COLUMNS = {
     "leads": [("qualified_at", "TEXT"), ("found_by_job", "INTEGER"), ("checked_at", "TEXT"),
-              ("found_by_phrase", "TEXT"), ("website_searched_at", "TEXT")],
+              ("found_by_phrase", "TEXT"), ("website_searched_at", "TEXT"),
+              ("web_searched_at", "TEXT")],
 }
 
 
