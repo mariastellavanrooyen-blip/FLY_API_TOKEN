@@ -56,7 +56,8 @@ def score(lead: dict, checks: dict | None, size: str,
     sources = lead.get("sources") or []
     if isinstance(sources, str):
         sources = json.loads(sources)
-    if not website and "google_places" in sources:
+    if not website and ("google_places" in sources or "manual_no_website" in sources):
+        # Google has the firm with no website, or Maria checked by hand and found none.
         pts += 40
         reasons.append("No website")
     elif not website:

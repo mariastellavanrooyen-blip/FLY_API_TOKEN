@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, backup, config, db, digest, metrics, outreach
+from . import auth, backup, config, db, digest, metrics, outreach, scoring
 from .targets import SECTORS, TOWNS
 
 STATIC = Path(__file__).parent / "static"
@@ -130,6 +130,9 @@ def _filters(q, status, sector, province, min_score, flag):
         where.append("reasons LIKE '%Outdated website%' OR reasons LIKE '%Website broken%'")
     elif flag == "has_email":
         where.append("email IS NOT NULL")
+    elif flag == "no_contact":
+        where.append("email IS NULL AND COALESCE(phone, '') = '' AND COALESCE(website, '') = '' "
+                     "AND sources NOT LIKE '%manual_no_website%'")
     return (" WHERE " + " AND ".join(f"({w})" for w in where)) if where else "", args
 
 
@@ -180,6 +183,25 @@ class LeadPatch(BaseModel):
     contact_role: Optional[str] = Field(None, max_length=200)
     email: Optional[str] = Field(None, max_length=254)
     phone: Optional[str] = Field(None, max_length=40)
+    website: Optional[str] = Field(None, max_length=300)
+    no_website_checked: Optional[bool] = None  # "I checked: this firm has no website"
+
+
+CONTACT_FIELDS = ("contact_name", "email", "phone", "website", "no_website_checked")
+
+
+def _clean_website(value: str) -> str | None:
+    """'' clears it; 'smithlaw.co.za' becomes 'https://smithlaw.co.za'. Only http(s) web addresses."""
+    from urllib.parse import urlparse
+    v = value.strip()
+    if not v:
+        return None
+    if "://" not in v:
+        v = "https://" + v
+    u = urlparse(v)
+    if u.scheme not in ("http", "https") or not u.hostname or "." not in u.hostname or " " in v:
+        raise HTTPException(400, "That doesn't look like a website address, e.g. smithlaw.co.za")
+    return v
 
 
 @app.patch("/api/leads/{lead_id}")
@@ -189,13 +211,31 @@ def update_lead(lead_id: int, body: LeadPatch, sess=Depends(current_session), co
         raise HTTPException(400, "Unknown status")
     if not changes:
         return get_lead(lead_id, sess, conn)
-    before = conn.execute("SELECT status FROM leads WHERE id=?", (lead_id,)).fetchone()
-    sets = ", ".join(f"{k}=?" for k in changes)
-    cur = conn.execute(f"UPDATE leads SET {sets}, updated_at=? WHERE id=?", (*changes.values(), db.now(), lead_id))
-    if not cur.rowcount:
+    before = conn.execute("SELECT status, website, sources FROM leads WHERE id=?", (lead_id,)).fetchone()
+    if not before:
         raise HTTPException(404, "Lead not found")
-    if "status" in changes and before and before[0] != changes["status"]:
+    touched_contact = any(k in changes for k in CONTACT_FIELDS)
+    for k in ("email", "phone", "contact_name"):  # an emptied field means "none", not ""
+        if k in changes and not changes[k].strip():
+            changes[k] = None
+    if "website" in changes:
+        changes["website"] = _clean_website(changes["website"])
+        if changes["website"] != before["website"]:
+            # new or changed site: the engine checks it on its next round (finds emails, scores the site)
+            changes["enriched_at"] = None
+            changes["site_checks"] = None
+    if "no_website_checked" in changes:
+        sources = [s for s in json.loads(before["sources"] or "[]") if s != "manual_no_website"]
+        if changes.pop("no_website_checked"):
+            sources.append("manual_no_website")
+        changes["sources"] = json.dumps(sources)
+    if changes:
+        sets = ", ".join(f"{k}=?" for k in changes)
+        conn.execute(f"UPDATE leads SET {sets}, updated_at=? WHERE id=?", (*changes.values(), db.now(), lead_id))
+    if "status" in changes and before["status"] != changes["status"]:
         db.add_event(conn, lead_id, "status_" + changes["status"])
+    if touched_contact:
+        scoring.rescore(conn, lead_id)
     conn.commit()
     db.audit(conn, sess["username"], "lead_update", f"{lead_id}: {', '.join(changes)}")
     return get_lead(lead_id, sess, conn)

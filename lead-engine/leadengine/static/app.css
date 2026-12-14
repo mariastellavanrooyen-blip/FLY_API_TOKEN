@@ -256,3 +256,12 @@ button, input, select { font: inherit; color: inherit; }
   .date-pill { display: none; }
 }
 @media (min-width: 821px) and (max-width: 1000px) { .tab span { display: inline; } }
+
+/* find contact details */
+.detail .finder { background: #EEF1F4; border-radius: 10px; padding: 14px 16px; margin: 6px 0 8px; }
+.detail .finder h3 { margin: 0 0 4px; font-size: 15px; color: var(--navy); }
+.detail .finder p { margin: 0 0 10px; font-size: 13px; }
+.detail .finder a.btn, .detail .finder a.btn-primary { text-decoration: none; }
+.detail .finder a.btn-primary { color: #fff; }
+.detail label.check { display: flex; align-items: center; gap: 8px; color: var(--navy); font-size: 13px; margin-top: 8px; }
+.detail label.check input { width: auto; }

@@ -141,13 +141,16 @@ function card(l) {
   return c;
 }
 
-async function openDetail(id) {
+const SOURCE_NAMES = { lssa: "Law Society list", google_places: "Google", openstreetmap: "OpenStreetMap",
+  manual_no_website: "you (checked: no website)" };
+
+async function openDetail(id, flash = "") {
   const l = await api(`/api/leads/${id}`);
   const url = safeUrl(l.website);
   const checks = l.site_checks || {};
   const rows = [
     ["Sector", l.sector], ["Area", [l.town, l.province].filter(Boolean).join(", ")], ["Address", l.address],
-    ["Phone", l.phone], ["Email", l.email ? `${l.email} (${l.email_type || "?"})` : null],
+    ["Phone", l.phone], ["Email", l.email ? (l.email_type ? `${l.email} (${l.email_type})` : l.email) : null],
     ["Website", url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: l.website }) : "None found"],
     ["Google rating", l.rating != null ? `${l.rating} from ${l.review_count} reviews` : "Not available"],
     ["Firm size", l.size_band], ["ICP score", String(l.icp_score)],
@@ -155,7 +158,7 @@ async function openDetail(id) {
     ["Site checks", l.website ? [checks.reachable ? "online" : "unreachable", checks.https ? "HTTPS" : "no HTTPS",
       checks.mobile_friendly ? "mobile-friendly" : "not mobile-friendly", checks.copyright_year ? "© " + checks.copyright_year : null]
       .filter(Boolean).join(" · ") : "-"],
-    ["Found via", (l.sources || []).join(", ")], ["First found", new Date(l.created_at).toLocaleString()],
+    ["Found via", (l.sources || []).map(s => SOURCE_NAMES[s] || s).join(", ")], ["First found", new Date(l.created_at).toLocaleString()],
   ];
   const kv = el("dl", { class: "kv" });
   for (const [k, v] of rows) if (v) kv.append(el("dt", { text: k }), el("dd", {}, typeof v === "string" ? v : v));
@@ -165,14 +168,42 @@ async function openDetail(id) {
   const name = el("input", { name: "contact_name", maxlength: "200" }); name.value = l.contact_name || "";
   const role = el("input", { name: "contact_role", maxlength: "200" }); role.value = l.contact_role || "";
   const email = el("input", { name: "email", type: "email", maxlength: "254" }); email.value = l.email || "";
+  const phone = el("input", { name: "phone", type: "tel", maxlength: "40" }); phone.value = l.phone || "";
+  const site = el("input", { name: "website", type: "url", maxlength: "300", placeholder: "e.g. smithlaw.co.za" }); site.value = l.website || "";
+  const noSite = el("input", { name: "no_website_checked", type: "checkbox" });
+  noSite.checked = (l.sources || []).includes("manual_no_website");
+  const noSiteRow = el("label", { class: "check" }, noSite, "I checked: this firm has no website");
+  const syncNoSite = () => { noSiteRow.hidden = !!site.value.trim(); };
+  site.addEventListener("input", syncNoSite); syncNoSite();
+
+  // ---- find contact details: open a search in a new tab, then paste what you find below ----
+  const where = [l.town, l.province].filter(Boolean).join(" ");
+  const words = `${l.company} ${where}`.trim();
+  const find = el("a", { class: "btn btn-primary", target: "_blank", rel: "noopener noreferrer",
+    href: "https://www.google.com/search?q=" + encodeURIComponent(`${words} contact email phone`), text: "Find contact details" });
+  const maps = el("a", { class: "btn", target: "_blank", rel: "noopener noreferrer",
+    href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(words), text: "Google Maps" });
+  const finder = el("section", { class: "finder" },
+    el("h3", { text: "Find contact details" }),
+    el("p", { class: "muted", text: "Search Google or Maps for this firm, then paste the website, phone or email into the boxes below and press Save. The engine checks a new website within a few minutes, picks up emails and names from it, and re-scores the lead. On Maps you'll also see their star rating." }),
+    el("div", { class: "actions" }, find, maps));
   const notes = el("textarea", { name: "notes", maxlength: "5000" }); notes.value = l.notes || "";
-  const msg = el("p", { class: "muted" });
+  const msg = el("p", { class: "muted", text: flash });
 
   const save = el("button", { class: "btn btn-primary", text: "Save", onclick: async () => {
     try {
-      await api(`/api/leads/${id}`, { method: "PATCH", body: {
-        status: status.value, contact_name: name.value, contact_role: role.value, email: email.value || null, notes: notes.value } });
-      msg.textContent = "Saved"; loadLeads(); loadStats(); loadOverview();
+      const before = l.website || "";
+      const r = await api(`/api/leads/${id}`, { method: "PATCH", body: {
+        status: status.value, contact_name: name.value, contact_role: role.value, email: email.value.trim(),
+        phone: phone.value.trim(), website: site.value.trim(), no_website_checked: !site.value.trim() && noSite.checked,
+        notes: notes.value } });
+      const note = (r.website && r.website !== before)
+        ? `Saved. Score now ${r.icp_score}; the engine will check the website within a few minutes.`
+        : `Saved. Score now ${r.icp_score}${r.icp_score >= 40 ? " (qualified)" : ""}.`;
+      const top = $("#detail").scrollTop;
+      await openDetail(id, note);  // redraw with the new score and reasons
+      $("#detail").scrollTop = top;
+      loadLeads(); loadStats(); loadOverview();
     } catch (e) { msg.textContent = e.message; }
   }});
   const dnc = el("button", { class: "btn", text: "Do not contact", onclick: async () => {
@@ -214,11 +245,12 @@ async function openDetail(id) {
   } catch (e) { mail.append(el("p", { class: "muted", text: e.message })); }
 
   $("#detail-body").replaceChildren(
-    el("h2", { text: l.company }), kv,
+    el("h2", { text: l.company }), kv, finder,
     el("label", {}, "Status", status), el("label", {}, "Contact person", name), el("label", {}, "Role", role),
-    el("label", {}, "Email", email), el("label", {}, "Notes", notes),
+    el("label", {}, "Email", email), el("label", {}, "Phone", phone), el("label", {}, "Website", site), noSiteRow,
+    el("label", {}, "Notes", notes),
     el("div", { class: "actions" }, save, dnc), msg, mail);
-  $("#detail").showModal();
+  if (!$("#detail").open) $("#detail").showModal();
 }
 
 // ---------- filters ----------

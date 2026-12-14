@@ -639,3 +639,30 @@ def test_settings_file_and_drive_folder_backup(tmp_path, monkeypatch, conn):
     monkeypatch.setattr(config, "BACKUP_COPY_DIR", str(drive))
     r = backup.make_backup("a long test passphrase", upload=True)
     assert r["uploaded"] and (drive / Path(r["file"]).name).exists()
+
+
+def test_find_contact_details_flow(client, conn):
+    from leadengine import db
+    db.upsert_candidate(conn, {"source": "lssa", "company": "Botha Attorneys", "sector": "Law firm", "town": "Polokwane",
+                               "contact_name": "J Botha", "contact_role": "Attorney (LSSA member)"})
+    db.upsert_candidate(conn, {"source": "lssa", "company": "Naidoo Inc", "sector": "Law firm", "town": "Durban"})
+    a, b = [r[0] for r in conn.execute("SELECT id FROM leads ORDER BY id")]
+    conn.execute("UPDATE leads SET enriched_at=?", (db.now(),))
+    conn.commit()
+    r = client.post("/api/login", json={"username": "maria", "password": "a-long-test-password",
+                                        "code": client.totp.now()})
+    h = {"X-CSRF-Token": r.json()["csrf"]}
+    assert len(client.get("/api/leads?flag=no_contact").json()["leads"]) == 2
+    # a website typed without https is accepted, queued for a check
+    lead = client.patch(f"/api/leads/{a}", json={"website": "bothalaw.co.za", "phone": "015 000 0000"}, headers=h).json()
+    assert lead["website"] == "https://bothalaw.co.za" and lead["enriched_at"] is None
+    assert client.patch(f"/api/leads/{a}", json={"website": "not a site"}, headers=h).status_code == 400
+    # "I checked: no website" plus a phone and email: confirmed no-website, so it qualifies
+    lead = client.patch(f"/api/leads/{b}", json={"no_website_checked": True, "phone": "031 000 0000",
+                                                 "email": "info@naidoo.co.za"}, headers=h).json()
+    assert "No website" in lead["reasons"] and "manual_no_website" in lead["sources"]
+    assert lead["icp_score"] >= 40 and lead["qualified_at"]
+    assert client.get("/api/leads?flag=no_contact").json()["leads"] == []
+    # unticking it takes the confirmation away again
+    lead = client.patch(f"/api/leads/{b}", json={"no_website_checked": False}, headers=h).json()
+    assert "manual_no_website" not in lead["sources"] and "No website" not in lead["reasons"]
