@@ -4,7 +4,13 @@ Coverage in South Africa is patchier than Google's and there are no ratings,
 but it often lists firms Google misses, and its website/email tags are useful."""
 import httpx
 
-URL = "https://overpass-api.de/api/interpreter"
+# Public Overpass servers, tried in order: the main one is often busy (502/504/429).
+URLS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+)
+BUSY = {429, 502, 503, 504}
 
 
 def build_query(lat: float, lng: float, radius_km: int, tags: list[str]) -> str:
@@ -44,6 +50,17 @@ def parse(data: dict, town: tuple, category_key: str, sector: str) -> list[dict]
 
 def search(town: tuple, category_key: str, tags: list[str], sector: str, client: httpx.Client) -> list[dict]:
     _, _, lat, lng, radius_km = town
-    r = client.post(URL, data={"data": build_query(lat, lng, radius_km, tags)}, timeout=120)
-    r.raise_for_status()
-    return parse(r.json(), town, category_key, sector)
+    query = {"data": build_query(lat, lng, radius_km, tags)}
+    last_error = None
+    for url in URLS:
+        try:
+            r = client.post(url, data=query, timeout=120)
+        except (httpx.TimeoutException, httpx.TransportError) as e:
+            last_error = e
+            continue
+        if r.status_code in BUSY:  # busy: try the next server
+            last_error = httpx.HTTPStatusError(f"{r.status_code} from {url}", request=r.request, response=r)
+            continue
+        r.raise_for_status()
+        return parse(r.json(), town, category_key, sector)
+    raise last_error

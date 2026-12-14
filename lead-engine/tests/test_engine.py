@@ -666,3 +666,22 @@ def test_find_contact_details_flow(client, conn):
     # unticking it takes the confirmation away again
     lead = client.patch(f"/api/leads/{b}", json={"no_website_checked": False}, headers=h).json()
     assert "manual_no_website" not in lead["sources"] and "No website" not in lead["reasons"]
+
+
+def test_openstreetmap_falls_back_to_another_server_when_busy():
+    from leadengine.finders import openstreetmap
+    from leadengine.targets import TOWNS
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        if len(calls) == 1:
+            return httpx.Response(502, text="Bad Gateway")
+        return httpx.Response(200, json={"elements": [{"type": "node", "id": 1, "lat": -26.1, "lon": 28.05,
+                                                       "tags": {"name": "Sandton Physio", "healthcare": "physiotherapist",
+                                                                "phone": "011 000 0000"}}]})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        found = openstreetmap.search(TOWNS[0], "allied_health", ["healthcare=physiotherapist"], "Private practice: allied health", client)
+    assert len(calls) == 2 and calls[0] != calls[1]
+    assert [f["company"] for f in found] == ["Sandton Physio"]
