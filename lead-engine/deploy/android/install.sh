@@ -23,7 +23,9 @@ fi
 
 say "2/6 Installing Python and tools (10-20 minutes the first time; keep the tab plugged in)"
 yes | pkg upgrade -y >/dev/null 2>&1 || true
-pkg install -y python python-cryptography rust clang make libffi openssl binutils termux-api git
+# cmake and ninja: the password library builds with CMake; without the ready-made one pip tries
+# to compile CMake itself, which fails on Android.
+pkg install -y python python-cryptography rust clang make cmake ninja libffi openssl binutils termux-api git procps
 
 say "3/6 Installing the Lead Engine's parts (can take another 15-30 minutes; it's quiet while it builds)"
 [ -d "$VENV" ] || python -m venv --system-site-packages "$VENV"
