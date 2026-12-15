@@ -822,3 +822,15 @@ def test_web_search_pauses_when_refused(conn, monkeypatch):
         assert web_search.search("y", client) is None and len(calls) == 1
     web_search._state.update(paused_until=0.0, count=2)
     assert not web_search.available()  # daily allowance used up
+
+
+def test_web_search_with_no_site_counts_as_no_website():
+    from leadengine.scoring import score
+    base = {"company": "Botha Inc", "sources": ["lssa"], "contact_name": "J Botha", "phone": "015 291 0000"}
+    low, reasons, _ = score(dict(base), None, "small")
+    assert low < 40 and "No website listed (not yet confirmed on Google)" in reasons
+    searched, reasons, _ = score(dict(base, web_searched_at="2026-12-15T10:00:00+00:00"), None, "small")
+    assert searched >= 40 and "No website found online" in reasons
+    # still not qualified without any way to reach them
+    unreachable, _, _ = score({k: v for k, v in base.items() if k != "phone"} | {"web_searched_at": "x"}, None, "small")
+    assert unreachable < 40

@@ -272,6 +272,15 @@ def leads_without_website(conn, limit: int) -> list[dict]:
         "AND sources NOT LIKE '%manual_no_website%' ORDER BY id LIMIT ?", (limit,)).fetchall()]
 
 
+def rescore_searched_without_site(conn) -> None:
+    """Firms already searched on the web with no site found: score them with today's rules."""
+    for (lead_id,) in conn.execute(
+            "SELECT id FROM leads WHERE web_searched_at IS NOT NULL AND COALESCE(website, '') = '' "
+            "AND status NOT IN ('excluded','do_not_contact')").fetchall():
+        scoring.rescore(conn, lead_id)
+    conn.commit()
+
+
 def find_websites(conn, client: httpx.Client, limit: int | None = None) -> int:
     """Guess and verify websites for firms listed without one; found sites get the normal check next round."""
     if not config.USE_WEBSITE_FINDER:
@@ -296,6 +305,8 @@ def find_websites(conn, client: httpx.Client, limit: int | None = None) -> int:
             web_ts = ts if res["searched"] else None
             conn.execute("UPDATE leads SET website_searched_at=?, web_searched_at=COALESCE(?, web_searched_at) "
                          "WHERE id=?", (ts, web_ts, lead["id"]))
+            if web_ts and not url:
+                scoring.rescore(conn, lead["id"])  # searched and found no site: that counts towards qualifying
             if phone and not lead.get("phone") and not db.is_do_not_contact(conn, None, None, phone):
                 conn.execute("UPDATE leads SET phone=?, updated_at=? WHERE id=?", (phone, ts, lead["id"]))
                 db.add_event(conn, lead["id"], "phone_found", phone)
@@ -318,6 +329,7 @@ def loop() -> None:
     conn = db.connect()
     db.init(conn)
     seed_jobs(conn)
+    rescore_searched_without_site(conn)
     limit_hit_day = None
     headers = {"User-Agent": config.USER_AGENT}
     limits = httpx.Limits(max_connections=config.CHECK_WORKERS * 2 + 4)

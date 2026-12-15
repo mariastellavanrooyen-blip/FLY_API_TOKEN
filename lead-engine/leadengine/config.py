@@ -41,7 +41,7 @@ WEB_SEARCH_USER_AGENT = os.environ.get(
 USE_LSSA = os.environ.get("USE_LSSA", "1") == "1"
 
 # How long the worker rests between search jobs, in seconds.
-WORKER_PAUSE_SECONDS = _int("WORKER_PAUSE_SECONDS", 90)
+WORKER_PAUSE_SECONDS = _int("WORKER_PAUSE_SECONDS", 45)
 # A town + category is searched again only after this many days.
 RESEARCH_AFTER_DAYS = _int("RESEARCH_AFTER_DAYS", 30)
 

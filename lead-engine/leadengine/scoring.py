@@ -60,6 +60,10 @@ def score(lead: dict, checks: dict | None, size: str,
         # Google has the firm with no website, or Maria checked by hand and found none.
         pts += 40
         reasons.append("No website")
+    elif not website and lead.get("web_searched_at"):
+        # The engine searched the web for the firm by name and town and found no site of its own.
+        pts += 30
+        reasons.append("No website found online")
     elif not website:
         # Registers and OpenStreetMap often just don't record websites, so this is
         # weaker evidence until Google confirms it.
