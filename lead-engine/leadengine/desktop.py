@@ -14,7 +14,9 @@ import ctypes
 import logging
 import logging.handlers
 import os
+import shutil
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -111,6 +113,13 @@ def already_running(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
+def open_dashboard(url: str) -> None:
+    if shutil.which("termux-open-url"):  # Android tablet: Termux opens Chrome this way
+        subprocess.run(["termux-open-url", url], check=False)
+    else:
+        webbrowser.open(url)
+
+
 def main() -> None:
     _setup_logging()
     port = config.DESKTOP_PORT
@@ -118,7 +127,7 @@ def main() -> None:
     if already_running(port):
         log.info("Already running at %s", url)
         if "--open" in sys.argv:
-            webbrowser.open(url)
+            open_dashboard(url)
         return
 
     import uvicorn  # imported late so a second copy exits quickly
@@ -143,7 +152,7 @@ def main() -> None:
             if already_running(port):
                 break
             time.sleep(0.2)
-        webbrowser.open(url)
+        open_dashboard(url)
     try:
         worker.loop()  # runs until Ctrl+C, log-off or shut-down
     finally:

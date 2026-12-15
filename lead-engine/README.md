@@ -101,6 +101,24 @@ Every draft follows the Seamwise voice: no em dashes, no "hope you're well", one
 - **POPIA:** stores business contact details only and has a *Do-not-contact* list. Add an email, website or phone
   and every matching lead, current or future, is taken off your lists.
 
+## Setup on your Android tablet (about 1 hour, free)
+
+The engine runs on the tablet itself inside **Termux**, a free Linux app. It searches whenever the tablet is on (best plugged in), and the dashboard opens from a home-screen icon at `http://localhost:8000`: no Cloud Shell, no Preview. Only the tablet can open the dashboard.
+
+1. **Install Termux from F-Droid** (f-droid.org → search *Termux*), not from the Play Store, whose version is outdated. Also install **Termux:Boot** from F-Droid and open it once, so the engine starts when the tablet switches on.
+2. **Optional, to keep your Cloud Shell leads and login:** in Cloud Shell, stop the engine (Ctrl+C), then ⋮ menu → **Download** → `seamwise-data/leads.db`. It lands in the tablet's Downloads, and the installer offers to bring it over.
+3. **Open Termux and paste, one line at a time:**
+   ```bash
+   pkg install -y git
+   git clone -b claude/stoic-goldberg-xhoga6 https://github.com/mariastellavanrooyen-blip/FLY_API_TOKEN.git
+   bash FLY_API_TOKEN/lead-engine/deploy/android/install.sh
+   ```
+   The first install downloads and builds a lot (30–60 minutes, mostly quiet). It asks you to allow storage, fill in a short settings file and, unless you brought your leads over, create your login.
+4. **Open Chrome at `http://localhost:8000`**, log in, then ⋮ → **Add to home screen** → **Install**.
+5. **Stop Android closing it:** Settings → Apps → Termux → Battery → allow background activity. On Honor: Settings → Battery → App launch → Termux → *Manage manually* with all three switches on.
+
+**In Termux:** `bash ~/FLY_API_TOKEN/lead-engine/deploy/android/restart.sh` restarts the engine (after changing `~/seamwise-settings.env` or updating), `.../stop.sh` stops it, and `tail -30 ~/seamwise-data/engine.log` shows what it's doing. To update: `cd ~/FLY_API_TOKEN && git pull`, then restart. Backups are copied to the tablet's *Documents/Seamwise backups* folder; upload one to Google Drive now and then.
+
 ## Setup on your Windows laptop (about 30 minutes, free)
 
 The engine runs on the laptop itself: it searches whenever the laptop is on and you're signed in,
