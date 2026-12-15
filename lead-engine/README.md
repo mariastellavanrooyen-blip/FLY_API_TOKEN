@@ -107,8 +107,9 @@ The engine runs on the tablet itself inside **Termux**, a free Linux app. It sea
 
 1. **Install Termux from F-Droid** (f-droid.org → search *Termux*), not from the Play Store, whose version is outdated. Also install **Termux:Boot** from F-Droid and open it once, so the engine starts when the tablet switches on.
 2. **Optional, to keep your Cloud Shell leads and login:** in Cloud Shell, stop the engine (Ctrl+C), then ⋮ menu → **Download** → `seamwise-data/leads.db`. It lands in the tablet's Downloads, and the installer offers to bring it over.
-3. **Open Termux and paste, one line at a time:**
+3. **Open Termux and paste, one line at a time.** The first line updates Termux itself (press Enter if it asks about a configuration file); skipping it makes git fail with *libcrypto.so not found*:
    ```bash
+   pkg upgrade -y
    pkg install -y git
    git clone -b claude/stoic-goldberg-xhoga6 https://github.com/mariastellavanrooyen-blip/FLY_API_TOKEN.git
    bash FLY_API_TOKEN/lead-engine/deploy/android/install.sh
