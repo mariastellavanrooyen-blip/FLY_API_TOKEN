@@ -2,7 +2,12 @@
 
 Coverage in South Africa is patchier than Google's and there are no ratings,
 but it often lists firms Google misses, and its website/email tags are useful."""
+import logging
+import time
+
 import httpx
+
+log = logging.getLogger("leadengine.openstreetmap")
 
 # Public Overpass servers, tried in order: the main one is often busy (502/504/429).
 URLS = (
@@ -11,6 +16,29 @@ URLS = (
     "https://overpass.kumi.systems/api/interpreter",
 )
 BUSY = {429, 502, 503, 504}
+SKIP_BAD_SERVER_SECONDS = 1800
+_bad_until: dict[str, float] = {}
+
+
+class BadAnswer(Exception):
+    """The server said 200 OK but sent an error page, or an Overpass error inside the JSON."""
+
+
+def _servers() -> list[str]:
+    """Servers that misbehaved recently go last, so one bad server doesn't sink every search."""
+    now = time.time()
+    return sorted(URLS, key=lambda u: _bad_until.get(u, 0) > now)
+
+
+def _read(r: httpx.Response) -> dict:
+    try:
+        data = r.json()
+    except ValueError:
+        raise BadAnswer(f"not search results ({r.headers.get('content-type', '?')}): {r.text[:80]!r}")
+    remark = str(data.get("remark") or "")
+    if "error" in remark.lower() and not data.get("elements"):
+        raise BadAnswer(remark[:120])
+    return data
 
 
 def build_query(lat: float, lng: float, radius_km: int, tags: list[str]) -> str:
@@ -52,7 +80,7 @@ def search(town: tuple, category_key: str, tags: list[str], sector: str, client:
     _, _, lat, lng, radius_km = town
     query = {"data": build_query(lat, lng, radius_km, tags)}
     last_error = None
-    for url in URLS:
+    for url in _servers():
         try:
             r = client.post(url, data=query, timeout=120)
         except (httpx.TimeoutException, httpx.TransportError) as e:
@@ -62,5 +90,12 @@ def search(town: tuple, category_key: str, tags: list[str], sector: str, client:
             last_error = httpx.HTTPStatusError(f"{r.status_code} from {url}", request=r.request, response=r)
             continue
         r.raise_for_status()
-        return parse(r.json(), town, category_key, sector)
+        try:
+            data = _read(r)
+        except BadAnswer as e:
+            _bad_until[url] = time.time() + SKIP_BAD_SERVER_SECONDS
+            log.warning("%s sent a bad answer (%s); trying the next server", url.split("/")[2], e)
+            last_error = e
+            continue
+        return parse(data, town, category_key, sector)
     raise last_error

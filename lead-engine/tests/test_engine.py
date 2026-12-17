@@ -899,3 +899,29 @@ def test_circles_back_for_missing_emails(conn, monkeypatch):
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         assert worker.find_missing_emails(conn, client) == 0
     assert conn.execute("SELECT email_attempts FROM leads").fetchone()[0] == 2
+
+
+def test_openstreetmap_skips_servers_sending_bad_answers():
+    from leadengine.finders import openstreetmap
+    from leadengine.targets import TOWNS
+    openstreetmap._bad_until.clear()
+    calls = []
+    good = {"elements": [{"type": "node", "id": 7, "lat": -26.1, "lon": 28.05,
+                          "tags": {"name": "Lynnwood Therapy", "healthcare": "physiotherapist"}}]}
+
+    def handler(request):
+        calls.append(request.url.host)
+        if request.url.host == "overpass-api.de":
+            return httpx.Response(200, json={"elements": [], "remark": "runtime error: Query timed out"})
+        if request.url.host == "overpass.private.coffee":
+            return httpx.Response(200, text="<html>Too busy</html>", headers={"content-type": "text/html"})
+        return httpx.Response(200, json=good)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        found = openstreetmap.search(TOWNS[0], "allied_health", ["healthcare=physiotherapist"], "Private practice: allied health", client)
+        assert [f["company"] for f in found] == ["Lynnwood Therapy"]
+        assert calls == ["overpass-api.de", "overpass.private.coffee", "overpass.kumi.systems"]
+        calls.clear()
+        openstreetmap.search(TOWNS[0], "allied_health", ["healthcare=physiotherapist"], "Private practice: allied health", client)
+        assert calls[0] == "overpass.kumi.systems"  # the misbehaving servers are skipped for a while
+    openstreetmap._bad_until.clear()
