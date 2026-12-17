@@ -2,9 +2,12 @@
 
 Uses DuckDuckGo's plain HTML results page by default. If BRAVE_SEARCH_KEY is set, the Brave
 Search API is used instead (it has a small free allowance). Searches are spaced out
-(WEB_SEARCH_GAP seconds) and capped per day (WEB_SEARCH_PER_DAY) so the engine stays a polite,
-light user. If the search site starts refusing, the engine pauses web searching for an hour."""
+(WEB_SEARCH_GAP seconds, plus a random extra of up to half that) and capped per day
+(WEB_SEARCH_PER_DAY) so the engine stays a polite, light user. If the search site starts refusing,
+the engine pauses web searching: 1 hour, then 2, 4 and at most 6 hours if refusals continue. A search
+that works resets the pause back to 1 hour."""
 import logging
+import random
 import threading
 import time
 from dataclasses import dataclass
@@ -20,9 +23,10 @@ log = logging.getLogger("leadengine.web_search")
 DDG_URL = "https://html.duckduckgo.com/html/"
 BRAVE_URL = "https://api.search.brave.com/res/v1/web/search"
 PAUSE_AFTER_REFUSAL = 3600
+MAX_PAUSE = 6 * 3600
 
 _lock = threading.Lock()
-_state = {"last": 0.0, "day": None, "count": 0, "paused_until": 0.0}
+_state = {"last": 0.0, "day": None, "count": 0, "paused_until": 0.0, "strikes": 0}
 
 
 @dataclass
@@ -52,7 +56,8 @@ def _wait_turn() -> bool:
     if not available():
         return False
     with _lock:
-        gap = config.WEB_SEARCH_GAP - (time.time() - _state["last"])
+        spacing = config.WEB_SEARCH_GAP * random.uniform(1.0, 1.5)
+        gap = spacing - (time.time() - _state["last"])
         if gap > 0:
             time.sleep(gap)
         _state["last"] = time.time()
@@ -62,8 +67,18 @@ def _wait_turn() -> bool:
 
 def _pause(reason: str) -> None:
     with _lock:
-        _state["paused_until"] = time.time() + PAUSE_AFTER_REFUSAL
-    log.warning("web search paused for an hour: %s", reason)
+        if time.time() < _state["paused_until"]:
+            return  # another search already started this pause
+        seconds = min(PAUSE_AFTER_REFUSAL * 2 ** _state["strikes"], MAX_PAUSE)
+        _state["strikes"] += 1
+        _state["paused_until"] = time.time() + seconds
+    hours = seconds / 3600
+    log.warning("web search paused for %s: %s", "an hour" if hours == 1 else f"{hours:g} hours", reason)
+
+
+def _worked() -> None:
+    with _lock:
+        _state["strikes"] = 0
 
 
 def _ddg_link(href: str) -> str | None:
@@ -121,7 +136,10 @@ def search(query: str, client: httpx.Client) -> list[Result] | None:
     if not _wait_turn():
         return None
     try:
-        return _brave(query, client) if config.BRAVE_SEARCH_KEY else _ddg(query, client)
+        results = _brave(query, client) if config.BRAVE_SEARCH_KEY else _ddg(query, client)
     except (httpx.HTTPError, ValueError) as e:
         log.warning("web search failed for %r: %s", query, e)
         return None
+    if results is not None:
+        _worked()
+    return results

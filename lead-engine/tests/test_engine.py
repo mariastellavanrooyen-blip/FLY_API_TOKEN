@@ -19,7 +19,7 @@ def tmp_data(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "COOKIE_SECURE", False)
     monkeypatch.setattr(config, "WEB_SEARCH_GAP", 0)
     from leadengine.finders import web_search
-    web_search._state.update(last=0.0, day=None, count=0, paused_until=0.0)
+    web_search._state.update(last=0.0, day=None, count=0, paused_until=0.0, strikes=0)
     yield tmp_path
 
 
@@ -925,3 +925,22 @@ def test_openstreetmap_skips_servers_sending_bad_answers():
         openstreetmap.search(TOWNS[0], "allied_health", ["healthcare=physiotherapist"], "Private practice: allied health", client)
         assert calls[0] == "overpass.kumi.systems"  # the misbehaving servers are skipped for a while
     openstreetmap._bad_until.clear()
+
+
+def test_web_search_pauses_longer_while_refused_and_resets(monkeypatch):
+    import time as _time
+    from leadengine import config
+    from leadengine.finders import web_search
+    monkeypatch.setattr(config, "WEB_SEARCH_GAP", 0)
+    answers = [httpx.Response(202, text="")] * 4 + [httpx.Response(200, text="<html></html>")]
+    with httpx.Client(transport=httpx.MockTransport(lambda r: answers.pop(0))) as client:
+        pauses = []
+        for _ in range(4):
+            web_search._state["paused_until"] = 0.0
+            start = _time.time()
+            assert web_search.search("x", client) is None
+            pauses.append(round((web_search._state["paused_until"] - start) / 3600))
+        assert pauses == [1, 2, 4, 6]  # longer each time, never over 6 hours
+        web_search._state["paused_until"] = 0.0
+        assert web_search.search("x", client) == []
+        assert web_search._state["strikes"] == 0  # a search that works resets it
