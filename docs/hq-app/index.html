@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seamwise HQ</title>
-<meta name="claude:search" content="Seamwise HQ is a personal business command centre with Today, Planner, My week, Calendar, Goals, Content Studio and Sales Jar views. My week is a one-page week at a glance with today's one thing, business, study and personal lists, the calendar and this week's content. Today holds a quick-capture box, a prioritised task list, the next calendar events and a note from Claude. Calendar is a colour-coded week view of Google Calendar with Business, Personal and Academic lanes and priorities; Goals tracks 3-month, 6-month, 12-month and 5-year goals with milestones. It also plans Instagram and LinkedIn posts on a weekly board and has a sales jar that fills with coins toward a monthly target. It resembles an executive planner in navy, sand and cream.">
+<meta name="claude:search" content="Seamwise HQ is a personal business command centre: Today, Waiting for me, Planner, My week, Calendar, Clients, Capacity, Marketing, Goals, Content Studio and Sales Jar views. My week is a one-page week at a glance with today's one thing, business, study and personal lists, the calendar and this week's content. Today holds a quick-capture box, a prioritised task list, the next calendar events and a note from Claude. Calendar is a colour-coded week view of Google Calendar with Business, Personal and Academic lanes and priorities; Goals tracks 3-month, 6-month, 12-month and 5-year goals with milestones. It also plans Instagram and LinkedIn posts on a weekly board and has a sales jar that fills with coins toward a monthly target. It resembles an executive planner in navy, sand and cream.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Libre+Caslon+Text:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -271,6 +271,60 @@ label{font-size:13px;font-weight:600;color:var(--mute);display:flex;flex-directi
 @media(max-width:1320px){.team{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.team .mid{grid-column:1/-1;order:-1}.links .hl{display:none}}
 @media(max-width:1080px){.wgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:760px){.team,.wgrid{grid-template-columns:minmax(0,1fr)}}
+/* nav badge + mobile scroll */
+.nb{margin-left:auto;min-width:22px;height:22px;border-radius:999px;background:#E3C39D;color:#071739;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+nav a[aria-current=page] .nb{background:#071739;color:#E3C39D}
+/* Waiting */
+.wgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.wrow:first-of-type{border-top:0}
+.wrow b{font-weight:600;font-size:15px;display:block}
+.wrow small{font-size:13px;color:var(--mute)}
+.wrow .row{gap:6px;flex-wrap:nowrap}
+.cnt2{font-size:13px;font-weight:700;border-radius:999px;background:var(--b3);padding:1px 10px;margin-left:8px}
+/* Clients */
+.ctools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctools input{max-width:280px}
+.ctable{width:100%;border-collapse:collapse;font-size:14.5px}
+.ctable th{text-align:left;font-size:12px;font-weight:700;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ctable td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ctable tr.cl{cursor:pointer}.ctable tr.cl:hover td{background:var(--bg)}
+.ctable td b{font-weight:600}.ctable td small{display:block;color:var(--mute);font-size:12.5px}
+.stg{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.stg.onboarding{background:var(--sand3);color:#071739}.stg.active{background:var(--pos);color:#fff}.stg.paused{background:var(--b3);color:var(--ink)}.stg.past{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.ccards{display:none;flex-direction:column;gap:10px}
+.ccard{text-align:left;border:1px solid var(--line);background:var(--surf);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;width:100%}
+@media(max-width:900px){.ctable{display:none}.ccards{display:flex}}
+/* Capacity */
+.capgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+.cweek{display:grid;grid-template-columns:110px minmax(0,1fr) 120px;gap:12px;align-items:center;margin-top:12px;font-size:14px}
+.cbar{height:22px;border-radius:8px;background:var(--b3);overflow:hidden;display:flex;position:relative}
+.cbar i{display:block;height:100%}
+.cbar .c1{background:var(--b1)}.cbar .c2{background:#A68868}.cbar .c3{background:#4B6382}
+.cbar.over{box-shadow:0 0 0 2px var(--neg)}
+.cleg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:12px}
+.cleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hours7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.hours7 label{text-align:center;font-size:12px}
+.hours7 input{text-align:center;padding:8px 4px}
+.verdict{font-family:"Libre Caslon Text",Georgia,serif;font-size:22px;line-height:1.3}
+.fit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}
+.fit:first-child{border-top:0}
+.ok{color:var(--pos);font-weight:700}.no{color:var(--neg);font-weight:700}
+/* Marketing */
+.chgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.chan{display:flex;flex-direction:column;gap:8px}
+.chan h3{font-size:16px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chs{width:10px;height:10px;border-radius:50%;flex:none}.chan{padding:14px 16px;gap:8px}.chan .sr{font-size:0;gap:0}
+.chs.none{background:var(--line)}.chs.setup{background:var(--sand3)}.chs.live{background:var(--pos)}.chs.paused{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.chan select,.chan input{min-height:38px;font-size:14px}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px;text-align:center}
+.pipe div{background:var(--bg);border-radius:10px;padding:10px 4px}
+.pipe b{display:block;font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:26px}
+.pipe span{font-size:12px;color:var(--mute)}
+@media(max-width:1080px){.capgrid,.mgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.cweek{grid-template-columns:78px minmax(0,1fr) 72px;gap:8px}.pipe b{font-size:22px}}
 /* Planner */
 .plwrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}
 .plside{display:flex;flex-direction:column;gap:14px}
@@ -337,6 +391,7 @@ label{font-size:13px;font-weight:600;color:var(--mute);display:flex;flex-directi
 @media(max-width:1080px){.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cap{grid-template-columns:minmax(0,1fr) 1fr 1fr}.cap .grow{grid-column:1/-1}}
 @media(max-width:820px){.wk{display:none}.agenda{display:flex}}
 @media(max-width:760px){
+nav{overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none}nav a{flex:0 0 auto!important;min-width:68px}nav .nb{position:absolute;margin:0;transform:translate(18px,-14px);height:18px;min-width:18px;font-size:11px}nav a{position:relative}
 .app{grid-template-columns:minmax(0,1fr)}
 aside{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));flex-direction:row;z-index:10}
 .brand,.status,nav hr,nav .ext{display:none}
@@ -354,10 +409,14 @@ main{padding-bottom:110px}
   <div class="brand">Seamwise HQ<small>Business, personal and study</small></div>
   <nav aria-label="Sections">
     <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Today</a>
+    <a href="#waiting" data-v="waiting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v9l5 3"/><circle cx="12" cy="12" r="9"/></svg><span class="l">Waiting for me</span><span class="s">Waiting</span><b class="nb" id="nb-wait" hidden></b></a>
     <a href="#week" data-v="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="l">My week</span><span class="s">Week</span></a>
     <a href="#planner" data-v="planner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z"/><path d="M5 17a2 2 0 0 1 2-2h12M9 7h6M9 10h4"/></svg>Planner</a>
     <a href="#calendar" data-v="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</a>
     <a href="#goals" data-v="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Goals</a>
+    <a href="#clients" data-v="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>Clients</a>
+    <a href="#capacity" data-v="capacity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>Capacity</a>
+    <a href="#marketing" data-v="marketing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10v4h4l6 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>Marketing</a>
     <a href="#content" data-v="content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg><span class="l">Content Studio</span><span class="s">Content</span></a>
     <a href="#sales" data-v="sales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10M6 7h12v11a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><circle cx="12" cy="14" r="2.5"/></svg><span class="l">Sales Jar</span><span class="s">Sales</span></a>
     <hr>
@@ -446,6 +505,65 @@ main{padding-bottom:110px}
     </div>
   </div>
   <p class="note" style="margin:0">Built live from your tasks, Google Calendar and Content Studio. Tick something off here and it updates everywhere.</p>
+</section>
+
+<!-- WAITING -->
+<section class="view" id="v-waiting" hidden>
+  <div class="head"><div><h1 class="serif">Waiting for me</h1><p class="sub" id="wt-sub">Everything that needs you, in one place.</p></div></div>
+  <div class="wgroups" id="wt-groups"></div>
+</section>
+
+<!-- CLIENTS -->
+<section class="view" id="v-clients" hidden>
+  <div class="head">
+    <div><h1 class="serif">Clients</h1><p class="sub" id="cl-sub"></p></div>
+    <button class="btn pri" type="button" id="cl-new">Add a client</button>
+  </div>
+  <div class="ctools"><input type="text" id="cl-q" placeholder="Search name, contact or notes" aria-label="Search clients"><div class="row" id="cl-f" role="group" aria-label="Show"></div></div>
+  <div class="card" style="padding:8px 12px"><table class="ctable"><thead><tr><th>Client</th><th>Stage</th><th>Package</th><th>Value</th><th>Hours a week</th><th>Next step</th></tr></thead><tbody id="cl-rows"></tbody></table><div class="ccards" id="cl-cards"></div></div>
+  <p class="note" style="margin:0">Leads and outreach stay in the <a href="https://claude.ai/artifact/BZS2n7AZFyUcwzJuuzamu3">BD Dashboard</a>. A firm moves here once it says yes. Sales Jar totals are matched by client name.</p>
+</section>
+
+<!-- CAPACITY -->
+<section class="view" id="v-capacity" hidden>
+  <div class="head"><div><h1 class="serif">Capacity</h1><p class="sub">How much Seamwise time you have, and how much is already spoken for.</p></div></div>
+  <div class="capgrid">
+    <div class="stack">
+      <div class="card"><h2>Can I take on more?</h2><p class="verdict" id="cp-verdict" style="margin:10px 0 0"></p><p class="note" id="cp-why" style="margin:6px 0 0"></p></div>
+      <div class="card"><h2>Next four weeks</h2><div id="cp-weeks"></div>
+        <div class="cleg"><span><i style="background:var(--b1)"></i>Client work</span><span><i style="background:#A68868"></i>Tasks with a time estimate</span><span><i style="background:#4B6382"></i>Business calendar (this week)</span></div></div>
+      <div class="card"><h2>What would fit</h2><p class="note" style="margin:4px 0 8px">Based on the free hours over the next four weeks.</p><div id="cp-fit"></div></div>
+    </div>
+    <div class="stack">
+      <form class="card" id="cp-set" autocomplete="off" style="display:flex;flex-direction:column;gap:12px">
+        <h2>Your Seamwise hours</h2>
+        <div class="hours7" id="cp-days"></div>
+        <label>Most clients at once<input type="number" id="cp-max" min="1" step="1"></label>
+        <p class="note" style="margin:0">Typical hours per package</p>
+        <div class="g2"><label>Systems Audit<input type="number" id="cp-h-audit" min="0" step="0.5"></label><label>Connect &amp; Automate<input type="number" id="cp-h-build" min="0" step="0.5"></label></div>
+        <div class="g2"><label>AI Ops (a month)<input type="number" id="cp-h-ops" min="0" step="0.5"></label><label>Training<input type="number" id="cp-h-training" min="0" step="0.5"></label></div>
+        <button class="btn pri" type="submit">Save</button><span class="note" id="cp-saved"></span>
+      </form>
+      <div class="card"><h2>Who is using your time</h2><div id="cp-who" style="margin-top:8px"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- MARKETING -->
+<section class="view" id="v-marketing" hidden>
+  <div class="head">
+    <div><h1 class="serif">Marketing</h1><p class="sub">Your channels, campaigns and content in one view.</p></div>
+    <div class="row"><button class="btn" type="button" id="mk-ideas">Ideas from Claude</button><button class="btn pri" type="button" id="mk-new">New campaign</button></div>
+  </div>
+  <div class="card" id="mk-idea-card" hidden><div class="row" style="justify-content:space-between"><h2>This week's ideas</h2><span class="note" id="mk-idea-when"></span></div><p class="brief" id="mk-idea" style="margin:8px 0 0"></p></div>
+  <div class="mgrid">
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>Campaigns</h2><span class="note" id="mk-cn"></span></div><div id="mk-camps" style="margin-top:8px"></div></div>
+    <div class="stack">
+      <div class="card"><div class="row" style="justify-content:space-between"><h2>Content this month</h2><a class="note" href="#content">Content Studio</a></div><div class="pipe" id="mk-pipe"></div><p class="note" id="mk-pipe-n" style="margin:10px 0 0"></p></div>
+      <div class="card"><h2>Numbers that matter</h2><p class="small muted" style="margin:6px 0 10px">Weekly outreach numbers live on your 90-day plan page. Leads and follow-ups live in the BD Dashboard.</p><div class="row"><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)" href="https://claude.ai/artifact/BkP29YYsZGiKSk3YhoCJk3">90-day plan</a><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)" href="https://claude.ai/artifact/BZS2n7AZFyUcwzJuuzamu3">BD Dashboard</a></div></div>
+    </div>
+  </div>
+  <div><h2 style="font-size:17px;font-weight:600;margin-bottom:10px">Channels</h2><div class="chgrid" id="mk-ch"></div></div>
 </section>
 
 <!-- PLANNER -->
@@ -638,13 +756,37 @@ main{padding-bottom:110px}
       <label style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px"><input type="checkbox" id="ge-f" style="width:20px;height:20px">Main goal for this horizon</label>
       <div class="row" style="justify-content:space-between"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="ge-del" style="color:var(--neg)">Delete goal</button></div>
     </form>
+    <form id="cf" hidden autocomplete="off">
+      <label>Firm or client name<input type="text" id="cf-n" required></label>
+      <div class="g2"><label>Contact person<input type="text" id="cf-c"></label><label>Role<input type="text" id="cf-r"></label></div>
+      <div class="g2"><label>Email<input type="email" id="cf-e" style="min-height:44px;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf);width:100%"></label><label>Phone<input type="text" id="cf-ph"></label></div>
+      <div class="g2"><label>Industry<select id="cf-i"><option value="law">Law firm</option><option value="dental">Dental practice</option><option value="manufacturing">Manufacturer</option><option value="trades">Trades</option><option value="other">Other</option></select></label>
+      <label>Country<select id="cf-co"><option value="ZA">South Africa</option><option value="UK">United Kingdom</option></select></label></div>
+      <div class="g2"><label>Stage<select id="cf-s"><option value="onboarding">Onboarding</option><option value="active">Active</option><option value="paused">Paused</option><option value="past">Past</option></select></label>
+      <label>Package<select id="cf-p"><option value="audit">Systems Audit</option><option value="build">Connect &amp; Automate</option><option value="ops">AI Ops retainer</option><option value="training">Training</option><option value="other">Other</option></select></label></div>
+      <div class="g3"><label>Project fee (R)<input type="number" id="cf-v" min="0" step="any"></label><label>Monthly (R)<input type="number" id="cf-m" min="0" step="any"></label><label>Hours a week<input type="number" id="cf-h" min="0" step="0.5"></label></div>
+      <div class="g2"><label>Started<input type="date" id="cf-st"></label><label>Next step due<input type="date" id="cf-nd"></label></div>
+      <label>Next step<input type="text" id="cf-ns" placeholder="e.g. Send the audit report"></label>
+      <label style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px"><input type="checkbox" id="cf-pop" style="width:20px;height:20px">POPIA operator agreement signed</label>
+      <label>Notes<textarea id="cf-no" rows="4"></textarea></label>
+      <p class="note" id="cf-sales"></p>
+      <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="cf-del" style="color:var(--neg)">Delete</button></div>
+    </form>
+    <form id="mf" hidden autocomplete="off">
+      <label>Campaign<input type="text" id="mf-n" required placeholder="e.g. January POPIA check-up for law firms"></label>
+      <div class="g2"><label>Channel<select id="mf-ch"></select></label><label>Status<select id="mf-s"><option value="planned">Planned</option><option value="running">Running</option><option value="done">Done</option></select></label></div>
+      <div class="g2"><label>Starts<input type="date" id="mf-a"></label><label>Ends<input type="date" id="mf-b"></label></div>
+      <label>Goal<input type="text" id="mf-g" placeholder="e.g. 10 Health Checks booked"></label>
+      <label>Result and notes<textarea id="mf-r" rows="4"></textarea></label>
+      <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="mf-del" style="color:var(--neg)">Delete</button></div>
+    </form>
     <form id="tf" hidden autocomplete="off">
       <label>What needs doing<input type="text" id="tf-t" required></label>
       <div class="g2"><label>Who<select id="tf-w"><option value="maria">Me</option><option value="claude">Claude</option></select></label>
       <label>Type<select id="tf-k"><option value="task">Job</option><option value="followup">Follow-up</option><option value="reminder">Reminder</option></select></label></div>
       <div class="g2"><label>Area<select id="tf-a"><option value="business">Business</option><option value="personal">Personal</option><option value="academic">Academic</option></select></label>
       <label>Priority<select id="tf-p"><option value="1">P1 urgent</option><option value="2">P2</option><option value="3">P3 later</option></select></label></div>
-      <div class="g2"><label>Day<input type="date" id="tf-d"></label><label>Time<input type="time" id="tf-time"></label></div>
+      <div class="g3"><label>Day<input type="date" id="tf-d"></label><label>Time<input type="time" id="tf-time"></label><label>Hours needed<input type="number" id="tf-est" min="0" step="0.25"></label></div>
       <label>Details<textarea id="tf-n" rows="4" placeholder="Anything that helps: who it's for, what to say, links, deadlines"></textarea></label>
       <div class="tres" id="tf-res" hidden><div class="sh"><span id="tf-res-h">From Claude</span><button type="button" id="tf-copy">Copy</button></div><pre id="tf-res-t"></pre></div>
       <p class="note" id="tf-msg" role="status"></p>
@@ -724,8 +866,9 @@ function setStatus(id,ok,text){const el=$(id);el.innerHTML='<i class="dot '+(ok=
 function toast(title,body,area){const t=document.createElement('div');t.className='toast '+(area||'');const b=document.createElement('b');b.textContent=title;t.append(b,body||'');$('toasts').append(t);setTimeout(()=>t.remove(),7000)}
 
 /* ---------- routing ---------- */
-const VIEWS=['today','planner','week','calendar','goals','content','sales'];
+const VIEWS=['today','waiting','planner','week','calendar','goals','clients','capacity','marketing','content','sales'];
 function route(){
+  if(!$('scrim').hidden)closePanel();
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
   VIEWS.forEach(x=>{$('v-'+x).hidden=x!==v});
   document.querySelectorAll('nav a[data-v]').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -734,6 +877,10 @@ function route(){
   if(v==='planner'){renderPlanner();setTimeout(()=>{const c=$('pd-'+ymd(new Date()));if(c&&mondayOf(new Date()).getTime()===S.pweek.getTime())$('pl-spread').scrollLeft=Math.max(0,c.offsetLeft-$('pl-spread').offsetLeft-4)},30)}
   if(v==='content')renderContent();
   if(v==='sales')renderSales();
+  if(v==='waiting')renderWaiting();
+  if(v==='clients')renderClients();
+  if(v==='capacity')renderCapacity();
+  if(v==='marketing')renderMarketing();
   window.scrollTo(0,0);
 }
 addEventListener('hashchange',route);
@@ -940,8 +1087,8 @@ function watchDay(){
 
 /* event panel */
 let panelEvent=null;
-function openPanel(title){$('p-title').textContent=title;$('scrim').hidden=false;$('evf').hidden=true;$('gef').hidden=true;$('pf').hidden=true;$('tf').hidden=true;$('p-view').innerHTML=''}
-function closePanel(){$('scrim').hidden=true;panelEvent=null;editGoal=null;editPost=null;if(asking){asking.abort();asking=null}editTask=null}
+function openPanel(title){$('p-title').textContent=title;$('scrim').hidden=false;$('evf').hidden=true;$('gef').hidden=true;$('pf').hidden=true;$('tf').hidden=true;$('cf').hidden=true;$('mf').hidden=true;$('p-view').innerHTML=''}
+function closePanel(){$('scrim').hidden=true;panelEvent=null;editGoal=null;editPost=null;if(asking){asking.abort();asking=null}editTask=null;editClient=null;editCamp=null}
 $('p-close').onclick=closePanel;
 $('scrim').addEventListener('click',e=>{if(e.target===$('scrim'))closePanel()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('scrim').hidden)closePanel()});
@@ -1474,11 +1621,11 @@ function openTask(t,due){
   editTask=t?t.id:'new';taskDelArm=false;
   openPanel(t?(t.who==='claude'?'Job for Claude':KIND[t.kind]||'Task'):'Add a job');$('tf').hidden=false;
   $('tf-t').value=t?.title||'';$('tf-w').value=t?.who||'maria';$('tf-k').value=t?.kind||'task';$('tf-a').value=t?.area||'business';$('tf-p').value=String(Number(t?.pri)||2);
-  $('tf-d').value=t?t.due||'':due||'';$('tf-time').value=t?.time||'';$('tf-n').value=t?.note||'';
+  $('tf-d').value=t?t.due||'':due||'';$('tf-time').value=t?.time||'';$('tf-est').value=t?.est||'';$('tf-n').value=t?.note||'';
   showRes(t);$('tf-msg').textContent='';$('tf-done').hidden=!t;$('tf-del').hidden=!t;$('tf-del').textContent='Delete';
   $('tf-done').textContent=t?.done?'Mark not done':'Mark done';syncAsk();setTimeout(()=>$('tf-t').focus(),30);
 }
-const tfData=()=>({title:$('tf-t').value.trim(),who:$('tf-w').value,kind:$('tf-k').value,area:$('tf-a').value,pri:Number($('tf-p').value),due:$('tf-d').value||null,time:$('tf-time').value||'',note:$('tf-n').value});
+const tfData=()=>({title:$('tf-t').value.trim(),who:$('tf-w').value,kind:$('tf-k').value,area:$('tf-a').value,pri:Number($('tf-p').value),due:$('tf-d').value||null,time:$('tf-time').value||'',est:Number($('tf-est').value)||0,note:$('tf-n').value});
 async function saveTask(extra){
   const p={...tfData(),...extra};if(!p.title){$('tf-msg').textContent='Write what needs doing first.';return false}
   if(!db){toast('Saving is not available','Open HQ on claude.ai while signed in.');return false}
@@ -1513,6 +1660,169 @@ $('tf-ask').onclick=async()=>{
   asking=null;$('tf-ask').disabled=false;
 };
 
+/* ---------- WAITING, CLIENTS, CAPACITY, MARKETING ---------- */
+S.clients=[];S.camps=[];S.chans={};S.cap=null;S.clF='current';S.clQ='';
+let editClient=null,editCamp=null;
+const shown=v=>!$('v-'+v).hidden;
+const IND={law:'Law firm',dental:'Dental practice',manufacturing:'Manufacturer',trades:'Trades',other:'Other'};
+const STG={onboarding:'Onboarding',active:'Active',paused:'Paused',past:'Past'};
+const PKG={audit:'Systems Audit',build:'Connect & Automate',ops:'AI Ops retainer',training:'Training',other:'Other'};
+const POSN='Seamwise is a new remote AI and systems integration agency in South Africa, run by Maria. It helps dental practices, law firms, manufacturers and trades (HVAC, plumbing, electrical, engineering) in South Africa and the UK connect their systems, clean up their data and automate admin. Packages: Systems Audit, Connect & Automate, an AI Ops retainer, and AI training. She works full-time and studies, so Seamwise gets about two focused hours on weeknights.';
+function refreshMore(){renderWaitBadge();if(shown('waiting'))renderWaiting();if(shown('clients'))renderClients();if(shown('capacity'))renderCapacity();if(shown('marketing'))renderMarketing()}
+const dsort=(a,b)=>String(a.date||a.due||'').localeCompare(String(b.date||b.due||''))||String(a.time||'').localeCompare(String(b.time||''));
+
+/* waiting for me */
+function waitingGroups(){
+  const today=ymd(new Date());const open=S.tasks.filter(t=>!t.done);const mine=open.filter(t=>t.who!=='claude');
+  const tRow=(t,a)=>({k:'task',id:t.id,t:t.title,m:[AREAS[t.area]||'',t.due?(t.due===today?'today':fmtD(pdate(t.due))):'',t.time||''].filter(Boolean).join(' · '),done:a});
+  return [
+    ['Claude has drafted these',open.filter(t=>t.who==='claude'&&t.result).sort(dsort).map(t=>({...tRow(t),m:'Draft ready to review'}))],
+    ['Posts to approve',S.posts.filter(p=>p.status==='drafted'&&String(p.date||'')>=today).sort(dsort).map(p=>({k:'post',id:p.id,t:p.hook||'(no hook yet)',m:(PLAT[p.platform]||'')+' · '+(p.date?fmtD(pdate(p.date)):'')+(p.canvaUrl?' · Canva design ready':''),ok:1}))],
+    ['Client next steps due',S.clients.filter(c=>c.stage!=='past'&&c.nextDate&&c.nextDate<=today).sort((a,b)=>a.nextDate.localeCompare(b.nextDate)).map(c=>({k:'client',id:c.id,t:c.nextStep||'Next step',m:c.name+' · '+(c.nextDate<today?'overdue since ':'due ')+fmtD(pdate(c.nextDate))}))],
+    ['Overdue',mine.filter(t=>t.due&&t.due<today).sort(dsort).map(t=>tRow(t,1))],
+    ['Due today',mine.filter(t=>t.due===today).sort(dsort).map(t=>tRow(t,1))],
+    ['Urgent, no date',mine.filter(t=>!t.due&&Number(t.pri)===1).map(t=>tRow(t,1))],
+  ];
+}
+function renderWaitBadge(){const n=waitingGroups().reduce((a,g)=>a+g[1].length,0);const b=$('nb-wait');b.hidden=!n;b.textContent=n>99?'99+':n}
+function renderWaiting(){
+  const gs=waitingGroups();const n=gs.reduce((a,g)=>a+g[1].length,0);
+  $('wt-sub').textContent=n?n+' thing'+(n===1?'':'s')+' need you. Claude\u2019s work and anything waiting on others is left out.':'Nothing is waiting for you. Well done.';
+  $('wt-groups').innerHTML=gs.filter(g=>g[1].length).map(([h,l])=>'<div class="card"><h2>'+esc(h)+'<span class="cnt2">'+l.length+'</span></h2><div style="margin-top:6px">'+l.slice(0,40).map(x=>'<div class="wrow"><div><b>'+esc(x.t)+'</b><small>'+esc(x.m)+'</small></div><div class="row"><button type="button" class="btn sm" data-wo="'+x.k+'|'+esc(x.id)+'">Open</button>'+(x.done?'<button type="button" class="btn sm" data-wd="'+esc(x.id)+'">Done</button>':'')+(x.ok?'<button type="button" class="btn sm" data-wa="'+esc(x.id)+'">Approve</button>':'')+'</div></div>').join('')+(l.length>40?'<p class="note">And '+(l.length-40)+' more.</p>':'')+'</div></div>').join('')||(S.dbReady?'<p class="empty">Nothing is waiting for you.</p>':'<p class="empty">Loading…</p>');
+}
+$('wt-groups').addEventListener('click',async e=>{
+  const o=e.target.closest('[data-wo]');if(o){const[k,id]=o.dataset.wo.split('|');if(k==='task'){const t=S.tasks.find(x=>x.id===id);if(t)openTask(t)}else if(k==='post'){const p=S.posts.find(x=>x.id===id);if(p)openPost(p)}else{const c=S.clients.find(x=>x.id===id);if(c)openClient(c)}return}
+  if(!db)return toast('Saving is not available','Open HQ on claude.ai while signed in.');
+  const d=e.target.closest('[data-wd]');if(d){d.disabled=true;try{await db.doc('tasks/'+d.dataset.wd).update({done:true,doneAt:new Date().toISOString()})}catch(err){d.disabled=false;toast('Could not save',String(err?.message||err))}return}
+  const a=e.target.closest('[data-wa]');if(a){a.disabled=true;try{await db.doc('posts/'+a.dataset.wa).update({status:'approved',updatedAt:new Date().toISOString()})}catch(err){a.disabled=false;toast('Could not save',String(err?.message||err))}}
+});
+
+/* clients */
+const salesFor=c=>{const n=String(c.name||'').trim().toLowerCase();return n?S.sales.filter(s=>String(s.client||'').trim().toLowerCase()===n):[]};
+function renderClients(){
+  const F=[['current','Current'],['all','All'],['paused','Paused'],['past','Past']];
+  $('cl-f').innerHTML=F.map(([k,l])=>'<button type="button" class="chip" data-k="'+k+'" aria-pressed="'+(S.clF===k)+'">'+l+'</button>').join('');
+  const q=S.clQ.toLowerCase();const today=ymd(new Date());
+  let list=S.clients.filter(c=>S.clF==='all'||(S.clF==='current'?['onboarding','active'].includes(c.stage||'active'):c.stage===S.clF));
+  if(q)list=list.filter(c=>[c.name,c.contact,c.notes,c.nextStep,c.email].join(' ').toLowerCase().includes(q));
+  list.sort((a,b)=>String(a.nextDate||'9').localeCompare(String(b.nextDate||'9'))||String(a.name).localeCompare(String(b.name)));
+  const act=S.clients.filter(c=>['onboarding','active'].includes(c.stage||'active'));
+  const mo=act.reduce((a,c)=>a+(Number(c.monthly)||0),0);const yr=String(new Date().getFullYear());
+  const booked=S.sales.filter(s=>String(s.date||'').startsWith(yr)).reduce((a,s)=>a+(Number(s.amount)||0),0);
+  $('cl-sub').textContent=S.clients.length?act.length+' current client'+(act.length===1?'':'s')+' · '+rand(mo)+' a month in retainers · '+rand(booked)+' in the Sales Jar this year':'Your client list. Add your first client when a firm says yes.';
+  const next=c=>c.nextStep?esc(c.nextStep)+'<small'+(c.nextDate&&c.nextDate<=today?' style="color:var(--neg)"':'')+'>'+(c.nextDate?(c.nextDate<today?'overdue · ':'')+esc(fmtD(pdate(c.nextDate))):'')+'</small>':'<small>None set</small>';
+  const val=c=>(Number(c.value)?rand(c.value):'')+(Number(c.monthly)?'<small>'+rand(c.monthly)+' a month</small>':'');
+  const empty='<p class="empty" style="padding:16px 8px">'+(!S.clReady&&db?'Loading…':S.clients.length?'No clients match.':'No clients yet. When a firm signs, add it here with its package, fee and the hours it needs each week. Capacity uses those hours.')+'</p>';
+  $('cl-rows').innerHTML=list.map(c=>'<tr class="cl" data-id="'+esc(c.id)+'" tabindex="0"><td><b>'+esc(c.name)+'</b><small>'+esc([c.contact,IND[c.industry],c.country==='UK'?'UK':''].filter(Boolean).join(' · '))+'</small></td><td><span class="stg '+esc(c.stage||'active')+'">'+(STG[c.stage]||'Active')+'</span></td><td>'+esc(PKG[c.pkg]||'')+'</td><td>'+val(c)+'</td><td>'+(Number(c.hours)||0)+'</td><td>'+next(c)+'</td></tr>').join('')||'<tr><td colspan="6">'+empty+'</td></tr>';
+  $('cl-cards').innerHTML=list.map(c=>'<button type="button" class="ccard" data-id="'+esc(c.id)+'"><span class="row" style="justify-content:space-between;width:100%"><b>'+esc(c.name)+'</b><span class="stg '+esc(c.stage||'active')+'">'+(STG[c.stage]||'Active')+'</span></span><small class="muted">'+esc([PKG[c.pkg],Number(c.hours)?c.hours+' h a week':''].filter(Boolean).join(' · '))+'</small><span class="small">'+next(c)+'</span></button>').join('')||empty;
+}
+$('cl-f').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.clF=b.dataset.k;renderClients()}});
+$('cl-q').addEventListener('input',e=>{S.clQ=e.target.value;renderClients()});
+const clPick=e=>{const r=e.target.closest('[data-id]');if(!r)return;const c=S.clients.find(x=>x.id===r.dataset.id);if(c)openClient(c)};
+$('cl-rows').addEventListener('click',clPick);$('cl-cards').addEventListener('click',clPick);
+$('cl-rows').addEventListener('keydown',e=>{if(e.key==='Enter')clPick(e)});
+$('cl-new').onclick=()=>openClient(null);
+let clDelArm=false;
+function openClient(c){
+  editClient=c?c.id:'new';clDelArm=false;openPanel(c?c.name:'Add a client');$('cf').hidden=false;
+  const v=(id,x)=>$(id).value=x??'';
+  v('cf-n',c?.name);v('cf-c',c?.contact);v('cf-r',c?.role);v('cf-e',c?.email);v('cf-ph',c?.phone);$('cf-i').value=c?.industry||'law';$('cf-co').value=c?.country||'ZA';
+  $('cf-s').value=c?.stage||'onboarding';$('cf-p').value=c?.pkg||'audit';v('cf-v',c?.value||'');v('cf-m',c?.monthly||'');v('cf-h',c?.hours||'');v('cf-st',c?.start);v('cf-nd',c?.nextDate);v('cf-ns',c?.nextStep);$('cf-pop').checked=!!c?.popia;v('cf-no',c?.notes);
+  const sl=c?salesFor(c):[];$('cf-sales').textContent=sl.length?'Sales Jar: '+rand(sl.reduce((a,s)=>a+(Number(s.amount)||0),0))+' from '+sl.length+' sale'+(sl.length===1?'':'s')+'.':'';
+  $('cf-del').hidden=!c;$('cf-del').textContent='Delete';setTimeout(()=>$('cf-n').focus(),30);
+}
+$('cf').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db)return toast('Saving is not available','Open HQ on claude.ai while signed in.');
+  const d={name:$('cf-n').value.trim(),contact:$('cf-c').value.trim(),role:$('cf-r').value.trim(),email:$('cf-e').value.trim(),phone:$('cf-ph').value.trim(),industry:$('cf-i').value,country:$('cf-co').value,stage:$('cf-s').value,pkg:$('cf-p').value,value:Number($('cf-v').value)||0,monthly:Number($('cf-m').value)||0,hours:Number($('cf-h').value)||0,start:$('cf-st').value||'',nextDate:$('cf-nd').value||'',nextStep:$('cf-ns').value.trim(),popia:$('cf-pop').checked,notes:$('cf-no').value,updatedAt:new Date().toISOString()};
+  if(!d.name)return;
+  try{if(editClient==='new')await db.doc('clients/'+uid()).set({...d,createdAt:d.updatedAt});else await db.doc('clients/'+editClient).update(d);closePanel()}catch(err){toast('Could not save',String(err?.message||err))}
+});
+$('cf-del').onclick=async()=>{if(!clDelArm){clDelArm=true;$('cf-del').textContent='Tap again to delete';return}const id=editClient;closePanel();try{await db.doc('clients/'+id).delete()}catch(err){toast('Could not delete',String(err?.message||err))}};
+
+/* capacity */
+const DAYS7=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const capS=()=>{const c=S.cap||{};return{days:Array.isArray(c.days)&&c.days.length===7?c.days.map(Number):[2,2,2,2,2,0,0],max:Number(c.max)||3,pkg:{audit:8,build:30,ops:4,training:4,...(c.pkg||{})}}};
+function capWeeks(){
+  const c=capS(),avail=c.days.reduce((a,b)=>a+(Number(b)||0),0);
+  const cur=S.clients.filter(x=>['onboarding','active'].includes(x.stage||'active'));const cl=cur.reduce((a,x)=>a+(Number(x.hours)||0),0);
+  const m0=mondayOf(new Date());const out=[];
+  for(let w=0;w<4;w++){
+    const a=addD(m0,7*w),b=addD(a,6),ka=ymd(a),kb=ymd(b);
+    const tk=S.tasks.filter(t=>!t.done&&t.area==='business'&&Number(t.est)>0&&t.due&&t.due>=ka&&t.due<=kb);
+    const th=tk.reduce((s,t)=>s+Number(t.est),0);
+    let ch=0;if(w===0&&S.wkEvents&&S.week&&ymd(S.week)===ka)for(const e of S.wkEvents){if(areaOf(e)!=='business')continue;const x=evTimes(e);if(!x.all)ch+=(x.e-x.s)/36e5}
+    out.push({a,b,avail,cl,th,ch:Math.round(ch*10)/10,tk,used:cl+th+ch});
+  }
+  return{c,avail,cur,out};
+}
+function renderCapacity(){
+  const{c,avail,cur,out}=capWeeks();
+  const free=out.map(w=>Math.max(0,w.avail-w.used));const free4=Math.round(free.reduce((a,b)=>a+b,0)*10)/10;
+  const n=cur.length;let v,why;
+  if(!avail){v='Set your Seamwise hours first.';why='Fill in the hours you can give Seamwise on each day, on the right.'}
+  else if(n>=c.max){v='Not right now. You are at your limit of '+c.max+' client'+(c.max===1?'':'s')+'.';why='Finish or pause a client first, or raise the limit if you have more time.'}
+  else if(free[0]<=0&&free4<4){v='Not for the next few weeks. Your time is full.';why='You have '+free4+' free hours over the next four weeks.'}
+  else{v='Yes. You have about '+free4+' free hours over the next four weeks.';why=(c.max-n)+' of '+c.max+' client places free. '+(free[0]<=0?'This week is full, so start new work next week.':'This week has '+Math.round(free[0]*10)/10+(free[0]===1?' hour':' hours')+' free.')}
+  $('cp-verdict').textContent=v;$('cp-why').textContent=why;
+  const mx=Math.max(avail,...out.map(w=>w.used),1);
+  $('cp-weeks').innerHTML=out.map((w,i)=>{const pc=x=>(x/mx*100).toFixed(1)+'%';const over=w.used>w.avail;
+    return '<div class="cweek"><span>'+(i?'':'Now, ')+fmtD(w.a)+'</span><div class="cbar'+(over?' over':'')+'" role="img" aria-label="'+Math.round(w.used*10)/10+' of '+w.avail+' hours used"><i class="c1" style="width:'+pc(w.cl)+'"></i><i class="c2" style="width:'+pc(w.th)+'"></i><i class="c3" style="width:'+pc(w.ch)+'"></i></div><span class="small"><b>'+Math.round(w.used*10)/10+'</b> of '+w.avail+' h'+(over?' <span class="no">over</span>':'')+'</span></div>'}).join('');
+  $('cp-fit').innerHTML=[['audit','Systems Audit',c.pkg.audit,''],['build','Connect & Automate',c.pkg.build,''],['ops','AI Ops retainer',c.pkg.ops,' a month'],['training','Training',c.pkg.training,'']].map(([k,l,h,u])=>{const ok=n<c.max&&h<=free4;return '<div class="fit"><span>'+l+' <span class="muted small">about '+h+' h'+u+'</span></span><span class="'+(ok?'ok':'no')+'">'+(ok?'Fits':'Does not fit yet')+'</span></div>'}).join('');
+  const w0=out[0];
+  $('cp-who').innerHTML=(cur.map(x=>'<div class="fit"><span>'+esc(x.name)+' <span class="muted small">'+esc(PKG[x.pkg]||'')+'</span></span><span>'+(Number(x.hours)||0)+' h a week</span></div>').join('')+w0.tk.map(t=>'<div class="fit"><span>'+esc(t.title)+' <span class="muted small">task</span></span><span>'+t.est+' h</span></div>').join('')+(w0.ch?'<div class="fit"><span>Business calendar events</span><span>'+w0.ch+' h</span></div>':''))||'<p class="note" style="margin:0">Nothing booked yet. Add hours a week to each client, and hours needed to bigger tasks.</p>';
+  const f=document.activeElement;if(!$('cp-set').contains(f)){
+    $('cp-days').innerHTML=DAYS7.map((d,i)=>'<label for="cp-d'+i+'">'+d+'<input type="number" id="cp-d'+i+'" min="0" max="24" step="0.5" value="'+c.days[i]+'"></label>').join('');
+    $('cp-max').value=c.max;for(const k of['audit','build','ops','training'])$('cp-h-'+k).value=c.pkg[k];
+  }
+}
+$('cp-set').addEventListener('submit',async e=>{e.preventDefault();if(!db)return toast('Saving is not available','Open HQ on claude.ai while signed in.');
+  const d={days:DAYS7.map((_,i)=>Math.max(0,Number($('cp-d'+i).value)||0)),max:Math.max(1,Number($('cp-max').value)||1),pkg:{audit:Number($('cp-h-audit').value)||0,build:Number($('cp-h-build').value)||0,ops:Number($('cp-h-ops').value)||0,training:Number($('cp-h-training').value)||0},updatedAt:new Date().toISOString()};
+  try{await db.doc('settings/capacity').set(d);$('cp-saved').textContent='Saved';document.activeElement.blur();setTimeout(()=>$('cp-saved').textContent='',2000)}catch(err){toast('Could not save',String(err?.message||err))}});
+
+/* marketing */
+const CH=[['website','Website'],['linkedin','LinkedIn (you)'],['linkedinco','LinkedIn page'],['instagram','Instagram'],['gbp','Google Business Profile'],['email','Email outreach'],['referrals','Referral partners']];
+const CHS={none:'Not started',setup:'Setting up',live:'Live',paused:'Paused'};
+const CHDEF={website:'live'};
+const chOf=k=>({status:CHDEF[k]||'none',next:'',...(S.chans[k]||{})});
+let mkIdeaSub=false;
+function renderMarketing(){
+  if(db&&!mkIdeaSub){mkIdeaSub=true;db.doc('mkt/ideas').onSnapshot(s=>{S.mkIdea=s.exists?s.data():null;renderIdea()},()=>{})}
+  const f=document.activeElement;
+  if(!$('mk-ch').contains(f))$('mk-ch').innerHTML=CH.map(([k,l])=>{const c=chOf(k);return '<div class="card chan"><h3><span>'+l+'</span><i class="chs '+esc(c.status)+'" aria-hidden="true"></i></h3><label class="sr">Status for '+l+'<select data-ch="'+k+'">'+Object.entries(CHS).map(([v,t])=>'<option value="'+v+'"'+(v===c.status?' selected':'')+'>'+t+'</option>').join('')+'</select></label><label class="sr">Next step for '+l+'<input type="text" data-chn="'+k+'" value="'+esc(c.next)+'" placeholder="Next step"></label></div>'}).join('');
+  const cs=S.camps.slice().sort((a,b)=>['running','planned','done'].indexOf(a.status)-['running','planned','done'].indexOf(b.status)||String(a.start||'').localeCompare(String(b.start||'')));
+  const CS={planned:'Planned',running:'Running',done:'Done'};
+  $('mk-cn').textContent=cs.filter(c=>c.status==='running').length+' running';
+  $('mk-camps').innerHTML=cs.map(c=>'<button type="button" class="ccard" data-camp="'+esc(c.id)+'" style="margin-top:8px"><span class="row" style="justify-content:space-between;width:100%"><b>'+esc(c.name)+'</b><span class="stg '+(c.status==='running'?'active':c.status==='done'?'past':'onboarding')+'">'+(CS[c.status]||'')+'</span></span><small class="muted">'+esc([(CH.find(x=>x[0]===c.channel)||[])[1],c.start?fmtD(pdate(c.start))+(c.end?' to '+fmtD(pdate(c.end)):''):'',c.goal].filter(Boolean).join(' · '))+'</small></button>').join('')||'<p class="note" style="margin:0">No campaigns yet. A campaign is a push with a goal and dates, for example a POPIA check-up offer to law firms in January.</p>';
+  const ym=ymOf(new Date());const ps=S.posts.filter(p=>String(p.date||'').startsWith(ym));
+  $('mk-pipe').innerHTML=Object.entries(STS).map(([k,l])=>'<div><b>'+ps.filter(p=>(p.status||'idea')===k).length+'</b><span>'+l+'</span></div>').join('');
+  $('mk-pipe-n').textContent=ps.length?ps.filter(p=>p.platform==='instagram').length+' Instagram and '+ps.filter(p=>p.platform==='linkedin').length+' LinkedIn posts planned for '+ymLabel(ym)+'.':'No posts planned for '+ymLabel(ym)+' yet.';
+  renderIdea();
+}
+function renderIdea(){const i=S.mkIdea;$('mk-idea-card').hidden=!i?.text;if(i?.text){$('mk-idea').textContent=i.text;$('mk-idea-when').textContent=i.at?fmtD(new Date(i.at)):''}}
+const chSave=(k,patch)=>{if(!db)return toast('Saving is not available','Open HQ on claude.ai while signed in.');S.chans[k]={...chOf(k),...patch};db.doc('channels/'+k).set({...chOf(k),updatedAt:new Date().toISOString()}).catch(err=>toast('Could not save',String(err?.message||err)))};
+$('mk-ch').addEventListener('change',e=>{const k=e.target.dataset.ch;if(k){chSave(k,{status:e.target.value});e.target.blur();renderMarketing()}});
+const chT={};$('mk-ch').addEventListener('input',e=>{const k=e.target.dataset.chn;if(!k)return;const v=e.target.value;clearTimeout(chT[k]);chT[k]=setTimeout(()=>chSave(k,{next:v}),800)});
+$('mk-camps').addEventListener('click',e=>{const b=e.target.closest('[data-camp]');if(b){const c=S.camps.find(x=>x.id===b.dataset.camp);if(c)openCamp(c)}});
+$('mk-new').onclick=()=>openCamp(null);
+let mfDelArm=false;
+function openCamp(c){editCamp=c?c.id:'new';mfDelArm=false;openPanel(c?'Campaign':'New campaign');$('mf').hidden=false;
+  $('mf-ch').innerHTML=CH.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('');
+  $('mf-n').value=c?.name||'';$('mf-ch').value=c?.channel||'linkedin';$('mf-s').value=c?.status||'planned';$('mf-a').value=c?.start||'';$('mf-b').value=c?.end||'';$('mf-g').value=c?.goal||'';$('mf-r').value=c?.result||'';
+  $('mf-del').hidden=!c;$('mf-del').textContent='Delete';setTimeout(()=>$('mf-n').focus(),30)}
+$('mf').addEventListener('submit',async e=>{e.preventDefault();if(!db)return toast('Saving is not available','Open HQ on claude.ai while signed in.');
+  const d={name:$('mf-n').value.trim(),channel:$('mf-ch').value,status:$('mf-s').value,start:$('mf-a').value||'',end:$('mf-b').value||'',goal:$('mf-g').value.trim(),result:$('mf-r').value,updatedAt:new Date().toISOString()};if(!d.name)return;
+  try{if(editCamp==='new')await db.doc('campaigns/'+uid()).set({...d,createdAt:d.updatedAt});else await db.doc('campaigns/'+editCamp).update(d);closePanel()}catch(err){toast('Could not save',String(err?.message||err))}});
+$('mf-del').onclick=async()=>{if(!mfDelArm){mfDelArm=true;$('mf-del').textContent='Tap again to delete';return}const id=editCamp;closePanel();try{await db.doc('campaigns/'+id).delete()}catch(err){toast('Could not delete',String(err?.message||err))}};
+$('mk-ideas').onclick=async()=>{
+  if(!sample)return toast('Claude is not available here','Open HQ on claude.ai while signed in.');
+  const b=$('mk-ideas');b.disabled=true;b.textContent='Thinking…';$('mk-idea-card').hidden=false;$('mk-idea').textContent='';
+  const goals=S.goals.filter(g=>g.area==='business'&&['m3','m6'].includes(g.horizon)).map(g=>g.title);
+  const prompt='You are the marketing adviser for Seamwise. '+POSN+'\nChannels and their status: '+JSON.stringify(CH.map(([k,l])=>({channel:l,...chOf(k)})))+'\nCampaigns: '+JSON.stringify(S.camps.map(c=>({name:c.name,status:c.status,goal:c.goal})))+'\nBusiness goals: '+JSON.stringify(goals)+'\nPosts planned this month: '+S.posts.filter(p=>String(p.date||'').startsWith(ymOf(new Date()))).length+'.\nToday is '+ymd(new Date())+'.\nSuggest exactly three marketing actions for this week that fit about two hours a night, most valuable first. For each: one line saying what to do, then one line on why it matters now. Be specific to her channels and goals. Plain text, numbered 1 to 3, no markdown symbols, British spelling, no em dashes, no hype. Never invent results or clients.';
+  try{const r=await sample(prompt,{modelTier:'default',onText:({text})=>{$('mk-idea').textContent=text}});const text=(r.text||'').trim();S.mkIdea={text,at:new Date().toISOString()};renderIdea();if(db)db.doc('mkt/ideas').set(S.mkIdea).catch(()=>{})}
+  catch(err){$('mk-idea').textContent=err?.code==='rate_limited'?'Claude is busy right now. Try again in a little while.':'That did not work. Try again.'}
+  b.disabled=false;b.textContent='Ideas from Claude';
+};
+
 /* ---------- boot ---------- */
 
 renderHead();renderTasks();renderGoals();renderLanes();renderSalesMini();route();
@@ -1525,17 +1835,21 @@ renderHead();renderTasks();renderGoals();renderLanes();renderSalesMini();route()
     const timer=setTimeout(()=>{if(!S.dbReady)setStatus('st-db',false,'Saving slow to answer')},10000);
     let got=0;const ready=()=>{if(++got>=2){S.dbReady=true;clearTimeout(timer);setStatus('st-db',true,'Saving on');if(!$('v-planner').hidden)renderPlanner()}};
     let a=0,b=0;
-    db.collection('tasks').onSnapshot(s=>{S.tasks=s.docs.map(x=>({id:x.id,...x.data()}));if(!a++)ready();renderTasks();renderHead();if(!$('v-calendar').hidden)renderCal();if(!$('v-planner').hidden)renderPlanner()},err=>{setStatus('st-db',false,'Saving error')});
+    db.collection('tasks').onSnapshot(s=>{S.tasks=s.docs.map(x=>({id:x.id,...x.data()}));refreshMore();if(!a++)ready();renderTasks();renderHead();if(!$('v-calendar').hidden)renderCal();if(!$('v-planner').hidden)renderPlanner()},err=>{setStatus('st-db',false,'Saving error')});
     db.collection('goals').onSnapshot(s=>{S.goals=s.docs.map(x=>({id:x.id,...x.data()}));if(!b++)ready();renderGoals()},err=>{setStatus('st-db',false,'Saving error')});
     db.collection('evmeta').onSnapshot(s=>{const m={};s.docs.forEach(x=>m[x.id]=x.data());S.evmeta=m;if(!$('v-calendar').hidden)renderCal()},()=>{});
     db.collection('days').onSnapshot(s=>{const m={};s.docs.forEach(x=>{const v=x.data();m[v.date||x.id]=v});S.days=m;if(!$('v-planner').hidden)renderPlanner()},()=>{});
     db.collection('weeks').onSnapshot(s=>{const m={};s.docs.forEach(x=>{const v=x.data();m[v.start||x.id]=v});S.weeks=m;if(!$('v-planner').hidden)renderPlanner()},()=>{});
+    db.collection('clients').onSnapshot(s=>{S.clients=s.docs.map(x=>({id:x.id,...x.data()}));S.clReady=true;refreshMore()},()=>{});
+    db.collection('campaigns').onSnapshot(s=>{S.camps=s.docs.map(x=>({id:x.id,...x.data()}));refreshMore()},()=>{});
+    db.collection('channels').onSnapshot(s=>{const m={};s.docs.forEach(x=>m[x.id]=x.data());S.chans=m;refreshMore()},()=>{});
+    db.doc('settings/capacity').onSnapshot(s=>{S.cap=s.exists?s.data():null;refreshMore()},()=>{});
     db.doc('brief/today').onSnapshot(s=>{S.brief=s.exists?s.data():null;renderBrief()},()=>{});
     let pc=0;
-    db.collection('posts').onSnapshot(s=>{S.posts=s.docs.map(x=>({id:x.id,...x.data()}));if(!$('v-content').hidden)renderContent();if(!$('v-week').hidden)renderWeek()},()=>{});
+    db.collection('posts').onSnapshot(s=>{S.posts=s.docs.map(x=>({id:x.id,...x.data()}));refreshMore();if(!$('v-content').hidden)renderContent();if(!$('v-week').hidden)renderWeek()},()=>{});
     db.doc('settings/content').onSnapshot(s=>{S.cset=s.exists?s.data():null;if(!$('v-content').hidden)renderContent()},()=>{});
     db.doc('research/latest').onSnapshot(s=>{if(s.exists){S.research=s.data();renderResearch()}},()=>{});
-    db.collection('sales').onSnapshot(s=>{S.sales=s.docs.map(x=>({id:x.id,...x.data()}));if(!$('v-sales').hidden)renderSales();renderSalesMini();renderGoals()},()=>{});
+    db.collection('sales').onSnapshot(s=>{S.sales=s.docs.map(x=>({id:x.id,...x.data()}));refreshMore();if(!$('v-sales').hidden)renderSales();renderSalesMini();renderGoals()},()=>{});
     db.doc('settings/sales').onSnapshot(s=>{S.sset=s.exists?s.data():null;if(!$('v-sales').hidden)renderSales();renderSalesMini();renderGoals()},()=>{});
   }).catch(()=>setStatus('st-db',false,'Saving off'));
   c.use('mcp').then(m=>{
