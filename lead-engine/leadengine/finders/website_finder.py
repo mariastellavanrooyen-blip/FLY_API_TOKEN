@@ -51,6 +51,8 @@ NOT_FIRM_SITES = (
     "goodfirms.co", "populer.com", "neverbounce.com", "pages.dev", "onrender.com", "wixsite.com", "iafl.com",
     "endole.co.uk", "sra.org.uk", "psg.co.za", "bdo.co.za", "medpages.info", "healthbridge.co.za", "doctoralia.co.za",
 )
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+NOT_EMAILS = ("noreply", "no-reply", "example.", "sentry", "wixpress", "@2x", ".png", ".jpg")
 PHONE = re.compile(r"(?<![\d+])(?:\+27|0)[\s(-]*\d{2}[\s)-]*\d{3}[\s-]*\d{4}(?!\d)")
 
 
@@ -155,6 +157,25 @@ def phone_from_results(results, lead: dict) -> str | None:
     return None
 
 
+def email_from_results(results, lead: dict) -> str | None:
+    """An email address shown in a search result that clearly names this firm. Directories' own
+    addresses are skipped; an address on the firm's own website domain is preferred."""
+    site = (urlparse(lead.get("website") or "").hostname or "").lower().removeprefix("www.") or None
+    found = set()
+    for r in results:
+        text = f"{r.title} {r.snippet}"
+        if not names_firm(text, lead["company"]):
+            continue
+        for m in EMAIL.finditer(r.snippet):
+            e = m.group().strip(".").lower()
+            domain = e.rsplit("@", 1)[-1]
+            if any(x in e for x in NOT_EMAILS) or not is_firm_site(domain):
+                continue
+            found.add(e)
+    best, _ = enrich.pick_email(found, site)
+    return best
+
+
 def _verify(url: str, lead: dict, client: httpx.Client) -> str | None:
     """Opens url; returns the address it ended on if the page is this firm, else None."""
     try:
@@ -170,43 +191,59 @@ def _verify(url: str, lead: dict, client: httpx.Client) -> str | None:
     return None
 
 
-def search_query(lead: dict) -> str:
+def search_query(lead: dict, attempt: int = 0) -> str:
+    """attempt 0 is the first search for a firm; later attempts circle back for a missing email
+    with different wording, since search results (and their snippets) change with the words used."""
     town = lead.get("town") or ""
     if not town or town == "All of South Africa":
         town = "South Africa"
-    return f'"{lead["company"]}" {town}'
+    site = (urlparse(lead.get("website") or "").hostname or "").removeprefix("www.")
+    if attempt == 0:
+        return f'"{lead["company"]}" {town}'
+    if site and attempt == 1:
+        return f'"{site}" email'
+    if attempt == 1:
+        return f'"{lead["company"]}" {town} email'
+    return f'"{lead["company"]}" contact details email address'
 
 
-def find_details(lead: dict, client: httpx.Client) -> dict:
-    """{"website", "phone", "searched"}: guesses the address first, then searches the web.
+def find_details(lead: dict, client: httpx.Client, attempt: int = 0) -> dict:
+    """{"website", "phone", "email", "searched"}. The first attempt guesses the address, then searches
+    the web; later attempts (circling back for a missing email) only search, with other wording.
     "searched" is False when no web search could run (daily allowance used up or paused)."""
-    out = {"website": None, "phone": None, "searched": False}
-    out["website"] = guess(lead, client)
-    if out["website"] or not web_search.enabled():
-        out["searched"] = True
+    out = {"website": None, "phone": None, "email": None, "searched": False}
+    if attempt == 0 and not lead.get("website"):
+        out["website"] = guess(lead, client)
+        if out["website"]:
+            out["searched"] = True
+            return out
+    if not web_search.enabled():
+        out["searched"] = attempt == 0
         return out
-    results = web_search.search(search_query(lead), client)
+    results = web_search.search(search_query(lead, attempt), client)
     if results is None:
         return out
     out["searched"] = True
-    tried = []
-    for res in results:
-        host = (urlparse(res.url).hostname or "").lower()
-        if not host or not is_firm_site(host) or host in tried:
-            continue
-        tried.append(host)
-        if len(tried) > MAX_SEARCH_SITES:
-            break
-        root = f"{urlparse(res.url).scheme}://{host}"
-        for url in dict.fromkeys((res.url, root)):
-            final = _verify(url, lead, client)
-            if final:
-                u = urlparse(final)
-                out["website"] = f"{u.scheme}://{u.hostname}"
+    if not lead.get("website"):
+        tried = []
+        for res in results:
+            host = (urlparse(res.url).hostname or "").lower()
+            if not host or not is_firm_site(host) or host in tried:
+                continue
+            tried.append(host)
+            if len(tried) > MAX_SEARCH_SITES:
                 break
-        if out["website"]:
-            break
+            root = f"{urlparse(res.url).scheme}://{host}"
+            for url in dict.fromkeys((res.url, root)):
+                final = _verify(url, lead, client)
+                if final:
+                    u = urlparse(final)
+                    out["website"] = f"{u.scheme}://{u.hostname}"
+                    break
+            if out["website"]:
+                break
     out["phone"] = phone_from_results(results, lead)
+    out["email"] = email_from_results(results, dict(lead, website=lead.get("website") or out["website"]))
     return out
 
 

@@ -170,7 +170,7 @@ def connect(path=None) -> sqlite3.Connection:
 LATER_COLUMNS = {
     "leads": [("qualified_at", "TEXT"), ("found_by_job", "INTEGER"), ("checked_at", "TEXT"),
               ("found_by_phrase", "TEXT"), ("website_searched_at", "TEXT"),
-              ("web_searched_at", "TEXT")],
+              ("web_searched_at", "TEXT"), ("email_attempts", "INTEGER"), ("email_searched_at", "TEXT")],
 }
 
 

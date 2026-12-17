@@ -29,6 +29,10 @@ USE_OPENSTREETMAP = os.environ.get("USE_OPENSTREETMAP", "1") == "1"
 # Try likely website addresses (firmname.co.za ...) for firms listed without one. Free.
 USE_WEBSITE_FINDER = os.environ.get("USE_WEBSITE_FINDER", "1") == "1"
 WEBSITE_FINDER_PER_CYCLE = _int("WEBSITE_FINDER_PER_CYCLE", 20)
+# Circling back for missing emails: firms per round, tries per firm, days between tries.
+EMAIL_FINDER_PER_CYCLE = _int("EMAIL_FINDER_PER_CYCLE", 10)
+EMAIL_MAX_ATTEMPTS = _int("EMAIL_MAX_ATTEMPTS", 3)
+EMAIL_RETRY_DAYS = _int("EMAIL_RETRY_DAYS", 7)
 # Web search for firms whose website can't be guessed: free DuckDuckGo results, or Brave with a key.
 USE_WEB_SEARCH = os.environ.get("USE_WEB_SEARCH", "1") == "1"
 WEB_SEARCH_PER_DAY = _int("WEB_SEARCH_PER_DAY", 300)

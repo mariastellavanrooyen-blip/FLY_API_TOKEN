@@ -856,3 +856,46 @@ def test_username_ignores_capitals_and_spaces(conn):
     conn.commit()
     cli.unlock()
     assert not auth.is_locked(conn, "1.2.3.4", "Maria van Rooyen")
+
+
+def test_circles_back_for_missing_emails(conn, monkeypatch):
+    from urllib.parse import parse_qs
+    from leadengine import config, db, worker
+    queries = []
+    pages = {
+        0: [("https://www.property24.com/x", "Kemp Attorneys - Property24", "Kemp Attorneys East London. Email info@property24.com")],
+        1: [("https://www.yellosa.co.za/kemp", "Kemp Attorneys | East London",
+             "Kemp Attorneys, East London. Tel 043 722 1234. Email: reception@kempattorneys.co.za")],
+    }
+
+    def handler(request):
+        if request.url.host == "html.duckduckgo.com":
+            q = parse_qs(request.content.decode())["q"][0]
+            queries.append(q)
+            return httpx.Response(200, text=ddg_page(pages[min(len(queries) - 1, 1)]))
+        return httpx.Response(404)
+
+    monkeypatch.setattr(worker.enrich, "email_domain_ok", lambda e: True)
+    db.upsert_candidate(conn, {"source": "lssa", "company": "Kemp Attorneys", "sector": "Law firm", "town": "East London"})
+    ts = db.now()
+    conn.execute("UPDATE leads SET enriched_at=?, website_searched_at=?, web_searched_at=?", (ts, ts, ts))
+    conn.commit()
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        assert worker.find_missing_emails(conn, client) == 0       # 1st try: only a directory's own address
+        assert worker.find_missing_emails(conn, client) == 0       # not due again for a week
+        old = "2000-01-01T00:00:00+00:00"
+        conn.execute("UPDATE leads SET email_searched_at=?", (old,))
+        conn.commit()
+        assert worker.find_missing_emails(conn, client) == 1       # 2nd try, other wording: found
+    assert queries[0] != queries[1] and "email" in queries[0]
+    lead = dict(conn.execute("SELECT * FROM leads").fetchone())
+    assert lead["email"] == "reception@kempattorneys.co.za" and lead["phone"] == "043 722 1234"
+    assert lead["email_attempts"] == 2
+    assert {"email_found", "phone_found"} <= {r[0] for r in conn.execute("SELECT kind FROM lead_events")}
+    # a paused search doesn't use up a try
+    conn.execute("UPDATE leads SET email=NULL, email_searched_at=?", (old,))
+    conn.commit()
+    monkeypatch.setattr(config, "WEB_SEARCH_PER_DAY", 0)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        assert worker.find_missing_emails(conn, client) == 0
+    assert conn.execute("SELECT email_attempts FROM leads").fetchone()[0] == 2

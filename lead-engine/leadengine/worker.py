@@ -281,43 +281,96 @@ def rescore_searched_without_site(conn) -> None:
     conn.commit()
 
 
+def _save_found(conn, lead: dict, res: dict, ts: str) -> bool:
+    """Stores what a search turned up. Returns True if a new website was found (it gets read next)."""
+    phone, email, url = res.get("phone"), res.get("email"), res.get("website")
+    changed = False
+    if phone and not lead.get("phone") and not db.is_do_not_contact(conn, None, None, phone):
+        conn.execute("UPDATE leads SET phone=?, updated_at=? WHERE id=?", (phone, ts, lead["id"]))
+        db.add_event(conn, lead["id"], "phone_found", phone)
+        log.info("  found phone %s for %s", phone, lead["company"])
+        changed = True
+    if email and not lead.get("email") and enrich.email_domain_ok(email) is not False \
+            and not db.is_do_not_contact(conn, email, None, None):
+        conn.execute("UPDATE leads SET email=?, email_type=?, updated_at=? WHERE id=?",
+                     (email, enrich.classify_email(email), ts, lead["id"]))
+        db.add_event(conn, lead["id"], "email_found", email)
+        log.info("  found email %s for %s", email, lead["company"])
+        changed = True
+    new_site = bool(url) and not lead.get("website") and not db.is_do_not_contact(conn, None, url, None)
+    if new_site:
+        conn.execute("UPDATE leads SET website=?, enriched_at=NULL, site_checks=NULL, updated_at=? "
+                     "WHERE id=?", (url, ts, lead["id"]))
+        db.add_event(conn, lead["id"], "website_found", url)
+        log.info("  found %s for %s", url, lead["company"])
+    elif changed or res.get("searched"):
+        scoring.rescore(conn, lead["id"])  # new contact details, or "searched, no site": both count
+    return new_site
+
+
+def _search_many(client, leads: list[dict], attempt_of) -> list[dict]:
+    def one(lead):
+        try:
+            return website_finder.find_details(lead, client, attempt_of(lead))
+        except Exception as e:  # never let one firm stop the loop
+            log.warning("web search failed for %s: %s", lead["company"], e)
+            return {"website": None, "phone": None, "email": None, "searched": False}
+    with ThreadPoolExecutor(max_workers=config.CHECK_WORKERS) as pool:
+        return list(pool.map(one, leads))
+
+
 def find_websites(conn, client: httpx.Client, limit: int | None = None) -> int:
-    """Guess and verify websites for firms listed without one; found sites get the normal check next round."""
+    """First pass for firms listed without a website or email: guess the address, then search the web.
+    Found sites get the normal check next round."""
     if not config.USE_WEBSITE_FINDER:
         return 0
     leads = leads_without_website(conn, limit or config.WEBSITE_FINDER_PER_CYCLE)
     if not leads:
         return 0
     heartbeat(conn, f"Looking for websites of {len(leads)} firms")
-
-    def one(lead):
-        try:
-            return website_finder.find_details(lead, client)
-        except Exception as e:  # never let one firm stop the loop
-            log.warning("website search failed for %s: %s", lead["company"], e)
-            return {"website": None, "phone": None, "searched": False}
-
     found = 0
-    with ThreadPoolExecutor(max_workers=config.CHECK_WORKERS) as pool:
-        for lead, res in zip(leads, pool.map(one, leads)):
-            ts = db.now()
-            url, phone = res["website"], res["phone"]
-            web_ts = ts if res["searched"] else None
-            conn.execute("UPDATE leads SET website_searched_at=?, web_searched_at=COALESCE(?, web_searched_at) "
-                         "WHERE id=?", (ts, web_ts, lead["id"]))
-            if web_ts and not url:
-                scoring.rescore(conn, lead["id"])  # searched and found no site: that counts towards qualifying
-            if phone and not lead.get("phone") and not db.is_do_not_contact(conn, None, None, phone):
-                conn.execute("UPDATE leads SET phone=?, updated_at=? WHERE id=?", (phone, ts, lead["id"]))
-                db.add_event(conn, lead["id"], "phone_found", phone)
-                scoring.rescore(conn, lead["id"])
-                log.info("  found phone %s for %s", phone, lead["company"])
-            if url and not db.is_do_not_contact(conn, None, url, None):
-                conn.execute("UPDATE leads SET website=?, enriched_at=NULL, site_checks=NULL, updated_at=? "
-                             "WHERE id=?", (url, ts, lead["id"]))
-                db.add_event(conn, lead["id"], "website_found", url)
-                found += 1
-                log.info("  found %s for %s", url, lead["company"])
+    for lead, res in zip(leads, _search_many(client, leads, lambda _: 0)):
+        ts = db.now()
+        web_ts = ts if res["searched"] else None
+        conn.execute("UPDATE leads SET website_searched_at=?, web_searched_at=COALESCE(?, web_searched_at) "
+                     "WHERE id=?", (ts, web_ts, lead["id"]))
+        found += _save_found(conn, lead, res, ts)
+    conn.commit()
+    return found
+
+
+def leads_missing_email(conn, limit: int) -> list[dict]:
+    """Firms already looked at once that still have no email, due for another try."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=config.EMAIL_RETRY_DAYS)).isoformat(timespec="seconds")
+    return [dict(r) for r in conn.execute(
+        "SELECT * FROM leads WHERE email IS NULL AND enriched_at IS NOT NULL "
+        "AND status NOT IN ('excluded','do_not_contact','won','lost') "
+        "AND COALESCE(email_attempts, 0) < ? "
+        "AND (COALESCE(website, '') <> '' OR web_searched_at IS NOT NULL) "
+        "AND (email_searched_at IS NULL OR email_searched_at < ?) "
+        "ORDER BY icp_score DESC, id LIMIT ?",
+        (config.EMAIL_MAX_ATTEMPTS, cutoff, limit)).fetchall()]
+
+
+def find_missing_emails(conn, client: httpx.Client, limit: int | None = None) -> int:
+    """Circle back: search again, with different wording, for firms still missing an email.
+    Each firm gets up to EMAIL_MAX_ATTEMPTS tries, EMAIL_RETRY_DAYS apart; best-scoring firms first."""
+    if not (config.USE_WEBSITE_FINDER and web_search.available()):
+        return 0
+    leads = leads_missing_email(conn, limit or config.EMAIL_FINDER_PER_CYCLE)
+    if not leads:
+        return 0
+    heartbeat(conn, f"Circling back for the email addresses of {len(leads)} firms")
+    found = 0
+    attempt = lambda lead: (lead.get("email_attempts") or 0) + 1
+    for lead, res in zip(leads, _search_many(client, leads, attempt)):
+        if not res["searched"]:
+            continue  # the search didn't run (paused or limit reached): try again later, not a lost attempt
+        ts = db.now()
+        conn.execute("UPDATE leads SET email_attempts=?, email_searched_at=? WHERE id=?",
+                     (attempt(lead), ts, lead["id"]))
+        _save_found(conn, lead, dict(res, searched=False), ts)
+        found += bool(res.get("email"))
     conn.commit()
     return found
 
@@ -360,6 +413,8 @@ def loop() -> None:
             enrich_pending(conn, client)
             if find_websites(conn, client):
                 enrich_pending(conn, client)  # read the new sites now: emails, contact names, scores
+            if find_missing_emails(conn, client):
+                enrich_pending(conn, client)
             heartbeat(conn, "Resting between searches" if job else "All areas searched recently; waiting")
             for _ in range(config.WORKER_PAUSE_SECONDS if job else 1800):
                 if not _running:
