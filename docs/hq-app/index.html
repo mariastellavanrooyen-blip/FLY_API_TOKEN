@@ -18,7 +18,7 @@
 --h1:light-dark(#A4473A,#E49A8E);--h3:light-dark(#F6E7E3,#3A1F1C);
 --sh:0 1px 2px rgba(7,23,57,.06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -490,7 +490,7 @@ main{padding-bottom:110px}
       <label>Visual brief<textarea id="pf-vis" rows="3"></textarea></label>
       <label>Hashtags<input type="text" id="pf-tags"></label>
       <p class="err" id="pf-err" hidden></p>
-      <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="pf-copy">Copy caption</button><button class="btn" type="button" id="pf-ok">Approve</button><button class="btn" type="button" id="pf-del" style="color:var(--neg)">Delete</button></div>
+      <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="pf-copy">Copy caption</button><a class="btn" id="pf-canva" hidden style="display:inline-flex;align-items:center;text-decoration:none">Open in Canva</a><button class="btn" type="button" id="pf-ok">Approve</button><button class="btn" type="button" id="pf-del" style="color:var(--neg)">Delete</button></div>
     </form>
   </div>
 </div>
@@ -966,7 +966,7 @@ function renderContent(){
     const ps=inWeek.filter(p=>p.date===key).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
     return '<div class="bday'+(key===today?' today':key<today?' past':'')+'"><h3>'+DAY[d.getDay()]+' <b>'+d.getDate()+'</b></h3>'+ps.map(p=>{
       const fly=S.fly.has(p.id);const st=STS[p.status]?p.status:'idea';
-      return '<button type="button" class="post '+(p.platform==='linkedin'?'linkedin':'instagram')+(fly?' fly':'')+'" data-id="'+esc(p.id)+'"'+(fly?' style="--d:'+(0.18*k++).toFixed(2)+'s"':'')+'><span class="pm"><span>'+esc(PLAT[p.platform]||'')+' · '+esc(p.format||'')+'</span><i class="sdot '+st+'" title="'+STS[st]+'"></i></span><b>'+esc(p.hook||'(no hook yet)')+'</b><span class="pm">'+esc(p.time||'')+' '+esc(p.pillar||'')+'</span></button>';
+      return '<button type="button" class="post '+(p.platform==='linkedin'?'linkedin':'instagram')+(fly?' fly':'')+'" data-id="'+esc(p.id)+'"'+(fly?' style="--d:'+(0.18*k++).toFixed(2)+'s"':'')+'><span class="pm"><span>'+esc(PLAT[p.platform]||'')+' · '+esc(p.format||'')+'</span><i class="sdot '+st+'" title="'+STS[st]+'"></i></span><b>'+esc(p.hook||'(no hook yet)')+'</b><span class="pm"><span>'+esc(p.time||'')+' '+esc(p.pillar||'')+'</span>'+(p.canvaUrl?'<span title="Canva design ready">Canva</span>':'')+'</span></button>';
     }).join('')+'</div>';
   }).join('');
   if(S.fly.size)setTimeout(()=>S.fly.clear(),2500);
@@ -1038,6 +1038,7 @@ function openPost(p){
   $('pf-hook').value=p?.hook||'';$('pf-plat').value=p?.platform||'instagram';$('pf-fmt').value=p?.format&&[...$('pf-fmt').options].some(o=>o.value===p.format)?p.format:(p?.platform==='linkedin'?'Text post':'Carousel');
   $('pf-d').value=d;$('pf-time').value=p?.time||'';$('pf-st').value=p?.status||'idea';$('pf-pil').value=p?.pillar||'';
   $('pf-cap').value=p?.caption||'';$('pf-vis').value=p?.visual||'';$('pf-tags').value=p?.hashtags||'';
+  const cu=typeof p?.canvaUrl==='string'&&p.canvaUrl.startsWith('https://')?p.canvaUrl:'';$('pf-canva').hidden=!cu;if(cu)$('pf-canva').href=cu;else $('pf-canva').removeAttribute('href');
   $('pf-del').textContent='Delete';$('pf-del').hidden=!p;$('pf-ok').hidden=!p||p.status==='approved'||p.status==='posted';
 }
 $('c-add').onclick=()=>openPost(null);
