@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seamwise HQ</title>
-<meta name="claude:search" content="Seamwise HQ is a personal business command centre with three views: Today, Calendar and Goals. Today holds a quick-capture box, a prioritised task list, the next calendar events and a note from Claude. Calendar is a colour-coded week view of Google Calendar with Business, Personal and Academic lanes and priorities; Goals tracks 3-month, 6-month, 12-month and 5-year goals with milestones. It also plans Instagram and LinkedIn posts on a weekly board and has a sales jar that fills with coins toward a monthly target. It resembles an executive planner in navy, sand and cream.">
+<meta name="claude:search" content="Seamwise HQ is a personal business command centre with Today, Planner, My week, Calendar, Goals, Content Studio and Sales Jar views. My week is a one-page week at a glance with today's one thing, business, study and personal lists, the calendar and this week's content. Today holds a quick-capture box, a prioritised task list, the next calendar events and a note from Claude. Calendar is a colour-coded week view of Google Calendar with Business, Personal and Academic lanes and priorities; Goals tracks 3-month, 6-month, 12-month and 5-year goals with milestones. It also plans Instagram and LinkedIn posts on a weekly board and has a sales jar that fills with coins toward a monthly target. It resembles an executive planner in navy, sand and cream.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Libre+Caslon+Text:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -205,7 +205,7 @@ label{font-size:13px;font-weight:600;color:var(--mute);display:flex;flex-directi
 .slist li:first-child{border-top:0}
 .slist li b{font-size:15px}
 .slist .x{border:0;background:none;color:var(--mute);min-height:40px;border-radius:8px;font-size:13px}
-.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px;margin-top:10px}
+.hbar{display:grid;grid-template-columns:150px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px;margin-top:10px}
 .hbar .bar{height:12px}
 .hbar span:last-child{text-align:right;font-weight:600}
 .months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:160px;margin-top:12px;position:relative}
@@ -216,6 +216,109 @@ label{font-size:13px;font-weight:600;color:var(--mute);display:flex;flex-directi
 @media(prefers-reduced-motion:reduce){.post.fly,.coin.drop,.hub.busy{animation:none}}
 @media(max-width:1080px){.cwrap,.swrap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}.bday{min-height:0}}
+/* shared soft panels (week + content team) */
+:root{--tsand:light-dark(#F2E6D6,#2B2519);--tmist:light-dark(#E8ECF0,#17234A);--tcream:light-dark(#FBFAF7,#121D3D);--tline:light-dark(#E3D7C6,#2C3A60)}
+.tp{border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--tline)}
+.t-sand{background:var(--tsand)}.t-mist{background:var(--tmist)}.t-cream{background:var(--tcream)}
+.tph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tph h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:18px}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.cnt{font-size:12px;font-weight:700;padding:1px 10px;border-radius:999px;border:1.5px solid var(--sand);color:var(--ink);min-width:30px;text-align:center}
+.hand{font-family:"Libre Caslon Text",Georgia,serif;font-style:italic;color:var(--sand)}
+.minis{display:flex;flex-direction:column;gap:6px}
+.mini{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--tline);background:var(--tcream);border-radius:10px;padding:8px 10px;width:100%}
+.mini small{font-size:11.5px;color:var(--mute);font-weight:600}
+.mini span{font-size:13.5px;font-weight:500;line-height:1.3}
+.mini:hover{border-color:var(--sand)}
+/* content team */
+.team{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,2.6fr) minmax(0,.9fr);gap:18px;align-items:start}
+.tcol{display:flex;flex-direction:column;gap:14px}
+.team .board{gap:6px}.team .bday{min-height:300px;padding:6px;background:var(--bg)}
+.team .post{padding:6px}.team .post .pm{flex-direction:column;align-items:flex-start;gap:2px}.team .post b{font-size:12.5px;-webkit-line-clamp:6}
+.links{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:26px}
+.links::before{content:"";position:absolute;top:0;left:50%;height:26px;border-left:1.5px solid var(--sand)}
+.links .hl{position:absolute;top:58px;left:-18px;right:-18px;border-top:1.5px solid var(--sand);z-index:0}
+.team .hub{position:relative;z-index:1;width:76px;height:76px;border:0;background:var(--sand3);color:#071739;font:400 16px "Libre Caslon Text",Georgia,serif;box-shadow:0 0 0 8px light-dark(rgba(227,195,157,.28),rgba(227,195,157,.12))}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+/* my week */
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--mute);margin:0 0 6px}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(104px,1fr));gap:8px;overflow-x:auto;padding-bottom:2px}
+.sd{display:flex;flex-direction:column;gap:2px;border:1px solid var(--tline);border-radius:12px;padding:8px 12px;background:var(--tcream);text-decoration:none;color:var(--ink);min-height:62px}
+.sd small{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mute)}
+.sd span{font-size:13.5px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sd.now{background:#071739;border-color:#071739;color:#F3F0EA}.sd.now small{color:#E3C39D}
+.sd.hol{background:var(--tsand)}.sd.past{opacity:.55}
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.one{background:#071739;color:#F3F0EA;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.one .lbl{color:#E3C39D}
+.one b{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:24px;line-height:1.2}
+.one p{margin:0;font-size:13.5px;color:#CDD5DB}
+.one button{align-self:flex-start;margin-top:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #E3C39D;background:transparent;color:#E3C39D;font-weight:600;font-size:14px}
+.held{background:#E3C39D;color:#071739;border-radius:16px;padding:12px 18px;display:flex;align-items:center;gap:14px}
+.held b{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:40px;line-height:1}
+.held span{font-size:14px;line-height:1.3;font-weight:500}
+.wl{list-style:none;margin:0;padding:0}
+.wl li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:42px;border-top:1px solid var(--tline);font-size:14.5px}
+.wl li:first-child{border-top:0}
+.wl input{width:18px;height:18px;accent-color:#071739;margin:0}
+.wl small{font-size:12px;color:var(--mute);white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{aspect-ratio:4/5;border-radius:12px;border:0;padding:10px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px;overflow:hidden}
+.tile.instagram{background:#071739;color:#F3F0EA}.tile.linkedin{background:#E3C39D;color:#071739}
+.tile b{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.tile small{font-size:11px;font-weight:700;letter-spacing:.04em;opacity:.85;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.tile .sdot{box-shadow:0 0 0 1.5px currentColor}
+@media(max-width:1320px){.team{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.team .mid{grid-column:1/-1;order:-1}.links .hl{display:none}}
+@media(max-width:1080px){.wgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:760px){.team,.wgrid{grid-template-columns:minmax(0,1fr)}}
+/* Planner */
+.plwrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}
+.plside{display:flex;flex-direction:column;gap:14px}
+.plside textarea{min-height:90px}
+.spread{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}
+.pday{background:var(--surf);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;gap:10px;padding:0 0 12px;scroll-snap-align:start;overflow:hidden}
+.pdh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--b1);color:#fff;font-weight:600;font-size:14px;letter-spacing:.04em}
+.pdh b{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:20px}
+.pday.today .pdh{background:var(--sand3);color:#071739}
+.pday.past{opacity:.75}
+.pbody{display:flex;flex-direction:column;gap:10px;padding:0 10px}
+.pbody .onel{min-height:40px;font-family:"Libre Caslon Text",Georgia,serif;font-style:italic;font-size:15px;border-style:dashed}
+.stk{border:1px solid var(--c);border-radius:10px;overflow:hidden;background:var(--bg)}
+.stk .sh{display:flex;justify-content:space-between;gap:6px;background:var(--c);color:var(--ct,#fff);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px}
+.stk .sb{padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+.s-feel{--c:var(--sand3);--ct:#071739}.s-claude{--c:#4B6382}.s-me{--c:var(--b1)}.s-follow{--c:#A68868}.s-remind{--c:var(--p1)}.s-water{--c:#5D7FB0}
+.pit{display:grid;grid-template-columns:26px minmax(0,1fr);gap:4px;align-items:start}
+.pit input{width:18px;height:18px;margin:3px 0 0;accent-color:#071739}
+.pit .t{border:0;background:none;padding:0;text-align:left;font-size:14px;font-weight:500;line-height:1.3;overflow-wrap:anywhere;min-height:24px}
+.pit small{display:block;font-size:11.5px;color:var(--mute)}
+.pit.d .t{text-decoration:line-through;color:var(--mute)}
+.state{font-size:10.5px;font-weight:700;border-radius:999px;padding:0 7px;border:1px solid var(--line);margin-left:4px}
+.state.ready{background:#4B6382;color:#fff;border-color:#4B6382}
+.faces{display:flex;justify-content:space-between}
+.face,.wdrop{border:0;background:none;padding:2px;line-height:0;border-radius:999px;min-width:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center}
+.face svg{width:26px;height:26px}.face circle{fill:var(--surf);stroke:var(--sand);stroke-width:1.8}.face path{stroke:var(--ink);stroke-width:1.7;fill:none;stroke-linecap:round}.face .eye{fill:var(--ink);stroke:none}
+.face[aria-pressed=true] circle{fill:var(--sand3)}.face[aria-pressed=true] path{stroke:#071739}.face[aria-pressed=true] .eye{fill:#071739}
+.drops{display:flex;justify-content:space-between;flex-wrap:wrap}
+.stk .sb.faces,.stk .sb.drops{flex-direction:row;padding:4px 6px}
+.wdrop{min-width:22px;padding:0}.stk .sb.drops{flex-wrap:nowrap;justify-content:space-between}.wdrop svg{width:17px;height:21px}.wdrop path{fill:var(--surf);stroke:#5D7FB0;stroke-width:1.7}.wdrop.on path{fill:#5D7FB0}
+.addday{border:1px dashed var(--line);background:none;border-radius:10px;min-height:38px;font-size:13px;font-weight:600;color:var(--mute)}
+.rail{display:flex;flex-direction:column}
+.blk{display:grid;grid-template-columns:40px 24px minmax(0,1fr);gap:4px;align-items:start;padding:5px 0;border-top:1px solid var(--line)}
+.blk:first-child{border-top:0}
+.blk .tm{font-size:12px;font-weight:700;color:var(--mute);padding-top:1px}
+.blk input{width:18px;height:18px;margin:1px 0 0;accent-color:#071739}
+.blk .ti{font-size:13.5px;font-weight:500;line-height:1.3;border-left:3px solid var(--c,var(--b1));padding-left:6px;overflow-wrap:anywhere}
+.blk .no{font-size:11.5px;color:var(--mute);padding-left:9px}
+.blk.d .ti{text-decoration:line-through;color:var(--mute)}
+.c-study{--c:var(--a1)}.c-personal,.c-routine{--c:var(--p1)}.c-content,.c-leads,.c-outreach{--c:#A68868}.c-research,.c-setup,.c-apps{--c:#4B6382}
+.tres{border:1px solid #4B6382;border-radius:10px;overflow:hidden}
+.tres .sh{display:flex;justify-content:space-between;align-items:center;background:#4B6382;color:#fff;font-size:12px;font-weight:700;padding:4px 10px}
+.tres .sh button{border:0;border-radius:999px;background:#fff;color:#071739;font-size:12px;font-weight:700;padding:2px 10px}
+.tres pre{margin:0;padding:10px 12px;white-space:pre-wrap;font:14px/1.5 "DM Sans",sans-serif;max-height:300px;overflow:auto}
+.task .tt button{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit}
+.task .tt button:hover{text-decoration:underline}
+.who{font-size:11px;font-weight:700;background:#4B6382;color:#fff;border-radius:6px;padding:1px 6px;margin-right:4px;vertical-align:1px}
+@media(max-width:1080px){.plwrap{grid-template-columns:minmax(0,1fr)}.plside{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));order:2}.plside textarea{min-height:70px}}
 /* panel */
 .scrim{position:fixed;inset:0;background:rgba(7,23,57,.35);display:flex;justify-content:flex-end;z-index:20}
 .scrim[hidden]{display:none}
@@ -251,6 +354,8 @@ main{padding-bottom:110px}
   <div class="brand">Seamwise HQ<small>Business, personal and study</small></div>
   <nav aria-label="Sections">
     <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Today</a>
+    <a href="#week" data-v="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="l">My week</span><span class="s">Week</span></a>
+    <a href="#planner" data-v="planner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z"/><path d="M5 17a2 2 0 0 1 2-2h12M9 7h6M9 10h4"/></svg>Planner</a>
     <a href="#calendar" data-v="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</a>
     <a href="#goals" data-v="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Goals</a>
     <a href="#content" data-v="content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg><span class="l">Content Studio</span><span class="s">Content</span></a>
@@ -313,6 +418,54 @@ main{padding-bottom:110px}
         <div class="gmini" id="gmini" style="margin-top:12px"></div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- MY WEEK -->
+<section class="view" id="v-week" hidden>
+  <div class="head">
+    <div><p class="eyebrow" id="w-eye"></p><h1 class="serif">Your week at a glance. <span class="hand">it's handled.</span></h1></div>
+    <a class="btn sm" href="#today" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">Add a task</a>
+  </div>
+  <div class="strip" id="w-strip"></div>
+  <div class="wgrid" id="w-grid">
+    <div class="tcol">
+      <div class="one" id="w-one"></div>
+      <div class="held"><b id="w-heldn">0</b><span>held here,<br>0 in your head</span></div>
+      <div class="tp t-cream"><div class="tph"><span class="lbl">The business</span><span class="note">this week</span></div><ul class="wl" id="w-biz"></ul></div>
+      <div class="tp t-sand"><div class="tph"><span class="lbl">Needs you</span><span class="cnt" id="w-needsn">0</span></div><ul class="wl" id="w-needs"></ul></div>
+    </div>
+    <div class="tcol">
+      <div class="tp t-mist"><div class="tph"><span class="lbl">On the calendar</span><a class="note" href="#calendar">open</a></div><ul class="wl" id="w-cal"></ul></div>
+      <div class="tp t-sand"><div class="tph"><span class="lbl">Study</span><span class="note">this week</span></div><ul class="wl" id="w-study"></ul></div>
+      <div class="tp t-cream"><div class="tph"><span class="lbl">Personal</span><span class="note">this week</span></div><ul class="wl" id="w-pers"></ul></div>
+    </div>
+    <div class="tcol">
+      <div class="tp t-cream"><div class="tph"><span class="lbl">Content this week</span><span class="note" id="w-cdays"></span></div><div class="tiles" id="w-content"></div></div>
+      <div class="tp t-mist"><div class="tph"><span class="lbl">Last week, posted</span><span class="cnt" id="w-lastn">0</span></div><div class="minis" id="w-last"></div></div>
+    </div>
+  </div>
+  <p class="note" style="margin:0">Built live from your tasks, Google Calendar and Content Studio. Tick something off here and it updates everywhere.</p>
+</section>
+
+<!-- PLANNER -->
+<section class="view" id="v-planner" hidden>
+  <div class="head">
+    <div><h1 class="serif">Planner</h1><p class="sub" id="pl-sub"></p></div>
+    <div class="row">
+      <button class="btn sm" type="button" id="pl-prev" aria-label="Previous week">‹</button>
+      <button class="btn sm" type="button" id="pl-now">This week</button>
+      <button class="btn sm" type="button" id="pl-next" aria-label="Next week">›</button>
+      <button class="btn sm pri" type="button" id="pl-add">Add a job</button>
+    </div>
+  </div>
+  <div class="plwrap">
+    <div class="plside">
+      <div class="card"><label for="pl-focus"><h2 style="color:var(--ink)">This week's focus</h2></label><textarea id="pl-focus" rows="3" placeholder="What matters most this week"></textarea><span class="note" id="pl-focus-s"></span></div>
+      <div class="card"><label for="pl-good"><h2 style="color:var(--ink)">Good things that happened</h2></label><textarea id="pl-good" rows="5"></textarea><span class="note" id="pl-good-s"></span></div>
+      <div class="card"><h2>Working with Claude</h2><p class="small muted" style="margin:6px 0 0">Add a job and set it to Claude. Open it and tap Ask Claude now for a written draft straight away. Emails are only ever saved as drafts for you to approve.</p></div>
+    </div>
+    <div class="spread" id="pl-spread" aria-live="polite"><p class="empty">Loading your planner…</p></div>
   </div>
 </section>
 
@@ -389,32 +542,37 @@ main{padding-bottom:110px}
       <button class="btn sm" type="button" id="c-add">Add post</button>
     </div>
   </div>
-  <div class="cwrap">
-    <div class="stack">
-      <div class="board" id="board"></div>
-      <div class="hubrow"><div class="hub" id="hub">Claude</div><button class="btn pri" type="button" id="c-plan">Plan this week with Claude</button></div>
-      <div class="ccount" id="ccount"></div>
-      <p class="note" id="c-note" style="margin:0"></p>
-    </div>
-    <div class="cside">
-      <div class="card">
-        <div class="row" style="justify-content:space-between"><h2>What's working now</h2><span class="note" id="r-when"></span></div>
-        <div id="research"><p class="note" style="margin:8px 0 0">Claude looks up what is getting engagement in AI and automation content for professional firms, and uses it when planning your week.</p></div>
-        <button class="btn sm" type="button" id="r-go" style="margin-top:12px">Research trends</button>
+  <div class="team">
+    <div class="tcol">
+      <div class="tp t-sand">
+        <div class="tph"><h2>inspo board</h2><span class="cnt" id="n-inspo">0</span></div>
+        <span class="note" id="r-when"></span>
+        <div id="research"><p class="note" style="margin:0">Claude looks up what is getting engagement in AI and automation content for professional firms, and uses it when planning your week.</p></div>
+        <button class="btn sm" type="button" id="r-go">Research trends</button>
       </div>
-      <div class="card">
-        <h2>Content pillars</h2>
-        <p class="note" style="margin:4px 0 10px">The themes Claude rotates through.</p>
+      <div class="tp t-mist">
+        <div class="tph"><h2>pillars and rhythm</h2><span class="cnt" id="n-pil">0</span></div>
         <div class="pills" id="pillars"></div>
-        <form class="addms" id="pill-add" style="margin-top:10px" autocomplete="off"><input type="text" id="pill-t" placeholder="Add a pillar" aria-label="New pillar"><button class="btn sm" type="submit">Add</button></form>
-      </div>
-      <div class="card">
-        <h2>Posts a week</h2>
-        <div class="g2" style="margin-top:10px">
-          <label>Instagram<select id="c-ig"></select></label>
-          <label>LinkedIn<select id="c-li"></select></label>
+        <form class="addms" id="pill-add" autocomplete="off"><input type="text" id="pill-t" placeholder="Add a pillar" aria-label="New pillar"><button class="btn sm" type="submit">Add</button></form>
+        <div class="g2">
+          <label>Instagram a week<select id="c-ig"></select></label>
+          <label>LinkedIn a week<select id="c-li"></select></label>
         </div>
       </div>
+    </div>
+    <div class="tcol mid">
+      <div class="tp t-cream">
+        <div class="tph"><h2>content calendar</h2><span class="cnt" id="n-cal">0</span></div>
+        <div class="board" id="board"></div>
+      </div>
+      <div class="links"><i class="hl"></i><button type="button" class="hub" id="hub" aria-label="Plan this week with Claude">claude</button><button class="btn pri" type="button" id="c-plan">Plan this week with Claude</button></div>
+      <div class="ccount" id="ccount" style="justify-content:center"></div>
+      <p class="note" id="c-note" style="margin:0;text-align:center"></p>
+    </div>
+    <div class="tcol">
+      <div class="tp t-sand"><div class="tph"><h2>script bank</h2><span class="cnt" id="n-bank">0</span></div><div class="minis" id="bank"></div></div>
+      <div class="tp t-mist"><div class="tph"><h2>ideas vault</h2><span class="cnt" id="n-vault">0</span></div><div class="minis" id="vault"></div></div>
+      <div class="tp t-cream" style="border-color:var(--sand)"><div class="tph"><h2>ready to post</h2><span class="cnt" id="n-ready">0</span></div><div class="minis" id="ready"></div></div>
     </div>
   </div>
 </section>
@@ -441,7 +599,7 @@ main{padding-bottom:110px}
         <label>Amount (R)<input type="number" id="s-amt" min="1" step="any" required placeholder="8500"></label>
         <label>Date<input type="date" id="s-date" required></label>
         <label class="full">Client<input type="text" id="s-cli" required placeholder="Firm name"></label>
-        <label>Service<select id="s-srv"><option value="setup">Front desk setup</option><option value="retainer">Retainer</option><option value="training">Training</option><option value="other">Other</option></select></label>
+        <label>Service<select id="s-srv"><option value="audit">Systems Audit</option><option value="build">Connect &amp; Automate</option><option value="ops">AI Ops retainer</option><option value="training">Training</option><option value="other">Other</option></select></label>
         <label>Note (optional)<input type="text" id="s-note" placeholder="e.g. deposit, invoice number"></label>
         <button class="btn pri full" type="submit">Drop it in the jar</button>
       </form>
@@ -479,6 +637,18 @@ main{padding-bottom:110px}
       <label>Tracked by or note<input type="text" id="ge-k" placeholder="e.g. BD Dashboard, Sales Jar"></label>
       <label style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px"><input type="checkbox" id="ge-f" style="width:20px;height:20px">Main goal for this horizon</label>
       <div class="row" style="justify-content:space-between"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="ge-del" style="color:var(--neg)">Delete goal</button></div>
+    </form>
+    <form id="tf" hidden autocomplete="off">
+      <label>What needs doing<input type="text" id="tf-t" required></label>
+      <div class="g2"><label>Who<select id="tf-w"><option value="maria">Me</option><option value="claude">Claude</option></select></label>
+      <label>Type<select id="tf-k"><option value="task">Job</option><option value="followup">Follow-up</option><option value="reminder">Reminder</option></select></label></div>
+      <div class="g2"><label>Area<select id="tf-a"><option value="business">Business</option><option value="personal">Personal</option><option value="academic">Academic</option></select></label>
+      <label>Priority<select id="tf-p"><option value="1">P1 urgent</option><option value="2">P2</option><option value="3">P3 later</option></select></label></div>
+      <div class="g2"><label>Day<input type="date" id="tf-d"></label><label>Time<input type="time" id="tf-time"></label></div>
+      <label>Details<textarea id="tf-n" rows="4" placeholder="Anything that helps: who it's for, what to say, links, deadlines"></textarea></label>
+      <div class="tres" id="tf-res" hidden><div class="sh"><span id="tf-res-h">From Claude</span><button type="button" id="tf-copy">Copy</button></div><pre id="tf-res-t"></pre></div>
+      <p class="note" id="tf-msg" role="status"></p>
+      <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="tf-done">Mark done</button><button class="btn" type="button" id="tf-ask" hidden>Ask Claude now</button><button class="btn" type="button" id="tf-del" style="color:var(--neg)">Delete</button></div>
     </form>
     <form id="pf" hidden autocomplete="off">
       <label>Hook or headline<input type="text" id="pf-hook" required></label>
@@ -554,12 +724,14 @@ function setStatus(id,ok,text){const el=$(id);el.innerHTML='<i class="dot '+(ok=
 function toast(title,body,area){const t=document.createElement('div');t.className='toast '+(area||'');const b=document.createElement('b');b.textContent=title;t.append(b,body||'');$('toasts').append(t);setTimeout(()=>t.remove(),7000)}
 
 /* ---------- routing ---------- */
-const VIEWS=['today','calendar','goals','content','sales'];
+const VIEWS=['today','planner','week','calendar','goals','content','sales'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
   VIEWS.forEach(x=>{$('v-'+x).hidden=x!==v});
   document.querySelectorAll('nav a[data-v]').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='week')renderWeek();
   if(v==='calendar')renderCal();
+  if(v==='planner'){renderPlanner();setTimeout(()=>{const c=$('pd-'+ymd(new Date()));if(c&&mondayOf(new Date()).getTime()===S.pweek.getTime())$('pl-spread').scrollLeft=Math.max(0,c.offsetLeft-$('pl-spread').offsetLeft-4)},30)}
   if(v==='content')renderContent();
   if(v==='sales')renderSales();
   window.scrollTo(0,0);
@@ -590,25 +762,27 @@ function renderTasks(){
   if(S.showDone)groups.push(['Done',done.sort((a,b)=>String(b.doneAt).localeCompare(String(a.doneAt))).slice(0,20)]);
   const row=t=>{
     const due=t.due?(t.due===today?'today':fmtD(pdate(t.due))):'';
-    const meta=[AREAS[t.area]||'',due&&'due '+due,t.source==='claude'?'from Claude':''].filter(Boolean).join(' · ');
-    return '<li class="task'+(t.done?' done':'')+'" data-id="'+esc(t.id)+'"><input type="checkbox" aria-label="Done" '+(t.done?'checked':'')+'><div class="tt"><span>'+esc(t.title)+'</span><small>'+esc(meta)+'</small></div><span class="pri p'+(Number(t.pri)||2)+'">P'+(Number(t.pri)||2)+'</span><button type="button" class="x" aria-label="Delete task">×</button></li>';
+    const meta=[AREAS[t.area]||'',t.kind&&t.kind!=='task'?KIND[t.kind]:'',due&&'due '+due+(t.time?' '+t.time:''),t.source==='claude'?'from Claude':'',t.who==='claude'?(t.done?'':t.result?'draft ready':'waiting for Claude'):''].filter(Boolean).join(' · ');
+    return '<li class="task'+(t.done?' done':'')+'" data-id="'+esc(t.id)+'"><input type="checkbox" aria-label="Done: '+esc(t.title)+'" '+(t.done?'checked':'')+'><div class="tt"><span>'+(t.who==='claude'?'<b class="who">Claude</b>':'')+'<button type="button" class="open">'+esc(t.title)+'</button></span><small>'+esc(meta)+'</small></div><span class="pri p'+(Number(t.pri)||2)+'">P'+(Number(t.pri)||2)+'</span><button type="button" class="x" aria-label="Delete task">×</button></li>';
   };
   let html=groups.filter(g=>g[1].length).map(([n,l])=>'<p class="grp">'+n+' · '+l.length+'</p><ul class="tasks">'+l.sort(n==='Done'?()=>0:sort).map(row).join('')+'</ul>').join('');
   if(!html)html='<p class="empty">'+(S.dbReady?'Nothing open. Add something above, or ask Claude to plan your day.':'Loading your tasks…')+'</p>';
   $('t-list').innerHTML=html;
   $('t-showdone').textContent=S.showDone?'Hide done':'Show done ('+done.length+')';
   $('k-p1').textContent=S.tasks.filter(t=>!t.done&&Number(t.pri)===1).length;
+  if(!$('v-week').hidden)renderWeek();
 }
 $('t-list').addEventListener('click',async e=>{
   const li=e.target.closest('.task');if(!li||!db)return;const id=li.dataset.id;const t=S.tasks.find(x=>x.id===id);if(!t)return;
   if(e.target.matches('input')){const done=e.target.checked;try{await db.doc('tasks/'+id).update({done,doneAt:done?new Date().toISOString():null})}catch(err){toast('Could not save',String(err?.message||err));e.target.checked=!done}}
+  else if(e.target.closest('.open'))openTask(t);
   else if(e.target.closest('.x')){li.style.opacity=.4;try{await db.doc('tasks/'+id).delete()}catch(err){li.style.opacity=1;toast('Could not delete',String(err?.message||err))}}
 });
 $('t-showdone').onclick=()=>{S.showDone=!S.showDone;renderTasks()};
 $('cap').addEventListener('submit',async e=>{
   e.preventDefault();if(!db){toast('Saving is not available','Open HQ on claude.ai while signed in.');return}
   const title=$('cap-t').value.trim();if(!title)return;
-  const id=uid();const t={title,area:$('cap-a').value,pri:Number($('cap-p').value),due:$('cap-d').value||null,done:false,doneAt:null,source:'me',createdAt:new Date().toISOString()};
+  const id=uid();const t={title,area:$('cap-a').value,pri:Number($('cap-p').value),due:$('cap-d').value||null,done:false,doneAt:null,source:'me',who:'maria',kind:'task',createdAt:new Date().toISOString()};
   try{await db.doc('tasks/'+id).set(t);$('cap-t').value='';$('cap-d').value='';$('cap-t').focus()}catch(err){toast('Could not save',String(err?.message||err))}
 });
 function renderBrief(){
@@ -719,11 +893,12 @@ function renderCal(){
     return '<div class="card day"><h3>'+(k===today?'Today, ':'')+DAY[d.getDay()]+' '+fmtD(d)+'</h3>'+
       (list.length||td.length?list.map(x=>'<button type="button" class="ai" data-ev="'+esc(x.ev.id)+'"><span class="small muted">'+(x.all?'All day':hm(x.s))+'</span><span class="pill '+(x.a==='holiday'?'holiday':x.a)+'" style="white-space:normal">'+esc(x.ev.summary||'(no title)')+'</span></button>').join('')+td.map(t=>'<div class="ai"><span class="small muted">Due</span><span class="pill task" style="white-space:normal">'+esc(t.title)+'</span></div>').join(''):'<p class="note" style="margin:0">Nothing planned.</p>')+'</div>';
   }).join('');
+  if(!$('v-week').hidden)renderWeek();
   if(S.wkStored)$('cal-fresh').textContent='Updated '+new Date(S.wkStored).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
 }
 function onCalClick(e){
   const b=e.target.closest('[data-ev]');if(b){const ev=(S.wkEvents||[]).concat(S.holis).find(x=>x.id===b.dataset.ev);if(ev)openEvent(ev);return}
-  const t=e.target.closest('[data-task]');if(t)location.hash='today';
+  const t=e.target.closest('[data-task]');if(t){const k=S.tasks.find(x=>x.id===t.dataset.task);if(k)openTask(k)}
 }
 $('wk').addEventListener('click',onCalClick);$('agenda').addEventListener('click',onCalClick);
 $('wk-prev').onclick=()=>{S.week=addD(S.week,-7);watchWeek()};
@@ -765,8 +940,8 @@ function watchDay(){
 
 /* event panel */
 let panelEvent=null;
-function openPanel(title){$('p-title').textContent=title;$('scrim').hidden=false;$('evf').hidden=true;$('gef').hidden=true;$('pf').hidden=true;$('p-view').innerHTML=''}
-function closePanel(){$('scrim').hidden=true;panelEvent=null;editGoal=null;editPost=null}
+function openPanel(title){$('p-title').textContent=title;$('scrim').hidden=false;$('evf').hidden=true;$('gef').hidden=true;$('pf').hidden=true;$('tf').hidden=true;$('p-view').innerHTML=''}
+function closePanel(){$('scrim').hidden=true;panelEvent=null;editGoal=null;editPost=null;if(asking){asking.abort();asking=null}editTask=null}
 $('p-close').onclick=closePanel;
 $('scrim').addEventListener('click',e=>{if(e.target===$('scrim'))closePanel()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('scrim').hidden)closePanel()});
@@ -949,7 +1124,7 @@ $('block').onclick=()=>{const g=S.checkGoal;if(!g)return;const t=addD(pdate(ymd(
 const PLAT={instagram:'Instagram',linkedin:'LinkedIn'};
 const STS={idea:'Idea',drafted:'Drafted',approved:'Approved',posted:'Posted'};
 const DEF_PILLARS=['Practical AI tips for firms','How Seamwise works','Behind the scenes','POPIA and compliance','Industry news'];
-const VOICE='Voice rules: warm, direct and practical, like a trusted adviser to busy professionals. Clear short paragraphs, sentences often led by a comma clause. Never use em dashes, emoji overload (at most 2 emoji on Instagram, none on LinkedIn), "hope you are well", "love", "game-changer", "unlock", "revolutionise", "in today\'s fast-paced world", "leverage", "delve" or other AI cliches. Never invent clients, results, numbers, testimonials or credentials: Seamwise is new, so speak from expertise and process, not from claimed outcomes. South African English spelling.';
+const VOICE='Voice rules: warm, direct and practical, like a trusted adviser to busy professionals. Clear short paragraphs, sentences often led by a comma clause. Never use em dashes, emoji overload (at most 2 emoji on Instagram, none on LinkedIn), "hope you are well", "love", "game-changer", "unlock", "revolutionise", "in today\'s fast-paced world", "leverage", "delve" or other AI cliches. Never invent clients, results, numbers, testimonials or credentials: Seamwise is new, so speak from expertise and process, not from claimed outcomes. South African English with British spelling (colour, organise).';
 S.posts=[];S.cset=null;S.research=null;S.cWeek=mondayOf(new Date());S.fly=new Set();
 const cset=()=>({pillars:DEF_PILLARS,ig:3,li:2,...(S.cset||{})});
 function saveCset(patch){if(!db)return toast('Saving is not available','Open HQ on claude.ai while signed in.');db.doc('settings/content').set({...cset(),...patch,updatedAt:new Date().toISOString()}).catch(err=>toast('Could not save',String(err?.message||err)))}
@@ -957,7 +1132,8 @@ function saveCset(patch){if(!db)return toast('Saving is not available','Open HQ 
 function renderContent(){
   const ws=S.cWeek,today=ymd(new Date()),days=[...Array(7)].map((_,i)=>addD(ws,i));
   const cur=ymd(ws)===ymd(mondayOf(new Date()));
-  $('c-title').textContent=cur?'Content Studio':'Content: '+fmtD(ws)+' to '+fmtD(addD(ws,6));
+  $('c-title').innerHTML=cur?'Your content team, <span class="hand">at work.</span>':'Content: '+esc(fmtD(ws))+' to '+esc(fmtD(addD(ws,6)));
+  $('n-cal').textContent=S.posts.filter(p=>p.date>=ymd(ws)&&p.date<=ymd(addD(ws,6))).length;
   $('c-sub').textContent='Week of '+fmtD(ws)+' '+ws.getFullYear()+'. Instagram and LinkedIn, planned by Claude, approved by you.';
   const inWeek=S.posts.filter(p=>p.date>=ymd(ws)&&p.date<=ymd(addD(ws,6)));
   let k=0;
@@ -975,7 +1151,8 @@ function renderContent(){
   $('c-note').textContent='Instagram posts are copied and posted by you until the Seamwise Business account exists; then approved posts can be scheduled. LinkedIn personal posts are always copy and post.';
   const c=cset();
   $('pillars').innerHTML=c.pillars.map((p,i)=>'<span>'+esc(p)+'<button type="button" data-i="'+i+'" aria-label="Remove pillar">×</button></span>').join('');
-  $('c-ig').value=String(c.ig);$('c-li').value=String(c.li);
+  $('c-ig').value=String(c.ig);$('c-li').value=String(c.li);$('n-pil').textContent=c.pillars.length;
+  renderSide();
   renderResearch();
 }
 function renderResearch(){
@@ -987,6 +1164,7 @@ function renderResearch(){
   if((r.ideas||[]).length){const h=document.createElement('p');h.className='grp';h.textContent='Ideas to try';box.append(h);const u2=document.createElement('ul');u2.className='rlist';r.ideas.slice(0,4).forEach(s=>{const li=document.createElement('li');li.textContent=String(s);u2.append(li)});box.append(u2)}
   const src=(r.sources||[]).filter(s=>typeof s?.url==='string'&&s.url.startsWith('https://')).slice(0,5);
   if(src.length){const d=document.createElement('div');d.className='src';src.forEach(s=>{const a=document.createElement('a');a.href=s.url;a.textContent=String(s.title||s.url);d.append(a)});box.append(d)}
+  $('n-inspo').textContent=(r.summary||[]).length;renderVault();
   $('r-when').textContent=r.at?'Updated '+fmtD(new Date(r.at))+(r.web?'':' (no web search)'):'';
 }
 $('pillars').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=cset().pillars.filter((x,i)=>i!==Number(b.dataset.i));saveCset({pillars:p})};
@@ -1001,7 +1179,7 @@ $('r-go').onclick=async()=>{
   if(!sample){toast('Claude is not available here','Open HQ on claude.ai to ask Claude.');return}
   const btn=$('r-go');btn.disabled=true;btn.textContent='Researching…';$('hub').classList.add('busy');
   let web=false;try{web=!!(await sample.limits?.())?.webSearch}catch(e){}
-  const prompt='Research what is getting real engagement right now (last few months) on Instagram and LinkedIn for small businesses that sell AI automation and AI training to professional firms: law firms, accounting practices and medical or dental practices, in South Africa and the UK. Look at formats, hooks, topics and posting patterns. Reply as JSON only: {"summary":["4 to 6 short, specific findings, each one sentence"],"ideas":["3 or 4 concrete post ideas suited to a new, founder-led AI services brand"],"sources":[{"title":"...","url":"https://..."}]}. Only include sources you actually used. No em dashes.';
+  const prompt='Research what is getting real engagement right now (last few months) on Instagram and LinkedIn for small businesses that sell AI automation, systems integration and AI training to law firms, dental practices, manufacturers and trades in South Africa and the UK. Look at formats, hooks, topics and posting patterns. Reply as JSON only: {"summary":["4 to 6 short, specific findings, each one sentence"],"ideas":["3 or 4 concrete post ideas suited to a new, founder-led AI services brand"],"sources":[{"title":"...","url":"https://..."}]}. Only include sources you actually used. No em dashes.';
   try{
     const r=await sample.json(prompt,web?{cache:false,webSearch:true}:{cache:false});
     const doc={summary:(Array.isArray(r?.summary)?r.summary:[]).map(String).slice(0,6),ideas:(Array.isArray(r?.ideas)?r.ideas:[]).map(String).slice(0,4),sources:(Array.isArray(r?.sources)?r.sources:[]).filter(s=>typeof s?.url==='string'&&s.url.startsWith('https://')).map(s=>({title:String(s.title||''),url:s.url})).slice(0,6),at:new Date().toISOString(),web};
@@ -1020,7 +1198,7 @@ $('c-plan').onclick=async()=>{
   if(!igN&&!liN){toast('This week is already full','Raise posts a week, or delete a post first.');return}
   const btn=$('c-plan');btn.disabled=true;btn.textContent='Claude is planning…';$('hub').classList.add('busy');
   const goals=S.goals.filter(g=>g.area==='business'&&(g.horizon==='m3'||g.horizon==='m6')).map(g=>g.title);
-  const prompt='You are the content strategist for Seamwise, a new South African business run by Maria that sets up AI automation (for example an AI front desk that answers enquiries, books consultations and collects documents) and runs AI training for professional firms: law firms, accounting practices and medical or dental practices, in South Africa and the UK. Audience: partners, practice managers and directors who are busy, careful about POPIA and client confidentiality, and sceptical of hype.\n'+VOICE+'\nPillars to rotate: '+JSON.stringify(c.pillars)+'.\nBusiness goals: '+JSON.stringify(goals)+'.\nWhat is working now: '+JSON.stringify(S.research?.summary||[])+'.\nAlready planned this week (do not repeat these topics): '+JSON.stringify(have.map(p=>p.hook))+'.\nPlan exactly '+igN+' Instagram posts and '+liN+' LinkedIn posts, spread across these dates: '+JSON.stringify(days)+' (no more than one post per platform per day; weekdays first). Instagram formats: Carousel, Reel, Single image or Story; LinkedIn formats: Text post, Carousel or Document. LinkedIn posts are written in first person as Maria.\nReply as JSON only: {"posts":[{"date":"YYYY-MM-DD","time":"HH:MM","platform":"instagram"|"linkedin","format":"...","pillar":"one of the pillars","hook":"the first line or headline, under 90 characters","caption":"the full ready-to-post caption, with line breaks","visual":"a short brief for the image, slides or video, in the Seamwise look: navy, sand and cream, calm and uncluttered","hashtags":"3 to 6 hashtags for Instagram, 0 to 3 for LinkedIn"}]}';
+  const prompt='You are the content strategist for Seamwise. Seamwise is a new remote AI and systems integration agency in South Africa, run by Maria. It helps dental practices, law firms, manufacturers and trades (HVAC, plumbing, electrical, engineering) in South Africa and the UK connect their systems, clean up their data and automate admin. Packages: Systems Audit, Connect & Automate, and an AI Ops retainer, plus AI training. Audience: partners, practice managers, owners and directors who are busy, careful about POPIA and client confidentiality, and sceptical of hype.\n'+VOICE+'\nPillars to rotate: '+JSON.stringify(c.pillars)+'.\nBusiness goals: '+JSON.stringify(goals)+'.\nWhat is working now: '+JSON.stringify(S.research?.summary||[])+'.\nAlready planned this week (do not repeat these topics): '+JSON.stringify(have.map(p=>p.hook))+'.\nPlan exactly '+igN+' Instagram posts and '+liN+' LinkedIn posts, spread across these dates: '+JSON.stringify(days)+' (no more than one post per platform per day; weekdays first). Instagram formats: Carousel, Reel, Single image or Story; LinkedIn formats: Text post, Carousel or Document. LinkedIn posts are written in first person as Maria.\nReply as JSON only: {"posts":[{"date":"YYYY-MM-DD","time":"HH:MM","platform":"instagram"|"linkedin","format":"...","pillar":"one of the pillars","hook":"the first line or headline, under 90 characters","caption":"the full ready-to-post caption, with line breaks","visual":"a short brief for the image, slides or video, in the Seamwise look: navy, sand and cream, calm and uncluttered","hashtags":"3 to 6 hashtags for Instagram, 0 to 3 for LinkedIn"}]}';
   try{
     const r=await sample.json(prompt,{cache:false,modelTier:'default'});
     const ps=(Array.isArray(r?.posts)?r.posts:[]).filter(p=>p&&days.includes(p.date)&&PLAT[p.platform]).slice(0,igN+liN);
@@ -1031,6 +1209,87 @@ $('c-plan').onclick=async()=>{
   }catch(err){toast('Planning did not finish',err?.code==='rate_limited'?'Claude is busy. Try again in a minute.':'Claude could not plan the week just now. Try again.')}
   btn.disabled=false;btn.textContent='Plan this week with Claude';$('hub').classList.remove('busy');
 };
+
+/* side panels: script bank, ideas vault, ready to post */
+const miniPost=p=>'<button type="button" class="mini" data-id="'+esc(p.id)+'"><small>'+esc(PLAT[p.platform]||'')+' · '+esc(p.format||'')+(p.date?' · '+esc(DAY[pdate(p.date).getDay()]+' '+fmtD(pdate(p.date))):'')+'</small><span>'+esc(p.hook||'(no hook yet)')+'</span></button>';
+const byDate=(a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.time||'').localeCompare(String(b.time||''));
+function renderSide(){
+  const today=ymd(new Date());
+  const bank=S.posts.filter(p=>p.status==='drafted'&&String(p.date||'')>=today).sort(byDate);
+  const ready=S.posts.filter(p=>p.status==='approved'&&String(p.date||'')>=today).sort(byDate);
+  $('n-bank').textContent=bank.length;$('n-ready').textContent=ready.length;
+  $('bank').innerHTML=bank.slice(0,8).map(miniPost).join('')||'<p class="note" style="margin:0">Drafted captions waiting for your eye land here.</p>';
+  $('ready').innerHTML=ready.slice(0,8).map(miniPost).join('')||'<p class="note" style="margin:0">Approve a draft and it moves here, ready to copy and post.</p>';
+  renderVault();
+}
+function renderVault(){
+  const ideas=S.posts.filter(p=>(p.status||'idea')==='idea').sort(byDate);
+  const rIdeas=(S.research?.ideas||[]).map(String);
+  $('n-vault').textContent=ideas.length+rIdeas.length;
+  $('vault').innerHTML=ideas.slice(0,6).map(miniPost).join('')+rIdeas.slice(0,4).map((t,i)=>'<button type="button" class="mini" data-idea="'+i+'"><small>From research · tap to draft</small><span>'+esc(t)+'</span></button>').join('')||'<p class="note" style="margin:0">Ideas from research and your own notes collect here.</p>';
+}
+['bank','ready','vault'].forEach(id=>$(id).addEventListener('click',e=>{
+  const b=e.target.closest('.mini');if(!b)return;
+  if(b.dataset.id){const p=S.posts.find(x=>x.id===b.dataset.id);if(p)openPost(p);return}
+  const t=(S.research?.ideas||[])[Number(b.dataset.idea)];if(t==null)return;
+  openPost(null);$('pf-hook').value=String(t).slice(0,90);$('pf-cap').value=String(t);$('pf-st').value='idea';
+}));
+$('hub').onclick=()=>{if(!$('c-plan').disabled)$('c-plan').click()};
+
+/* ---------- MY WEEK ---------- */
+function renderWeek(){
+  const now=new Date(),today=ymd(now),ws=mondayOf(now),we=addD(ws,6),weK=ymd(we);
+  $('w-eye').textContent=(now.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'})+' · week of '+fmtD(ws)+' to '+fmtD(we)).toUpperCase();
+  const evs=ymd(S.week)===ymd(ws)&&S.wkEvents?S.wkEvents:null;
+  const days=[...Array(7)].map((_,i)=>addD(ws,i));
+  const inDay=(e,k)=>{const t=evTimes(e);return ymd(t.s)<=k&&ymd(t.all?addD(t.e,-1):t.s)>=k};
+  $('w-strip').innerHTML=days.map(d=>{
+    const k=ymd(d);const hol=S.holis.find(e=>inDay(e,k));
+    const de=(evs||[]).filter(e=>inDay(e,k)).map(e=>({e,...evTimes(e)})).sort((a,b)=>a.all-b.all||a.s-b.s);
+    const due=S.tasks.filter(t=>!t.done&&t.due===k).length;
+    const label=hol?hol.summary:de.length?(de[0].e.summary||'Event')+(de.length>1?' +'+(de.length-1):''):due?due+' task'+(due>1?'s':'')+' due':'Open';
+    return '<a class="sd'+(k===today?' now':k<today?' past':'')+(hol&&k!==today?' hol':'')+'" href="#calendar"><small>'+DAY[d.getDay()].toUpperCase()+' '+d.getDate()+'</small><span>'+esc(label)+'</span></a>';
+  }).join('');
+  {const st=$('w-strip'),n=st.querySelector('.now');if(n&&st.scrollWidth>st.clientWidth)st.scrollLeft=Math.max(0,n.offsetLeft-st.offsetLeft-16)}
+  const open=S.tasks.filter(t=>!t.done);
+  const srt=(a,b)=>((Number(a.pri)||2)-(Number(b.pri)||2))||String(a.due||'9').localeCompare(String(b.due||'9'));
+  const needs=open.filter(t=>(t.due&&t.due<today)||(Number(t.pri)===1&&(!t.due||t.due<=weK))).sort(srt);
+  const nid=new Set(needs.map(t=>t.id));
+  const wk=t=>!nid.has(t.id)&&(!t.due||t.due<=weK);
+  const one=needs[0]||open.filter(t=>t.due===today).sort(srt)[0]||open.filter(wk).sort(srt)[0];
+  $('w-one').innerHTML=one?'<span class="lbl">Today\'s one thing</span><b>'+esc(one.title)+'</b><p>Everything else on this page can wait until it\'s done.</p><button type="button" data-done="'+esc(one.id)+'">Mark it done</button>'
+    :'<span class="lbl">Today\'s one thing</span><b>'+(S.dbReady?'Nothing urgent.':'Loading…')+'</b><p>'+(S.dbReady?'Your list is clear. Pick something from the business column, or rest.':'')+'</p>';
+  $('w-heldn').textContent=open.length;
+  const dueLbl=t=>t.due?(t.due<today?'overdue':t.due===today?'today':DAY[pdate(t.due).getDay()]):'P'+(Number(t.pri)||2);
+  const li=t=>'<li><input type="checkbox" data-id="'+esc(t.id)+'" aria-label="Done"><span>'+esc(t.title)+'</span><small>'+esc(dueLbl(t))+'</small></li>';
+  const fill=(id,arr,empty)=>{$(id).innerHTML=arr.length?arr.map(li).join(''):'<li style="display:block" class="note">'+empty+'</li>'};
+  fill('w-biz',open.filter(t=>t.area==='business'&&wk(t)).sort(srt).slice(0,7),'Nothing else for the business this week.');
+  fill('w-needs',needs.slice(0,6),'Nothing overdue or urgent.');$('w-needsn').textContent=needs.length;
+  fill('w-study',open.filter(t=>t.area==='academic'&&wk(t)).sort(srt).slice(0,6),'No study tasks this week.');
+  fill('w-pers',open.filter(t=>t.area==='personal'&&wk(t)).sort(srt).slice(0,6),'Nothing personal on the list.');
+  // calendar
+  const up=(evs||[]).map(e=>({e,...evTimes(e)})).filter(x=>!x.all&&x.e>now).sort((a,b)=>a.s-b.s).slice(0,7);
+  $('w-cal').innerHTML=!evs?'<li style="display:block" class="note">'+(mcp?'Loading your calendar…':'Your calendar shows here when HQ is opened on claude.ai.')+'</li>'
+    :up.length?up.map(x=>'<li><i class="sdot" style="background:var(--'+({business:'b1',personal:'p1',academic:'a1'}[areaOf(x.e)]||'b1')+')"></i><span>'+esc(x.e.summary||'(no title)')+'</span><small>'+DAY[x.s.getDay()]+' '+hm(x.s)+'</small></li>').join(''):'<li style="display:block" class="note">Nothing else booked this week.</li>';
+  // content
+  const ps=S.posts.filter(p=>p.date>=ymd(ws)&&p.date<=weK).sort(byDate);
+  $('w-cdays').textContent=[...new Set(ps.map(p=>DAY[pdate(p.date).getDay()]))].join(' · ').toUpperCase();
+  $('w-content').innerHTML=ps.length?ps.map(p=>{const st=STS[p.status]?p.status:'idea';return '<button type="button" class="tile '+(p.platform==='linkedin'?'linkedin':'instagram')+'" data-id="'+esc(p.id)+'"><small><span>'+esc(DAY[pdate(p.date).getDay()].toUpperCase())+' · '+esc(PLAT[p.platform]||'')+'</span><i class="sdot '+st+'" title="'+STS[st]+'"></i></small><b>'+esc(p.hook||'(no hook yet)')+'</b><small><span>'+esc(p.format||'')+'</span>'+(p.canvaUrl?'<span>Canva</span>':'')+'</small></button>'}).join('')
+    :'<p class="note" style="margin:0;grid-column:1/-1">Nothing planned this week. <a href="#content">Plan it in Content Studio</a>.</p>';
+  const lw=S.posts.filter(p=>p.date>=ymd(addD(ws,-7))&&p.date<ymd(ws)).sort(byDate);const posted=lw.filter(p=>p.status==='posted');
+  $('w-lastn').textContent=posted.length;
+  $('w-last').innerHTML=posted.map(miniPost).join('')||'<p class="note" style="margin:0">'+(lw.length?lw.length+' planned last week, none marked posted yet.':'Nothing posted last week.')+'</p>';
+}
+$('v-week').addEventListener('change',async e=>{
+  const id=e.target.dataset?.id;if(!id||!db)return;
+  try{await db.doc('tasks/'+id).update({done:true,doneAt:new Date().toISOString()})}catch(err){e.target.checked=false;toast('Could not save',String(err?.message||err))}
+});
+$('v-week').addEventListener('click',async e=>{
+  const d=e.target.closest('[data-done]');
+  if(d){if(!db)return toast('Saving is not available','Open HQ on claude.ai while signed in.');d.disabled=true;try{await db.doc('tasks/'+d.dataset.done).update({done:true,doneAt:new Date().toISOString()})}catch(err){d.disabled=false;toast('Could not save',String(err?.message||err))}return}
+  const b=e.target.closest('.tile,.mini');if(!b)return;const p=S.posts.find(x=>x.id===b.dataset.id);if(p)openPost(p);
+});
+
 let editPost=null;
 function openPost(p){
   editPost=p||null;openPanel(p?'Post':'New post');$('pf').hidden=false;$('pf-err').hidden=true;
@@ -1063,7 +1322,9 @@ $('pf-del').onclick=async()=>{
 };
 
 /* ---------- SALES JAR ---------- */
-const SERV={setup:['Front desk setup','#E3C39D','#071739'],retainer:['Retainer','#4B6382','#FFFFFF'],training:['Training','#CDD5DB','#071739'],other:['Other','#A68868','#FFFFFF']};
+const SERV={audit:['Systems Audit','#E3C39D','#071739'],build:['Connect & Automate','#071739','#FFFFFF'],ops:['AI Ops retainer','#4B6382','#FFFFFF'],training:['Training','#CDD5DB','#071739'],other:['Other','#A68868','#FFFFFF']};
+const SALIAS={setup:'build',retainer:'ops'};
+const servOf=s=>SERV[s]?s:SALIAS[s]||'other';
 const rand=n=>'R '+String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const ymOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
 const ymLabel=ym=>{const[y,m]=ym.split('-').map(Number);return MON[m-1]+' '+y};
@@ -1084,7 +1345,7 @@ function renderSales(){
   if(document.activeElement!==$('s-target'))$('s-target').value=String(T);
   // coins
   const cv=T/TGT_COINS;let coins=[],cum=0;
-  for(const s of list){const before=Math.round(cum/cv);cum+=Number(s.amount)||0;const after=Math.round(cum/cv);for(let i=before;i<after&&coins.length<CAP;i++)coins.push(SERV[s.service]?s.service:'other')}
+  for(const s of list){const before=Math.round(cum/cv);cum+=Number(s.amount)||0;const after=Math.round(cum/cv);for(let i=before;i<after&&coins.length<CAP;i++)coins.push(servOf(s.service))}
   const jar=$('jar');
   const animFrom=S.jarShown.m===ym?S.jarShown.n:(S.jarShown.m===''?0:coins.length);
   let h='';
@@ -1096,9 +1357,9 @@ function renderSales(){
   $('s-coin').textContent='Each coin is about '+rand(cv)+'.'+(coins.length>=CAP?' The jar is full: more than '+rand(cv*CAP)+' this month.':'');
   // list
   $('s-list-h').textContent=cur?'This month':ymLabel(ym);
-  $('slist').innerHTML=list.length?list.slice().reverse().map(s=>'<li data-id="'+esc(s.id)+'"><span class="small muted">'+esc(fmtD(pdate(s.date)))+'</span><span><b>'+esc(s.client||'')+'</b><br><span class="small muted">'+esc((SERV[s.service]||SERV.other)[0])+(s.note?' · '+esc(s.note):'')+'</span></span><b>'+esc(rand(s.amount))+'</b><button type="button" class="x" aria-label="Delete sale">Delete</button></li>').join(''):'<li style="display:block" class="empty">'+(S.dbReady?'No sales recorded for '+ymLabel(ym)+' yet.':'Loading…')+'</li>';
+  $('slist').innerHTML=list.length?list.slice().reverse().map(s=>'<li data-id="'+esc(s.id)+'"><span class="small muted">'+esc(fmtD(pdate(s.date)))+'</span><span><b>'+esc(s.client||'')+'</b><br><span class="small muted">'+esc(SERV[servOf(s.service)][0])+(s.note?' · '+esc(s.note):'')+'</span></span><b>'+esc(rand(s.amount))+'</b><button type="button" class="x" aria-label="Delete sale">Delete</button></li>').join(''):'<li style="display:block" class="empty">'+(S.dbReady?'No sales recorded for '+ymLabel(ym)+' yet.':'Loading…')+'</li>';
   // by service
-  const bys=Object.keys(SERV).map(k=>[k,list.filter(s=>(SERV[s.service]?s.service:'other')===k).reduce((a,s)=>a+(Number(s.amount)||0),0)]);
+  const bys=Object.keys(SERV).map(k=>[k,list.filter(s=>servOf(s.service)===k).reduce((a,s)=>a+(Number(s.amount)||0),0)]);
   const mx=Math.max(1,...bys.map(x=>x[1]));
   $('sserv').innerHTML=bys.map(([k,v])=>'<div class="hbar"><span>'+SERV[k][0]+'</span><div class="bar"><i style="width:'+(v/mx*100)+'%;background:'+(k==='training'?'var(--mute)':SERV[k][1])+'"></i></div><span>'+rand(v)+'</span></div>').join('');
   // months
@@ -1120,7 +1381,7 @@ $('sadd').addEventListener('submit',async e=>{
     $('s-amt').value='';$('s-cli').value='';$('s-note').value='';
     const T=target();
     if(before<T&&before+amount>=T)toast('Target reached for '+ymLabel(ym),rand(before+amount)+' in the jar. Well done.','business');
-    else toast(rand(amount)+' in the jar',s.client+', '+(SERV[s.service]||SERV.other)[0],'business');
+    else toast(rand(amount)+' in the jar',s.client+', '+SERV[servOf(s.service)][0],'business');
   }catch(err){toast('Could not save',String(err?.message||err))}
 });
 $('slist').addEventListener('click',async e=>{
@@ -1136,7 +1397,124 @@ function renderSalesMini(){
   $('smini-bar').style.width=Math.min(100,t/T*100)+'%';
 }
 
+/* ---------- PLANNER ---------- */
+const KIND={task:'Job',followup:'Follow-up',reminder:'Reminder'};
+const CATS={routine:'Wake + exercise',work:'Work',personal:'Personal',leads:'Leads',content:'Content',outreach:'Reach-outs',research:'Research',setup:'Business setup',apps:'Applications',plan:'Plan + review',study:'Study'};
+const FEEL=['Low','Meh','Okay','Good','Great'];
+const MOUTH=['M10 22 Q16 16 22 22','M10 21 Q16 18 22 21','M10 20 L22 20','M10 19 Q16 23 22 19','M9 18 Q16 26 23 18'];
+const FACE=i=>'<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><circle class="eye" cx="11.5" cy="13" r="1.6"/><circle class="eye" cx="20.5" cy="13" r="1.6"/><path d="'+MOUTH[i]+'"/></svg>';
+const DROP='<svg viewBox="0 0 22 26" aria-hidden="true"><path d="M11 2 C11 2 3 11.5 3 16.5 A8 8 0 0 0 19 16.5 C19 11.5 11 2 11 2 Z"/></svg>';
+const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+S.pweek=mondayOf(new Date());S.days={};S.weeks={};
+let editTask=null,asking=null,taskDelArm=false;
+function renderPlanner(){
+  const sp=$('pl-spread');const ae=document.activeElement;const aid=ae&&sp.contains(ae)?ae.id:null;const sel=aid&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;const keep=sp.scrollLeft;
+  const w0=S.pweek,w6=addD(w0,6),wk=ymd(w0),wv=S.weeks[wk]||{};
+  $('pl-sub').textContent=(wv.label?wv.label+' · ':'')+'Week of '+fmtD(w0)+' to '+fmtD(w6)+' '+w6.getFullYear();
+  if(document.activeElement!==$('pl-focus'))$('pl-focus').value=wv.focus||'';
+  if(document.activeElement!==$('pl-good'))$('pl-good').value=wv.good||'';
+  if(!S.dbReady){sp.innerHTML='<p class="empty">Loading your planner…</p>';return}
+  const today=ymd(new Date());let h='';
+  for(let n=0;n<7;n++){
+    const d=addD(w0,n),k=ymd(d),dd=S.days[k]||{},its=S.tasks.filter(t=>t.due===k);
+    const item=t=>{const st=t.who==='claude'?'<span class="state'+(t.result&&!t.done?' ready':'')+'">'+(t.done?'Done':t.result?'Draft ready':'Waiting')+'</span>':'';
+      return '<div class="pit'+(t.done?' d':'')+'"><input type="checkbox" data-tick="'+esc(t.id)+'" aria-label="Done: '+esc(t.title)+'" '+(t.done?'checked':'')+'><div><button type="button" class="t" data-open="'+esc(t.id)+'">'+esc(t.title)+'</button>'+(t.time||st?'<small>'+esc(t.time||'')+' '+st+'</small>':'')+'</div></div>'};
+    const stk=(cls,label,list)=>{if(!list.length)return '';const o=list.filter(t=>!t.done).length;
+      return '<div class="stk '+cls+'"><div class="sh"><span>'+label+'</span><span>'+(o?o+' open':'all done')+'</span></div><div class="sb">'+list.sort((a,b)=>String(a.time||'99').localeCompare(String(b.time||'99'))).map(item).join('')+'</div></div>'};
+    const fz=FEEL.map((f,i)=>'<button type="button" class="face" data-feel="'+k+'|'+(i+1)+'" aria-pressed="'+(dd.feeling===i+1)+'" aria-label="Feeling '+f.toLowerCase()+', '+DAY[d.getDay()]+' '+fmtD(d)+'">'+FACE(i)+'</button>').join('');
+    const wv2=dd.water||0;const drops=[...Array(8)].map((_,i)=>'<button type="button" class="wdrop'+(i<wv2?' on':'')+'" data-water="'+k+'|'+(i+1)+'" aria-pressed="'+(i<wv2)+'" aria-label="Glass '+(i+1)+' of water, '+fmtD(d)+'">'+DROP+'</button>').join('');
+    const done=dd.done||{};const bl=(dd.blocks||[]).map(x=>'<div class="blk c-'+esc(x.cat)+(done[x.id]?' d':'')+'"><span class="tm">'+esc(x.start||'')+'</span><input type="checkbox" data-blk="'+k+'|'+esc(x.id)+'" aria-label="Done: '+esc(x.title)+', '+fmtD(d)+'" '+(done[x.id]?'checked':'')+'><div><div class="ti">'+esc(x.title)+'</div><div class="no">'+esc((x.start||'')+'–'+(x.end||'')+' · '+(CATS[x.cat]||x.cat||'')+(x.note?' · '+x.note:''))+'</div></div></div>').join('');
+    h+='<div class="pday'+(k===today?' today':k<today?' past':'')+'" id="pd-'+k+'"><div class="pdh"><span>'+WD[d.getDay()]+'</span><b>'+d.getDate()+'</b></div><div class="pbody">'+
+      '<input type="text" class="onel" id="pl-one-'+k+'" data-one="'+k+'" aria-label="One thing for '+fmtD(d)+'" placeholder="One thing today…" value="'+esc(dd.top||'')+'">'+
+      '<div class="stk s-feel"><div class="sh"><span>Feeling</span><span>'+(dd.feeling?FEEL[dd.feeling-1]:'')+'</span></div><div class="sb faces">'+fz+'</div></div>'+
+      stk('s-claude',"Claude's jobs",its.filter(t=>t.who==='claude'))+
+      stk('s-me','My jobs',its.filter(t=>t.who!=='claude'&&(t.kind||'task')==='task'))+
+      stk('s-follow','Follow-ups',its.filter(t=>t.who!=='claude'&&t.kind==='followup'))+
+      stk('s-remind','Reminders',its.filter(t=>t.who!=='claude'&&t.kind==='reminder'))+
+      '<button type="button" class="addday" data-add="'+k+'">+ Add to '+WD[d.getDay()]+'</button>'+
+      (bl?'<div class="rail">'+bl+'</div>':'')+
+      '<div class="stk s-water"><div class="sh"><span>Water</span><span>'+wv2+' of 8</span></div><div class="sb drops">'+drops+'</div></div>'+
+      '</div></div>';
+  }
+  sp.innerHTML=h;sp.scrollLeft=keep;
+  if(aid){const n=$(aid);if(n){n.focus({preventScroll:true});if(sel)try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
+}
+const pTimers={};
+function saveDay(k,patch){
+  if(!db)return toast('Saving is not available','Open HQ on claude.ai while signed in.');
+  const prev=S.days[k]||{date:k,blocks:[],done:{}};const next={...prev,...patch};if(patch.done)next.done={...(prev.done||{}),...patch.done};
+  S.days[k]=next;renderPlanner();
+  db.doc('days/'+k).set({...next,date:k,updatedAt:new Date().toISOString()}).catch(err=>toast('Could not save',String(err?.message||err)));
+}
+$('pl-spread').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-open],[data-feel],[data-water],[data-add]');if(!b)return;
+  if(b.dataset.open){const t=S.tasks.find(x=>x.id===b.dataset.open);if(t)openTask(t)}
+  else if(b.dataset.add)openTask(null,b.dataset.add);
+  else if(b.dataset.feel){const[k,n]=b.dataset.feel.split('|');const v=Number(n);saveDay(k,{feeling:(S.days[k]?.feeling===v)?0:v})}
+  else if(b.dataset.water){const[k,n]=b.dataset.water.split('|');const v=Number(n);saveDay(k,{water:(S.days[k]?.water===v)?v-1:v})}
+});
+$('pl-spread').addEventListener('change',async e=>{
+  const c=e.target;
+  if(c.dataset.tick){if(!db)return;const done=c.checked;try{await db.doc('tasks/'+c.dataset.tick).update({done,doneAt:done?new Date().toISOString():null})}catch(err){toast('Could not save',String(err?.message||err));c.checked=!done}}
+  else if(c.dataset.blk){const[k,id]=c.dataset.blk.split('|');saveDay(k,{done:{[id]:c.checked}})}
+});
+$('pl-spread').addEventListener('input',e=>{const k=e.target.dataset.one;if(!k)return;const v=e.target.value;S.days[k]={date:k,blocks:[],done:{},...S.days[k],top:v};clearTimeout(pTimers['one'+k]);pTimers['one'+k]=setTimeout(()=>saveDay(k,{top:v}),800)});
+['focus','good'].forEach(f=>{$('pl-'+f).addEventListener('input',()=>{const wk=ymd(S.pweek),v=$('pl-'+f).value;S.weeks[wk]={start:wk,...S.weeks[wk],[f]:v};$('pl-'+f+'-s').textContent='Saving…';clearTimeout(pTimers[f]);
+  pTimers[f]=setTimeout(async()=>{if(!db){$('pl-'+f+'-s').textContent='Not saved: open HQ on claude.ai';return}try{await db.doc('weeks/'+wk).set({label:'',focus:'',good:'',...S.weeks[wk],start:wk,updatedAt:new Date().toISOString()});$('pl-'+f+'-s').textContent='Saved'}catch(err){$('pl-'+f+'-s').textContent='Not saved. Try again.'}},800)})});
+$('pl-prev').onclick=()=>{S.pweek=addD(S.pweek,-7);$('pl-spread').scrollLeft=0;renderPlanner()};
+$('pl-next').onclick=()=>{S.pweek=addD(S.pweek,7);$('pl-spread').scrollLeft=0;renderPlanner()};
+$('pl-now').onclick=()=>{S.pweek=mondayOf(new Date());route()};
+$('pl-add').onclick=()=>openTask(null,'');
+
+/* ---------- task panel ---------- */
+function showRes(t){$('tf-res').hidden=!t?.result;$('tf-res-t').textContent=t?.result||'';$('tf-res-h').textContent='From Claude'+(t?.resultAt?' · '+fmtD(new Date(t.resultAt)):'')}
+function syncAsk(){$('tf-ask').hidden=!(sample&&$('tf-w').value==='claude')}
+$('tf-w').addEventListener('change',syncAsk);
+function openTask(t,due){
+  editTask=t?t.id:'new';taskDelArm=false;
+  openPanel(t?(t.who==='claude'?'Job for Claude':KIND[t.kind]||'Task'):'Add a job');$('tf').hidden=false;
+  $('tf-t').value=t?.title||'';$('tf-w').value=t?.who||'maria';$('tf-k').value=t?.kind||'task';$('tf-a').value=t?.area||'business';$('tf-p').value=String(Number(t?.pri)||2);
+  $('tf-d').value=t?t.due||'':due||'';$('tf-time').value=t?.time||'';$('tf-n').value=t?.note||'';
+  showRes(t);$('tf-msg').textContent='';$('tf-done').hidden=!t;$('tf-del').hidden=!t;$('tf-del').textContent='Delete';
+  $('tf-done').textContent=t?.done?'Mark not done':'Mark done';syncAsk();setTimeout(()=>$('tf-t').focus(),30);
+}
+const tfData=()=>({title:$('tf-t').value.trim(),who:$('tf-w').value,kind:$('tf-k').value,area:$('tf-a').value,pri:Number($('tf-p').value),due:$('tf-d').value||null,time:$('tf-time').value||'',note:$('tf-n').value});
+async function saveTask(extra){
+  const p={...tfData(),...extra};if(!p.title){$('tf-msg').textContent='Write what needs doing first.';return false}
+  if(!db){toast('Saving is not available','Open HQ on claude.ai while signed in.');return false}
+  try{
+    if(editTask==='new'){const id=uid();await db.doc('tasks/'+id).set({done:false,doneAt:null,source:'me',by:'maria',result:'',createdAt:new Date().toISOString(),...p});editTask=id}
+    else await db.doc('tasks/'+editTask).update({...p,updatedAt:new Date().toISOString()});
+    return true;
+  }catch(err){$('tf-msg').textContent='Could not save: '+String(err?.message||err);return false}
+}
+$('tf').addEventListener('submit',async e=>{e.preventDefault();if(await saveTask())closePanel()});
+$('tf-done').onclick=async()=>{const t=S.tasks.find(x=>x.id===editTask);if(!t)return;const on=!t.done;if(await saveTask({done:on,doneAt:on?new Date().toISOString():null}))closePanel()};
+$('tf-del').onclick=async()=>{if(!taskDelArm){taskDelArm=true;$('tf-del').textContent='Tap again to delete';return}const id=editTask;closePanel();try{await db.doc('tasks/'+id).delete()}catch(err){toast('Could not delete',String(err?.message||err))}};
+$('tf-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('tf-res-t').textContent);$('tf-copy').textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents($('tf-res-t'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('tf-copy').textContent='Selected'}setTimeout(()=>$('tf-copy').textContent='Copy',1600)};
+$('tf-ask').onclick=async()=>{
+  if(!sample||asking)return;const p=tfData();if(!p.title){$('tf-msg').textContent='Write what needs doing first.';return}
+  if(editTask==='new'&&!(await saveTask()))return;const id=editTask;
+  const brief="You are Claude, executive assistant to Maria, founder of Seamwise (seamwise.co.za). "+'Seamwise is a remote AI and systems integration agency in South Africa. It helps dental practices, law firms, manufacturers and trades (HVAC, plumbing, electrical, engineering) in South Africa and the UK connect their systems and automate admin. Packages: Systems Audit, Connect & Automate, and an AI Ops retainer. Do not quote prices unless the details below give them.\n'+
+    "Write in South African English with British spelling. Voice: warm, consultative, professional and genuine; confident without being salesy; short, plain sentences; no hype, no buzzwords, no emoji, no em dashes. If this is a first message to a new prospect, it may only ask permission to share more (POPIA s69): no pitch, no attachments.\nYou cannot browse the web, see her inbox or send anything. Never say something was sent or booked.\n\n"+
+    "The job: "+p.title+"\nType: "+(KIND[p.kind]||'Job')+(p.due?"\nDue: "+fmtD(pdate(p.due))+(p.time?" at "+p.time:''):'')+(p.note.trim()?"\nDetails from Maria: "+p.note.trim():'')+
+    "\n\nDo as much of the job as you can in writing (the draft message, list, plan or summary), ready for Maria to use. Plain text, no markdown symbols. If something needs the web, her inbox or her calendar, end with one line starting 'Next:' saying what still needs doing.";
+  asking=new AbortController();$('tf-ask').disabled=true;$('tf-msg').textContent='Claude is writing…';$('tf-res').hidden=false;$('tf-res-t').textContent='';
+  try{
+    const r=await sample(brief,{signal:asking.signal,modelTier:'default',cache:false,onText:({text})=>{$('tf-res-t').textContent=text}});
+    const text=(r.text||'').trim();const at=new Date().toISOString();showRes({result:text,resultAt:at});
+    await db.doc('tasks/'+id).update({result:text,resultAt:at,resultBy:'page',updatedAt:at});
+    $('tf-msg').textContent=r.truncated?'Saved. The answer was cut short; ask again with fewer details for the rest.':'Saved to this job.';
+  }catch(e){
+    if(e?.name==='AbortError'){}else if(e?.code==='rate_limited')$('tf-msg').textContent='Claude is busy right now. Try again in a little while.';
+    else $('tf-msg').textContent=AUTHZ.includes(e?.code)?'Quick drafts are not available here. Open HQ on claude.ai.':'That did not work. Try again.';
+    showRes(S.tasks.find(x=>x.id===id));
+  }
+  asking=null;$('tf-ask').disabled=false;
+};
+
 /* ---------- boot ---------- */
+
 renderHead();renderTasks();renderGoals();renderLanes();renderSalesMini();route();
 
 (async()=>{
@@ -1145,14 +1523,16 @@ renderHead();renderTasks();renderGoals();renderLanes();renderSalesMini();route()
   c.use('db').then(d=>{
     db=d;if(!db){setStatus('st-db',false,'Saving off: sign in');S.dbReady=true;renderTasks();renderGoals();return}
     const timer=setTimeout(()=>{if(!S.dbReady)setStatus('st-db',false,'Saving slow to answer')},10000);
-    let got=0;const ready=()=>{if(++got>=2){S.dbReady=true;clearTimeout(timer);setStatus('st-db',true,'Saving on')}};
+    let got=0;const ready=()=>{if(++got>=2){S.dbReady=true;clearTimeout(timer);setStatus('st-db',true,'Saving on');if(!$('v-planner').hidden)renderPlanner()}};
     let a=0,b=0;
-    db.collection('tasks').onSnapshot(s=>{S.tasks=s.docs.map(x=>({id:x.id,...x.data()}));if(!a++)ready();renderTasks();renderHead();if(!$('v-calendar').hidden)renderCal()},err=>{setStatus('st-db',false,'Saving error')});
+    db.collection('tasks').onSnapshot(s=>{S.tasks=s.docs.map(x=>({id:x.id,...x.data()}));if(!a++)ready();renderTasks();renderHead();if(!$('v-calendar').hidden)renderCal();if(!$('v-planner').hidden)renderPlanner()},err=>{setStatus('st-db',false,'Saving error')});
     db.collection('goals').onSnapshot(s=>{S.goals=s.docs.map(x=>({id:x.id,...x.data()}));if(!b++)ready();renderGoals()},err=>{setStatus('st-db',false,'Saving error')});
     db.collection('evmeta').onSnapshot(s=>{const m={};s.docs.forEach(x=>m[x.id]=x.data());S.evmeta=m;if(!$('v-calendar').hidden)renderCal()},()=>{});
+    db.collection('days').onSnapshot(s=>{const m={};s.docs.forEach(x=>{const v=x.data();m[v.date||x.id]=v});S.days=m;if(!$('v-planner').hidden)renderPlanner()},()=>{});
+    db.collection('weeks').onSnapshot(s=>{const m={};s.docs.forEach(x=>{const v=x.data();m[v.start||x.id]=v});S.weeks=m;if(!$('v-planner').hidden)renderPlanner()},()=>{});
     db.doc('brief/today').onSnapshot(s=>{S.brief=s.exists?s.data():null;renderBrief()},()=>{});
     let pc=0;
-    db.collection('posts').onSnapshot(s=>{S.posts=s.docs.map(x=>({id:x.id,...x.data()}));if(!$('v-content').hidden)renderContent()},()=>{});
+    db.collection('posts').onSnapshot(s=>{S.posts=s.docs.map(x=>({id:x.id,...x.data()}));if(!$('v-content').hidden)renderContent();if(!$('v-week').hidden)renderWeek()},()=>{});
     db.doc('settings/content').onSnapshot(s=>{S.cset=s.exists?s.data():null;if(!$('v-content').hidden)renderContent()},()=>{});
     db.doc('research/latest').onSnapshot(s=>{if(s.exists){S.research=s.data();renderResearch()}},()=>{});
     db.collection('sales').onSnapshot(s=>{S.sales=s.docs.map(x=>({id:x.id,...x.data()}));if(!$('v-sales').hidden)renderSales();renderSalesMini();renderGoals()},()=>{});
@@ -1168,3 +1548,5 @@ renderHead();renderTasks();renderGoals();renderLanes();renderSalesMini();route()
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
+
+</body></html>
