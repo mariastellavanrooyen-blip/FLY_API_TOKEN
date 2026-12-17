@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seamwise HQ</title>
-<meta name="claude:search" content="Seamwise HQ is a personal business command centre with three views: Today, Calendar and Goals. Today holds a quick-capture box, a prioritised task list, the next calendar events and a note from Claude. Calendar is a colour-coded week view of Google Calendar with Business, Personal and Academic lanes and priorities; Goals tracks 3-month, 6-month, 12-month and 5-year goals with milestones. It resembles an executive planner or productivity dashboard in navy, sand and cream.">
+<meta name="claude:search" content="Seamwise HQ is a personal business command centre with three views: Today, Calendar and Goals. Today holds a quick-capture box, a prioritised task list, the next calendar events and a note from Claude. Calendar is a colour-coded week view of Google Calendar with Business, Personal and Academic lanes and priorities; Goals tracks 3-month, 6-month, 12-month and 5-year goals with milestones. It also plans Instagram and LinkedIn posts on a weekly board and has a sales jar that fills with coins toward a monthly target. It resembles an executive planner in navy, sand and cream.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Libre+Caslon+Text:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -35,6 +35,7 @@ nav a:hover{background:rgba(255,255,255,.06);color:#fff}
 nav a[aria-current=page]{background:#E3C39D;color:#071739;font-weight:600}
 nav a svg{width:18px;height:18px;flex:none}
 nav .soon{display:none}nav a[aria-disabled]{opacity:.55;cursor:default}nav a[aria-disabled]:hover{background:none;color:#CDD5DB}
+nav .s{display:none}
 nav hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:8px 4px;width:auto}
 .status{margin-top:auto;font-size:12px;color:#A4B5C4;padding:0 10px;display:flex;flex-direction:column;gap:6px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#A4B5C4;margin-right:6px}
@@ -155,6 +156,66 @@ label{font-size:13px;font-weight:600;color:var(--mute);display:flex;flex-directi
 .rung span{font-size:14px;font-weight:500}
 .rung[aria-current=true]{outline:2px solid var(--sand)}
 .gform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}.gform .grow{grid-column:1/-1}
+/* Content Studio */
+.cwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}.cside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;align-items:start}
+.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;position:relative}
+.bday{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:8px;min-height:320px;display:flex;flex-direction:column;gap:8px}
+.bday.today{border-color:var(--sand);box-shadow:inset 0 3px var(--sand)}
+.bday h3{font-size:13px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between;align-items:baseline}
+.bday h3 b{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:20px;color:var(--ink)}
+.bday.past{opacity:.6}
+.post{border:1px solid var(--line);border-top:4px solid var(--slate,#4B6382);border-radius:10px;background:var(--bg);padding:8px;text-align:left;display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:1.3;width:100%}
+.post.instagram{border-top-color:#A68868}.post.linkedin{border-top-color:#4B6382}
+.post b{font-size:13px;font-weight:600;color:var(--ink);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.post .pm{color:var(--mute);display:flex;justify-content:space-between;gap:4px;align-items:center}
+.sdot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block;background:var(--line)}
+.sdot.drafted{background:#E3C39D}.sdot.approved{background:var(--pos)}.sdot.posted{background:var(--ink)}
+.post.fly{animation:fly .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes fly{from{transform:translateY(280px) scale(.35) rotate(-8deg);opacity:0}}
+.hubrow{display:flex;justify-content:center;align-items:center;gap:14px;padding:6px 0}
+.hub{width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font:600 13px "DM Sans",sans-serif;flex:none}
+.hub.busy{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(166,136,104,.25)}}
+.ccount{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute)}
+.ccount span{display:inline-flex;align-items:center;gap:6px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills span{display:inline-flex;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 0 0 12px;font-size:13px;font-weight:500;min-height:34px}
+.pills button{border:0;background:none;width:32px;height:32px;border-radius:50%;color:var(--mute)}
+.rlist{margin:6px 0 0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:6px}
+.src{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px}
+.src a{color:var(--mute);overflow-wrap:anywhere}
+/* Sales Jar */
+.swrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;align-items:start}
+.jarbox{display:flex;flex-direction:column;align-items:center;gap:12px}
+.lid{margin:0 auto;width:230px;height:22px;border-radius:8px;background:var(--b1);margin-bottom:-4px;position:relative;z-index:2}
+.jar{width:300px;height:460px;border:3px solid var(--line);border-top-width:0;border-radius:18px 18px 56px 56px;position:relative;overflow:hidden;background:light-dark(rgba(205,213,219,.18),rgba(255,255,255,.03))}
+.jar::before{content:"";position:absolute;left:14px;top:20px;width:12px;height:60%;border-radius:8px;background:rgba(255,255,255,.35);z-index:3;pointer-events:none}
+.coin{position:absolute;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 16px "Libre Caslon Text",Georgia,serif;box-shadow:inset 0 0 0 3px rgba(7,23,57,.14),0 2px 0 rgba(7,23,57,.18)}
+.coin.drop{animation:drop .75s cubic-bezier(.3,.9,.4,1.15) both;animation-delay:var(--d,0s)}
+@keyframes drop{0%{transform:translateY(-560px) rotate(-220deg);opacity:0}8%{opacity:1}78%{transform:translateY(5px) rotate(8deg)}100%{transform:none}}
+.tline{position:absolute;left:0;right:0;border-top:2px dashed var(--sand);z-index:2}
+.tline span{position:absolute;right:8px;top:-22px;font-size:12px;font-weight:700;color:var(--sand)}
+.jar.hit{box-shadow:0 0 0 6px rgba(227,195,157,.5)}
+.stot{text-align:center}
+.stot b{display:block;font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:40px;line-height:1.1}
+.sform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.sform .full{grid-column:1/-1}
+.slist{list-style:none;margin:0;padding:0}
+.slist li{display:grid;grid-template-columns:58px minmax(0,1fr) auto 64px;gap:8px;align-items:center;min-height:52px;border-top:1px solid var(--line);font-size:14px}
+.slist li:first-child{border-top:0}
+.slist li b{font-size:15px}
+.slist .x{border:0;background:none;color:var(--mute);min-height:40px;border-radius:8px;font-size:13px}
+.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px;margin-top:10px}
+.hbar .bar{height:12px}
+.hbar span:last-child{text-align:right;font-weight:600}
+.months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:160px;margin-top:12px;position:relative}
+.months div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:12px;color:var(--mute)}
+.months i{display:block;width:100%;max-width:46px;border-radius:6px 6px 0 0;background:var(--b2)}
+.months .cur i{background:var(--b1)}
+.months .tg{position:absolute;left:0;right:0;border-top:2px dashed var(--sand)}
+@media(prefers-reduced-motion:reduce){.post.fly,.coin.drop,.hub.busy{animation:none}}
+@media(max-width:1080px){.cwrap,.swrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}.bday{min-height:0}}
 /* panel */
 .scrim{position:fixed;inset:0;background:rgba(7,23,57,.35);display:flex;justify-content:flex-end;z-index:20}
 .scrim[hidden]{display:none}
@@ -177,7 +238,7 @@ label{font-size:13px;font-weight:600;color:var(--mute);display:flex;flex-directi
 aside{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));flex-direction:row;z-index:10}
 .brand,.status,nav hr,nav .ext{display:none}
 nav{flex-direction:row;flex:1;justify-content:space-around}
-nav a{flex-direction:column;gap:2px;font-size:12px;min-height:52px;padding:6px 10px;justify-content:center}
+nav a{flex-direction:column;gap:2px;font-size:12px;min-height:52px;padding:6px 4px;justify-content:center;flex:1}nav .l{display:none}nav .s{display:inline}
 main{padding-bottom:110px}
 .htabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cap{grid-template-columns:1fr 1fr}
@@ -192,11 +253,11 @@ main{padding-bottom:110px}
     <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Today</a>
     <a href="#calendar" data-v="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</a>
     <a href="#goals" data-v="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Goals</a>
+    <a href="#content" data-v="content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg><span class="l">Content Studio</span><span class="s">Content</span></a>
+    <a href="#sales" data-v="sales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10M6 7h12v11a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><circle cx="12" cy="14" r="2.5"/></svg><span class="l">Sales Jar</span><span class="s">Sales</span></a>
     <hr>
     <a class="ext" href="https://claude.ai/artifact/BZS2n7AZFyUcwzJuuzamu3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>BD Dashboard</a>
-    <a class="ext" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg>Content Studio (soon)</a>
-    <a class="ext" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10M6 7h12v11a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><circle cx="12" cy="14" r="2.5"/></svg>Sales Jar (soon)</a>
-  </nav>
+          </nav>
   <div class="status">
     <span id="st-cal"><i class="dot"></i>Calendar connecting</span>
     <span id="st-db"><i class="dot"></i>Saving connecting</span>
@@ -237,6 +298,11 @@ main{padding-bottom:110px}
         <div class="row" style="justify-content:space-between"><h2>Claude's note</h2><span class="note" id="brief-when"></span></div>
         <p class="brief" id="brief">Your 07:15 run writes a note here each morning. You can also ask for one now.</p>
         <button class="btn sm" type="button" id="plan">Plan my day with Claude</button>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2>Sales Jar</h2><a class="note" href="#sales">Add a sale</a></div>
+        <p style="margin:8px 0 6px"><b class="serif" id="smini-t" style="font-size:28px">R 0</b> <span class="muted small" id="smini-of"></span></p>
+        <div class="bar"><i id="smini-bar" style="width:0"></i></div>
       </div>
       <div class="card">
         <div class="row" style="justify-content:space-between"><h2>Next on your calendar</h2><a class="note" href="#calendar">Open calendar</a></div>
@@ -312,6 +378,83 @@ main{padding-bottom:110px}
     </div>
   </div>
 </section>
+<!-- CONTENT STUDIO -->
+<section class="view" id="v-content" hidden>
+  <div class="head">
+    <div><h1 class="serif" id="c-title">Content Studio</h1><p class="sub" id="c-sub">Instagram and LinkedIn, planned by Claude, approved by you.</p></div>
+    <div class="row">
+      <button class="btn sm" type="button" id="c-prev" aria-label="Previous week">‹</button>
+      <button class="btn sm" type="button" id="c-this">This week</button>
+      <button class="btn sm" type="button" id="c-next" aria-label="Next week">›</button>
+      <button class="btn sm" type="button" id="c-add">Add post</button>
+    </div>
+  </div>
+  <div class="cwrap">
+    <div class="stack">
+      <div class="board" id="board"></div>
+      <div class="hubrow"><div class="hub" id="hub">Claude</div><button class="btn pri" type="button" id="c-plan">Plan this week with Claude</button></div>
+      <div class="ccount" id="ccount"></div>
+      <p class="note" id="c-note" style="margin:0"></p>
+    </div>
+    <div class="cside">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2>What's working now</h2><span class="note" id="r-when"></span></div>
+        <div id="research"><p class="note" style="margin:8px 0 0">Claude looks up what is getting engagement in AI and automation content for professional firms, and uses it when planning your week.</p></div>
+        <button class="btn sm" type="button" id="r-go" style="margin-top:12px">Research trends</button>
+      </div>
+      <div class="card">
+        <h2>Content pillars</h2>
+        <p class="note" style="margin:4px 0 10px">The themes Claude rotates through.</p>
+        <div class="pills" id="pillars"></div>
+        <form class="addms" id="pill-add" style="margin-top:10px" autocomplete="off"><input type="text" id="pill-t" placeholder="Add a pillar" aria-label="New pillar"><button class="btn sm" type="submit">Add</button></form>
+      </div>
+      <div class="card">
+        <h2>Posts a week</h2>
+        <div class="g2" style="margin-top:10px">
+          <label>Instagram<select id="c-ig"></select></label>
+          <label>LinkedIn<select id="c-li"></select></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SALES JAR -->
+<section class="view" id="v-sales" hidden>
+  <div class="head">
+    <div><h1 class="serif" id="s-title">Sales Jar</h1><p class="sub" id="s-sub"></p></div>
+    <div class="row">
+      <button class="btn sm" type="button" id="s-prev" aria-label="Previous month">‹</button>
+      <button class="btn sm" type="button" id="s-this">This month</button>
+      <button class="btn sm" type="button" id="s-next" aria-label="Next month">›</button>
+    </div>
+  </div>
+  <div class="swrap">
+    <div class="card jarbox">
+      <div class="stot"><b id="s-total">R 0</b><span class="muted" id="s-of"></span></div>
+      <div><div class="lid"></div><div class="jar" id="jar"></div></div>
+      <p class="note" id="s-coin" style="margin:0;text-align:center"></p>
+    </div>
+    <div class="stack">
+      <form class="card sform" id="sadd" autocomplete="off">
+        <h2 class="full">Add a sale</h2>
+        <label>Amount (R)<input type="number" id="s-amt" min="1" step="any" required placeholder="8500"></label>
+        <label>Date<input type="date" id="s-date" required></label>
+        <label class="full">Client<input type="text" id="s-cli" required placeholder="Firm name"></label>
+        <label>Service<select id="s-srv"><option value="setup">Front desk setup</option><option value="retainer">Retainer</option><option value="training">Training</option><option value="other">Other</option></select></label>
+        <label>Note (optional)<input type="text" id="s-note" placeholder="e.g. deposit, invoice number"></label>
+        <button class="btn pri full" type="submit">Drop it in the jar</button>
+      </form>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 id="s-list-h">This month</h2>
+        <label style="flex-direction:row;align-items:center;gap:8px">Monthly target R<input type="number" id="s-target" min="1" step="any" style="width:130px"></label></div>
+        <ul class="slist" id="slist" style="margin-top:8px"></ul>
+      </div>
+      <div class="card"><h2>By service</h2><div id="sserv"></div></div>
+      <div class="card"><h2>Last six months</h2><div class="months" id="smonths"></div></div>
+    </div>
+  </div>
+</section>
 </main>
 </div>
 
@@ -336,6 +479,18 @@ main{padding-bottom:110px}
       <label>Tracked by or note<input type="text" id="ge-k" placeholder="e.g. BD Dashboard, Sales Jar"></label>
       <label style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px"><input type="checkbox" id="ge-f" style="width:20px;height:20px">Main goal for this horizon</label>
       <div class="row" style="justify-content:space-between"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="ge-del" style="color:var(--neg)">Delete goal</button></div>
+    </form>
+    <form id="pf" hidden autocomplete="off">
+      <label>Hook or headline<input type="text" id="pf-hook" required></label>
+      <div class="g2"><label>Platform<select id="pf-plat"><option value="instagram">Instagram</option><option value="linkedin">LinkedIn</option></select></label>
+      <label>Format<select id="pf-fmt"><option>Carousel</option><option>Reel</option><option>Single image</option><option>Story</option><option>Text post</option><option>Document</option></select></label></div>
+      <div class="g3"><label>Date<input type="date" id="pf-d" required></label><label>Time<input type="time" id="pf-time"></label><label>Status<select id="pf-st"><option value="idea">Idea</option><option value="drafted">Drafted</option><option value="approved">Approved</option><option value="posted">Posted</option></select></label></div>
+      <label>Pillar<input type="text" id="pf-pil"></label>
+      <label>Caption<textarea id="pf-cap" rows="8"></textarea></label>
+      <label>Visual brief<textarea id="pf-vis" rows="3"></textarea></label>
+      <label>Hashtags<input type="text" id="pf-tags"></label>
+      <p class="err" id="pf-err" hidden></p>
+      <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="pf-copy">Copy caption</button><button class="btn" type="button" id="pf-ok">Approve</button><button class="btn" type="button" id="pf-del" style="color:var(--neg)">Delete</button></div>
     </form>
   </div>
 </div>
@@ -399,12 +554,14 @@ function setStatus(id,ok,text){const el=$(id);el.innerHTML='<i class="dot '+(ok=
 function toast(title,body,area){const t=document.createElement('div');t.className='toast '+(area||'');const b=document.createElement('b');b.textContent=title;t.append(b,body||'');$('toasts').append(t);setTimeout(()=>t.remove(),7000)}
 
 /* ---------- routing ---------- */
-const VIEWS=['today','calendar','goals'];
+const VIEWS=['today','calendar','goals','content','sales'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
   VIEWS.forEach(x=>{$('v-'+x).hidden=x!==v});
   document.querySelectorAll('nav a[data-v]').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v==='calendar')renderCal();
+  if(v==='content')renderContent();
+  if(v==='sales')renderSales();
   window.scrollTo(0,0);
 }
 addEventListener('hashchange',route);
@@ -469,9 +626,11 @@ function renderNext(){
   if(!list.length){ul.innerHTML='<li class="empty" style="display:block;background:none">Nothing else on today or tomorrow.</li>';return}
   ul.innerHTML=list.map(x=>{const a=areaOf(x.e);const day=ymd(x.s)===today?'':'Tmrw ';return '<li><b>'+day+hm(x.s)+'</b><span style="border-color:var(--'+(a==='business'?'b1':a==='personal'?'p1':'a1')+')">'+esc(x.e.summary||'(no title)')+'</span></li>'}).join('');
 }
+const fromJar=g=>/sales jar/i.test(g.tracked||'')&&Number(g.target)>0;
+const effCur=g=>fromJar(g)?monthTotal(ymOf(new Date())):(Number(g.current)||0);
 function goalPct(g){
   const ms=g.milestones||[];const parts=[];
-  if(Number(g.target)>0)parts.push(Math.min(1,(Number(g.current)||0)/Number(g.target)));
+  if(Number(g.target)>0)parts.push(Math.min(1,effCur(g)/Number(g.target)));
   if(ms.length)parts.push(ms.filter(m=>m.done).length/ms.length);
   return parts.length?Math.round(parts.reduce((a,b)=>a+b,0)/parts.length*100):0;
 }
@@ -606,8 +765,8 @@ function watchDay(){
 
 /* event panel */
 let panelEvent=null;
-function openPanel(title){$('p-title').textContent=title;$('scrim').hidden=false;$('evf').hidden=true;$('gef').hidden=true;$('p-view').innerHTML=''}
-function closePanel(){$('scrim').hidden=true;panelEvent=null;editGoal=null}
+function openPanel(title){$('p-title').textContent=title;$('scrim').hidden=false;$('evf').hidden=true;$('gef').hidden=true;$('pf').hidden=true;$('p-view').innerHTML=''}
+function closePanel(){$('scrim').hidden=true;panelEvent=null;editGoal=null;editPost=null}
 $('p-close').onclick=closePanel;
 $('scrim').addEventListener('click',e=>{if(e.target===$('scrim'))closePanel()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('scrim').hidden)closePanel()});
@@ -694,8 +853,8 @@ function renderGoals(){
   const html=gs.map(g=>{
     const pc=goalPct(g),ms=g.milestones||[];
     return '<article class="card goal" data-id="'+esc(g.id)+'"><div class="top"><span class="tag t-'+esc(g.area)+'">'+esc(AREAS[g.area]||'')+'</span><span class="row" style="gap:4px">'+(g.tracked?'<span class="note">'+esc(g.tracked)+'</span>':'')+'<button type="button" class="btn sm" data-act="star" aria-label="Make main goal" aria-pressed="'+!!g.focus+'" style="padding:0 10px;'+(g.focus?'color:var(--sand)':'')+'">'+(g.focus?'★':'☆')+'</button><button type="button" class="btn sm" data-act="edit">Edit</button></span></div>'+
-    '<h3>'+esc(g.title)+'</h3><div><div class="pct"><span>'+(Number(g.target)>0?esc(String(g.current||0))+' of '+esc(String(g.target))+' '+esc(g.unit||''):ms.length?ms.filter(m=>m.done).length+' of '+ms.length+' milestones':'Add a target or milestones')+'</span><b>'+pc+'%</b></div><div class="bar" style="margin-top:6px"><i style="width:'+pc+'%"></i></div></div>'+
-    (Number(g.target)>0?'<div class="num"><span class="muted">Now at</span><input type="number" min="0" step="any" data-act="cur" value="'+esc(String(g.current||0))+'" aria-label="Current value"><button type="button" class="btn sm" data-act="inc">+1</button></div>':'')+
+    '<h3>'+esc(g.title)+'</h3><div><div class="pct"><span>'+(Number(g.target)>0?(fromJar(g)?esc(rand(effCur(g)))+' of '+esc(rand(g.target))+' this month':esc(String(g.current||0))+' of '+esc(String(g.target))+' '+esc(g.unit||'')):ms.length?ms.filter(m=>m.done).length+' of '+ms.length+' milestones':'Add a target or milestones')+'</span><b>'+pc+'%</b></div><div class="bar" style="margin-top:6px"><i style="width:'+pc+'%"></i></div></div>'+
+    (Number(g.target)>0&&!fromJar(g)?'<div class="num"><span class="muted">Now at</span><input type="number" min="0" step="any" data-act="cur" value="'+esc(String(g.current||0))+'" aria-label="Current value"><button type="button" class="btn sm" data-act="inc">+1</button></div>':'')+
     '<ul class="ms">'+ms.map((m,i)=>'<li class="'+(m.done?'d':'')+'"><input type="checkbox" data-act="ms" data-i="'+i+'" '+(m.done?'checked':'')+' aria-label="Milestone done"><span>'+esc(m.t)+'</span><button type="button" class="x" data-act="msdel" data-i="'+i+'" aria-label="Remove milestone">×</button></li>').join('')+'</ul>'+
     '<form class="addms" data-act="msadd"><input type="text" placeholder="Add a milestone" aria-label="New milestone"><button class="btn sm" type="submit">Add</button></form></article>';
   }).join('');
@@ -786,8 +945,198 @@ $('ask-check').onclick=async()=>{
 };
 $('block').onclick=()=>{const g=S.checkGoal;if(!g)return;const t=addD(pdate(ymd(new Date())),1);t.setHours(9,0,0,0);openNewEvent({title:'Goal: '+g.title,date:t,area:g.area,pri:1})};
 
+/* ---------- CONTENT STUDIO ---------- */
+const PLAT={instagram:'Instagram',linkedin:'LinkedIn'};
+const STS={idea:'Idea',drafted:'Drafted',approved:'Approved',posted:'Posted'};
+const DEF_PILLARS=['Practical AI tips for firms','How Seamwise works','Behind the scenes','POPIA and compliance','Industry news'];
+const VOICE='Voice rules: warm, direct and practical, like a trusted adviser to busy professionals. Clear short paragraphs, sentences often led by a comma clause. Never use em dashes, emoji overload (at most 2 emoji on Instagram, none on LinkedIn), "hope you are well", "love", "game-changer", "unlock", "revolutionise", "in today\'s fast-paced world", "leverage", "delve" or other AI cliches. Never invent clients, results, numbers, testimonials or credentials: Seamwise is new, so speak from expertise and process, not from claimed outcomes. South African English spelling.';
+S.posts=[];S.cset=null;S.research=null;S.cWeek=mondayOf(new Date());S.fly=new Set();
+const cset=()=>({pillars:DEF_PILLARS,ig:3,li:2,...(S.cset||{})});
+function saveCset(patch){if(!db)return toast('Saving is not available','Open HQ on claude.ai while signed in.');db.doc('settings/content').set({...cset(),...patch,updatedAt:new Date().toISOString()}).catch(err=>toast('Could not save',String(err?.message||err)))}
+['c-ig','c-li'].forEach(id=>{$(id).innerHTML=[0,1,2,3,4,5,6,7].map(n=>'<option value="'+n+'">'+n+'</option>').join('')});
+function renderContent(){
+  const ws=S.cWeek,today=ymd(new Date()),days=[...Array(7)].map((_,i)=>addD(ws,i));
+  const cur=ymd(ws)===ymd(mondayOf(new Date()));
+  $('c-title').textContent=cur?'Content Studio':'Content: '+fmtD(ws)+' to '+fmtD(addD(ws,6));
+  $('c-sub').textContent='Week of '+fmtD(ws)+' '+ws.getFullYear()+'. Instagram and LinkedIn, planned by Claude, approved by you.';
+  const inWeek=S.posts.filter(p=>p.date>=ymd(ws)&&p.date<=ymd(addD(ws,6)));
+  let k=0;
+  $('board').innerHTML=days.map(d=>{
+    const key=ymd(d);
+    const ps=inWeek.filter(p=>p.date===key).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
+    return '<div class="bday'+(key===today?' today':key<today?' past':'')+'"><h3>'+DAY[d.getDay()]+' <b>'+d.getDate()+'</b></h3>'+ps.map(p=>{
+      const fly=S.fly.has(p.id);const st=STS[p.status]?p.status:'idea';
+      return '<button type="button" class="post '+(p.platform==='linkedin'?'linkedin':'instagram')+(fly?' fly':'')+'" data-id="'+esc(p.id)+'"'+(fly?' style="--d:'+(0.18*k++).toFixed(2)+'s"':'')+'><span class="pm"><span>'+esc(PLAT[p.platform]||'')+' · '+esc(p.format||'')+'</span><i class="sdot '+st+'" title="'+STS[st]+'"></i></span><b>'+esc(p.hook||'(no hook yet)')+'</b><span class="pm">'+esc(p.time||'')+' '+esc(p.pillar||'')+'</span></button>';
+    }).join('')+'</div>';
+  }).join('');
+  if(S.fly.size)setTimeout(()=>S.fly.clear(),2500);
+  const cnt=s=>inWeek.filter(p=>(p.status||'idea')===s).length;
+  $('ccount').innerHTML=Object.entries(STS).map(([s,l])=>'<span><i class="sdot '+s+'"></i>'+cnt(s)+' '+l.toLowerCase()+'</span>').join('')+'<span>'+inWeek.filter(p=>p.platform==='instagram').length+' Instagram · '+inWeek.filter(p=>p.platform==='linkedin').length+' LinkedIn</span>';
+  $('c-note').textContent='Instagram posts are copied and posted by you until the Seamwise Business account exists; then approved posts can be scheduled. LinkedIn personal posts are always copy and post.';
+  const c=cset();
+  $('pillars').innerHTML=c.pillars.map((p,i)=>'<span>'+esc(p)+'<button type="button" data-i="'+i+'" aria-label="Remove pillar">×</button></span>').join('');
+  $('c-ig').value=String(c.ig);$('c-li').value=String(c.li);
+  renderResearch();
+}
+function renderResearch(){
+  const r=S.research;if(!r)return;
+  const box=$('research');box.innerHTML='';
+  const ul=document.createElement('ul');ul.className='rlist';
+  (r.summary||[]).slice(0,6).forEach(s=>{const li=document.createElement('li');li.textContent=String(s);ul.append(li)});
+  box.append(ul);
+  if((r.ideas||[]).length){const h=document.createElement('p');h.className='grp';h.textContent='Ideas to try';box.append(h);const u2=document.createElement('ul');u2.className='rlist';r.ideas.slice(0,4).forEach(s=>{const li=document.createElement('li');li.textContent=String(s);u2.append(li)});box.append(u2)}
+  const src=(r.sources||[]).filter(s=>typeof s?.url==='string'&&s.url.startsWith('https://')).slice(0,5);
+  if(src.length){const d=document.createElement('div');d.className='src';src.forEach(s=>{const a=document.createElement('a');a.href=s.url;a.textContent=String(s.title||s.url);d.append(a)});box.append(d)}
+  $('r-when').textContent=r.at?'Updated '+fmtD(new Date(r.at))+(r.web?'':' (no web search)'):'';
+}
+$('pillars').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=cset().pillars.filter((x,i)=>i!==Number(b.dataset.i));saveCset({pillars:p})};
+$('pill-add').addEventListener('submit',e=>{e.preventDefault();const t=$('pill-t').value.trim();if(!t)return;saveCset({pillars:cset().pillars.concat([t])});$('pill-t').value=''});
+$('c-ig').onchange=()=>saveCset({ig:Number($('c-ig').value)});
+$('c-li').onchange=()=>saveCset({li:Number($('c-li').value)});
+$('c-prev').onclick=()=>{S.cWeek=addD(S.cWeek,-7);renderContent()};
+$('c-next').onclick=()=>{S.cWeek=addD(S.cWeek,7);renderContent()};
+$('c-this').onclick=()=>{S.cWeek=mondayOf(new Date());renderContent()};
+$('board').addEventListener('click',e=>{const b=e.target.closest('.post');if(!b)return;const p=S.posts.find(x=>x.id===b.dataset.id);if(p)openPost(p)});
+$('r-go').onclick=async()=>{
+  if(!sample){toast('Claude is not available here','Open HQ on claude.ai to ask Claude.');return}
+  const btn=$('r-go');btn.disabled=true;btn.textContent='Researching…';$('hub').classList.add('busy');
+  let web=false;try{web=!!(await sample.limits?.())?.webSearch}catch(e){}
+  const prompt='Research what is getting real engagement right now (last few months) on Instagram and LinkedIn for small businesses that sell AI automation and AI training to professional firms: law firms, accounting practices and medical or dental practices, in South Africa and the UK. Look at formats, hooks, topics and posting patterns. Reply as JSON only: {"summary":["4 to 6 short, specific findings, each one sentence"],"ideas":["3 or 4 concrete post ideas suited to a new, founder-led AI services brand"],"sources":[{"title":"...","url":"https://..."}]}. Only include sources you actually used. No em dashes.';
+  try{
+    const r=await sample.json(prompt,web?{cache:false,webSearch:true}:{cache:false});
+    const doc={summary:(Array.isArray(r?.summary)?r.summary:[]).map(String).slice(0,6),ideas:(Array.isArray(r?.ideas)?r.ideas:[]).map(String).slice(0,4),sources:(Array.isArray(r?.sources)?r.sources:[]).filter(s=>typeof s?.url==='string'&&s.url.startsWith('https://')).map(s=>({title:String(s.title||''),url:s.url})).slice(0,6),at:new Date().toISOString(),web};
+    S.research=doc;renderResearch();
+    if(db)db.doc('research/latest').set(doc).catch(()=>{});
+  }catch(err){toast('Research did not finish',err?.code==='rate_limited'?'Claude is busy. Try again in a minute.':'Claude could not answer just now.')}
+  btn.disabled=false;btn.textContent='Research trends';$('hub').classList.remove('busy');
+};
+$('c-plan').onclick=async()=>{
+  if(!sample){toast('Claude is not available here','Open HQ on claude.ai to ask Claude.');return}
+  if(!db){toast('Saving is not available','Open HQ on claude.ai while signed in.');return}
+  const today=ymd(new Date());const days=[...Array(7)].map((_,i)=>ymd(addD(S.cWeek,i))).filter(d=>d>=today);
+  if(!days.length){toast('This week is over','Move to this week or next to plan.');return}
+  const c=cset();const have=S.posts.filter(p=>days.includes(p.date));
+  const igN=Math.max(0,c.ig-have.filter(p=>p.platform==='instagram').length),liN=Math.max(0,c.li-have.filter(p=>p.platform==='linkedin').length);
+  if(!igN&&!liN){toast('This week is already full','Raise posts a week, or delete a post first.');return}
+  const btn=$('c-plan');btn.disabled=true;btn.textContent='Claude is planning…';$('hub').classList.add('busy');
+  const goals=S.goals.filter(g=>g.area==='business'&&(g.horizon==='m3'||g.horizon==='m6')).map(g=>g.title);
+  const prompt='You are the content strategist for Seamwise, a new South African business run by Maria that sets up AI automation (for example an AI front desk that answers enquiries, books consultations and collects documents) and runs AI training for professional firms: law firms, accounting practices and medical or dental practices, in South Africa and the UK. Audience: partners, practice managers and directors who are busy, careful about POPIA and client confidentiality, and sceptical of hype.\n'+VOICE+'\nPillars to rotate: '+JSON.stringify(c.pillars)+'.\nBusiness goals: '+JSON.stringify(goals)+'.\nWhat is working now: '+JSON.stringify(S.research?.summary||[])+'.\nAlready planned this week (do not repeat these topics): '+JSON.stringify(have.map(p=>p.hook))+'.\nPlan exactly '+igN+' Instagram posts and '+liN+' LinkedIn posts, spread across these dates: '+JSON.stringify(days)+' (no more than one post per platform per day; weekdays first). Instagram formats: Carousel, Reel, Single image or Story; LinkedIn formats: Text post, Carousel or Document. LinkedIn posts are written in first person as Maria.\nReply as JSON only: {"posts":[{"date":"YYYY-MM-DD","time":"HH:MM","platform":"instagram"|"linkedin","format":"...","pillar":"one of the pillars","hook":"the first line or headline, under 90 characters","caption":"the full ready-to-post caption, with line breaks","visual":"a short brief for the image, slides or video, in the Seamwise look: navy, sand and cream, calm and uncluttered","hashtags":"3 to 6 hashtags for Instagram, 0 to 3 for LinkedIn"}]}';
+  try{
+    const r=await sample.json(prompt,{cache:false,modelTier:'default'});
+    const ps=(Array.isArray(r?.posts)?r.posts:[]).filter(p=>p&&days.includes(p.date)&&PLAT[p.platform]).slice(0,igN+liN);
+    if(!ps.length)throw new Error('empty');
+    const now=new Date().toISOString();
+    for(const p of ps){const id=uid();S.fly.add(id);await db.doc('posts/'+id).set({date:p.date,time:/^\d\d:\d\d$/.test(p.time)?p.time:'',platform:p.platform,format:String(p.format||''),pillar:String(p.pillar||''),hook:String(p.hook||''),caption:String(p.caption||''),visual:String(p.visual||''),hashtags:String(p.hashtags||''),status:'drafted',source:'claude',createdAt:now})}
+    toast('Your week is planned',ps.length+' posts drafted. Tap one to read, edit and approve it.');
+  }catch(err){toast('Planning did not finish',err?.code==='rate_limited'?'Claude is busy. Try again in a minute.':'Claude could not plan the week just now. Try again.')}
+  btn.disabled=false;btn.textContent='Plan this week with Claude';$('hub').classList.remove('busy');
+};
+let editPost=null;
+function openPost(p){
+  editPost=p||null;openPanel(p?'Post':'New post');$('pf').hidden=false;$('pf-err').hidden=true;
+  const d=p?.date||ymd(new Date());
+  $('pf-hook').value=p?.hook||'';$('pf-plat').value=p?.platform||'instagram';$('pf-fmt').value=p?.format&&[...$('pf-fmt').options].some(o=>o.value===p.format)?p.format:(p?.platform==='linkedin'?'Text post':'Carousel');
+  $('pf-d').value=d;$('pf-time').value=p?.time||'';$('pf-st').value=p?.status||'idea';$('pf-pil').value=p?.pillar||'';
+  $('pf-cap').value=p?.caption||'';$('pf-vis').value=p?.visual||'';$('pf-tags').value=p?.hashtags||'';
+  $('pf-del').textContent='Delete';$('pf-del').hidden=!p;$('pf-ok').hidden=!p||p.status==='approved'||p.status==='posted';
+}
+$('c-add').onclick=()=>openPost(null);
+const pfData=()=>({hook:$('pf-hook').value.trim(),platform:$('pf-plat').value,format:$('pf-fmt').value,date:$('pf-d').value,time:$('pf-time').value,status:$('pf-st').value,pillar:$('pf-pil').value.trim(),caption:$('pf-cap').value,visual:$('pf-vis').value,hashtags:$('pf-tags').value.trim()});
+async function savePost(extra){
+  if(!db){$('pf-err').textContent='Saving is not available here.';$('pf-err').hidden=false;return false}
+  const d={...pfData(),...(extra||{}),updatedAt:new Date().toISOString()};
+  try{if(editPost)await db.doc('posts/'+editPost.id).update(d);else await db.doc('posts/'+uid()).set({...d,source:'me',createdAt:d.updatedAt});return true}
+  catch(err){$('pf-err').textContent='Could not save: '+String(err?.message||err);$('pf-err').hidden=false;return false}
+}
+$('pf').addEventListener('submit',async e=>{e.preventDefault();if(await savePost())closePanel()});
+$('pf-ok').onclick=async()=>{if(await savePost({status:'approved'})){closePanel();toast('Approved','Ready to post on '+fmtD(pdate($('pf-d').value))+'.')}};
+$('pf-copy').onclick=async()=>{
+  const t=$('pf-cap').value+($('pf-tags').value.trim()?'\n\n'+$('pf-tags').value.trim():'');
+  try{await navigator.clipboard.writeText(t);$('pf-copy').textContent='Copied'}catch(e){$('pf-cap').select();$('pf-copy').textContent='Select and copy'}
+  setTimeout(()=>{$('pf-copy').textContent='Copy caption'},2000);
+};
+$('pf-del').onclick=async()=>{
+  if(!editPost)return;const b=$('pf-del');
+  if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}
+  try{await db.doc('posts/'+editPost.id).delete();closePanel()}catch(err){$('pf-err').textContent='Could not delete.';$('pf-err').hidden=false}
+};
+
+/* ---------- SALES JAR ---------- */
+const SERV={setup:['Front desk setup','#E3C39D','#071739'],retainer:['Retainer','#4B6382','#FFFFFF'],training:['Training','#CDD5DB','#071739'],other:['Other','#A68868','#FFFFFF']};
+const rand=n=>'R '+String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const ymOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+const ymLabel=ym=>{const[y,m]=ym.split('-').map(Number);return MON[m-1]+' '+y};
+const ymAdd=(ym,n)=>{const[y,m]=ym.split('-').map(Number);return ymOf(new Date(y,m-1+n,1))};
+S.sales=[];S.sset=null;S.sMonth=ymOf(new Date());S.jarShown={m:'',n:0};
+const target=()=>Number(S.sset?.target)>0?Number(S.sset.target):40000;
+const monthSales=ym=>S.sales.filter(s=>String(s.date||'').slice(0,7)===ym);
+const monthTotal=ym=>monthSales(ym).reduce((a,s)=>a+(Number(s.amount)||0),0);
+const COLS=6,CAP=72,TGT_COINS=57;
+function renderSales(){
+  const ym=S.sMonth,cur=ym===ymOf(new Date()),T=target();
+  const list=monthSales(ym).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.createdAt).localeCompare(String(b.createdAt)));
+  const tot=list.reduce((a,s)=>a+(Number(s.amount)||0),0);
+  $('s-title').textContent=cur?'Sales Jar':'Sales Jar: '+ymLabel(ym);
+  $('s-sub').textContent=ymLabel(ym)+'. Every sale drops in as coins; the dashed line is your monthly target.';
+  $('s-total').textContent=rand(tot);
+  $('s-of').textContent='of '+rand(T)+' · '+Math.round(tot/T*100)+'%'+(tot>=T?' · target reached':'');
+  if(document.activeElement!==$('s-target'))$('s-target').value=String(T);
+  // coins
+  const cv=T/TGT_COINS;let coins=[],cum=0;
+  for(const s of list){const before=Math.round(cum/cv);cum+=Number(s.amount)||0;const after=Math.round(cum/cv);for(let i=before;i<after&&coins.length<CAP;i++)coins.push(SERV[s.service]?s.service:'other')}
+  const jar=$('jar');
+  const animFrom=S.jarShown.m===ym?S.jarShown.n:(S.jarShown.m===''?0:coins.length);
+  let h='';
+  coins.forEach((sv,i)=>{const row=Math.floor(i/COLS),col=i%COLS;const[,bg,fg]=SERV[sv];const anim=i>=animFrom;
+    h+='<div class="coin'+(anim?' drop':'')+'" style="left:'+(10+col*40+(row%2)*20)+'px;bottom:'+(8+row*32)+'px;background:'+bg+';color:'+fg+(anim?';--d:'+((i-animFrom)*0.05).toFixed(2)+'s':'')+'">R</div>'});
+  h+='<div class="tline" style="bottom:'+(8+TGT_COINS/COLS*32+30)+'px"><span>Target '+esc(rand(T))+'</span></div>';
+  jar.innerHTML=h;jar.classList.toggle('hit',tot>=T);
+  S.jarShown={m:ym,n:coins.length};
+  $('s-coin').textContent='Each coin is about '+rand(cv)+'.'+(coins.length>=CAP?' The jar is full: more than '+rand(cv*CAP)+' this month.':'');
+  // list
+  $('s-list-h').textContent=cur?'This month':ymLabel(ym);
+  $('slist').innerHTML=list.length?list.slice().reverse().map(s=>'<li data-id="'+esc(s.id)+'"><span class="small muted">'+esc(fmtD(pdate(s.date)))+'</span><span><b>'+esc(s.client||'')+'</b><br><span class="small muted">'+esc((SERV[s.service]||SERV.other)[0])+(s.note?' · '+esc(s.note):'')+'</span></span><b>'+esc(rand(s.amount))+'</b><button type="button" class="x" aria-label="Delete sale">Delete</button></li>').join(''):'<li style="display:block" class="empty">'+(S.dbReady?'No sales recorded for '+ymLabel(ym)+' yet.':'Loading…')+'</li>';
+  // by service
+  const bys=Object.keys(SERV).map(k=>[k,list.filter(s=>(SERV[s.service]?s.service:'other')===k).reduce((a,s)=>a+(Number(s.amount)||0),0)]);
+  const mx=Math.max(1,...bys.map(x=>x[1]));
+  $('sserv').innerHTML=bys.map(([k,v])=>'<div class="hbar"><span>'+SERV[k][0]+'</span><div class="bar"><i style="width:'+(v/mx*100)+'%;background:'+(k==='training'?'var(--mute)':SERV[k][1])+'"></i></div><span>'+rand(v)+'</span></div>').join('');
+  // months
+  const ms=[5,4,3,2,1,0].map(n=>ymAdd(ym,-n));const vals=ms.map(monthTotal);const top=Math.max(T,...vals)*1.1;
+  $('smonths').innerHTML=ms.map((m,i)=>'<div class="'+(m===ym?'cur':'')+'"><span>'+(vals[i]?esc(rand(vals[i]).replace('R ','R')):'')+'</span><i style="height:'+(vals[i]/top*120)+'px"></i><span>'+MON[Number(m.slice(5))-1]+'</span></div>').join('')+'<span class="tg" style="bottom:'+(T/top*120+20)+'px" title="Target"></span>';
+}
+$('s-prev').onclick=()=>{S.sMonth=ymAdd(S.sMonth,-1);renderSales()};
+$('s-next').onclick=()=>{S.sMonth=ymAdd(S.sMonth,1);renderSales()};
+$('s-this').onclick=()=>{S.sMonth=ymOf(new Date());renderSales()};
+$('s-date').value=ymd(new Date());
+$('sadd').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db)return toast('Saving is not available','Open HQ on claude.ai while signed in.');
+  const amount=Number($('s-amt').value);if(!(amount>0))return;
+  const date=$('s-date').value||ymd(new Date());const ym=date.slice(0,7);const before=monthTotal(ym);
+  const s={amount,date,client:$('s-cli').value.trim(),service:$('s-srv').value,note:$('s-note').value.trim(),createdAt:new Date().toISOString()};
+  S.sMonth=ym;
+  try{
+    await db.doc('sales/'+uid()).set(s);
+    $('s-amt').value='';$('s-cli').value='';$('s-note').value='';
+    const T=target();
+    if(before<T&&before+amount>=T)toast('Target reached for '+ymLabel(ym),rand(before+amount)+' in the jar. Well done.','business');
+    else toast(rand(amount)+' in the jar',s.client+', '+(SERV[s.service]||SERV.other)[0],'business');
+  }catch(err){toast('Could not save',String(err?.message||err))}
+});
+$('slist').addEventListener('click',async e=>{
+  const b=e.target.closest('.x');if(!b||!db)return;
+  if(b.textContent!=='Sure?'){b.textContent='Sure?';return}
+  const id=b.closest('li').dataset.id;S.jarShown.n=0;S.jarShown.m='-';
+  try{await db.doc('sales/'+id).delete()}catch(err){toast('Could not delete',String(err?.message||err))}
+});
+$('s-target').addEventListener('change',()=>{const v=Number($('s-target').value);if(v>0&&db)db.doc('settings/sales').set({target:v,updatedAt:new Date().toISOString()}).catch(()=>toast('Could not save the target',''))});
+function renderSalesMini(){
+  const ym=ymOf(new Date()),t=monthTotal(ym),T=target();
+  $('smini-t').textContent=rand(t);$('smini-of').textContent='of '+rand(T)+' this month';
+  $('smini-bar').style.width=Math.min(100,t/T*100)+'%';
+}
+
 /* ---------- boot ---------- */
-renderHead();renderTasks();renderGoals();renderLanes();route();
+renderHead();renderTasks();renderGoals();renderLanes();renderSalesMini();route();
 
 (async()=>{
   const c=window.claude;if(!c?.use){S.dbReady=true;renderTasks();renderGoals();setStatus('st-db',false,'Saving off');setStatus('st-cal',false,'Calendar off');$('next').innerHTML='<li class="empty" style="display:block;background:none">Open HQ on claude.ai to see your calendar.</li>';return}
@@ -801,6 +1150,12 @@ renderHead();renderTasks();renderGoals();renderLanes();route();
     db.collection('goals').onSnapshot(s=>{S.goals=s.docs.map(x=>({id:x.id,...x.data()}));if(!b++)ready();renderGoals()},err=>{setStatus('st-db',false,'Saving error')});
     db.collection('evmeta').onSnapshot(s=>{const m={};s.docs.forEach(x=>m[x.id]=x.data());S.evmeta=m;if(!$('v-calendar').hidden)renderCal()},()=>{});
     db.doc('brief/today').onSnapshot(s=>{S.brief=s.exists?s.data():null;renderBrief()},()=>{});
+    let pc=0;
+    db.collection('posts').onSnapshot(s=>{S.posts=s.docs.map(x=>({id:x.id,...x.data()}));if(!$('v-content').hidden)renderContent()},()=>{});
+    db.doc('settings/content').onSnapshot(s=>{S.cset=s.exists?s.data():null;if(!$('v-content').hidden)renderContent()},()=>{});
+    db.doc('research/latest').onSnapshot(s=>{if(s.exists){S.research=s.data();renderResearch()}},()=>{});
+    db.collection('sales').onSnapshot(s=>{S.sales=s.docs.map(x=>({id:x.id,...x.data()}));if(!$('v-sales').hidden)renderSales();renderSalesMini();renderGoals()},()=>{});
+    db.doc('settings/sales').onSnapshot(s=>{S.sset=s.exists?s.data():null;if(!$('v-sales').hidden)renderSales();renderSalesMini();renderGoals()},()=>{});
   }).catch(()=>setStatus('st-db',false,'Saving off'));
   c.use('mcp').then(m=>{
     mcp=m;if(!mcp){setStatus('st-cal',false,'Calendar off');S.dayEvents={list:[],err:'Your calendar shows here when HQ is opened on claude.ai with Google Calendar connected.'};renderNext();$('k-ev').textContent='–';return}
