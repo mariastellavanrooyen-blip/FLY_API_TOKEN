@@ -118,6 +118,8 @@ The engine runs on the tablet itself inside **Termux**, a free Linux app. It sea
 4. **Open Chrome at `http://localhost:8000`**, log in, then ⋮ → **Add to home screen** → **Install**.
 5. **Stop Android closing it:** Settings → Apps → Termux → Battery → allow background activity. On Honor: Settings → Battery → App launch → Termux → *Manage manually* with all three switches on.
 
+**App won't load ("Failed to fetch") or login refused?** In Termux run `bash ~/FLY_API_TOKEN/lead-engine/deploy/android/fix.sh`: it restarts the engine, waits for the dashboard, clears login lockouts and shows your saved username (capitals and spaces in the username don't matter).
+
 **In Termux:** `bash ~/FLY_API_TOKEN/lead-engine/deploy/android/restart.sh` restarts the engine (after changing `~/seamwise-settings.env` or updating), `.../stop.sh` stops it, and `tail -30 ~/seamwise-data/engine.log` shows what it's doing. To update: `cd ~/FLY_API_TOKEN && git pull`, then restart. Backups are copied to the tablet's *Documents/Seamwise backups* folder; upload one to Google Drive now and then.
 
 ## Setup on your Windows laptop (about 30 minutes, free)

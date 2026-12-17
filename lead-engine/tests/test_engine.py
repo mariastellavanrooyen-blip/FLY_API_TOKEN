@@ -834,3 +834,25 @@ def test_web_search_with_no_site_counts_as_no_website():
     # still not qualified without any way to reach them
     unreachable, _, _ = score({k: v for k, v in base.items() if k != "phone"} | {"web_searched_at": "x"}, None, "small")
     assert unreachable < 40
+
+
+def test_username_ignores_capitals_and_spaces(conn):
+    from fastapi.testclient import TestClient
+    from leadengine import auth, cli
+    from leadengine.app import app
+    uri = auth.create_user(conn, "Maria van Rooyen", "a-long-test-password")
+    totp = pyotp.TOTP(uri.split("secret=")[1].split("&")[0])
+    c = TestClient(app)
+    for typed in ("MariavanRooyen", "maria van rooyen", " Maria  Van Rooyen "):
+        r = c.post("/api/login", json={"username": typed, "password": "a-long-test-password", "code": totp.now()})
+        assert r.status_code == 200, typed
+    # resetting with a different spelling updates the same login instead of adding a second one
+    auth.create_user(conn, "mariavanrooyen", "another-long-password")
+    assert [r["username"] for r in conn.execute("SELECT username FROM users")] == ["Maria van Rooyen"]
+    # a lockout under one spelling covers the others, and `unlock` clears it
+    for _ in range(5):
+        auth.record_failure(conn, "1.2.3.4", "MariavanRooyen")
+    assert auth.is_locked(conn, "9.9.9.9", "maria van rooyen")
+    conn.commit()
+    cli.unlock()
+    assert not auth.is_locked(conn, "1.2.3.4", "Maria van Rooyen")

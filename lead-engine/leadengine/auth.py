@@ -20,16 +20,35 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def normalise_username(username: str) -> str:
+    """'Maria van Rooyen', 'mariavanrooyen' and 'MariaVanRooyen ' are the same login: tablet keyboards
+    add capitals and drop or add spaces, and a near-miss shouldn't lock anyone out."""
+    return "".join((username or "").split()).casefold()
+
+
+def find_user(conn, username: str):
+    want = normalise_username(username)
+    for user in conn.execute("SELECT * FROM users ORDER BY id").fetchall():
+        if normalise_username(user["username"]) == want:
+            return user
+    return None
+
+
 def create_user(conn, username: str, password: str) -> str:
+    """Creates the login, or resets the password and 2FA of the one with the same name."""
     if len(password) < MIN_PASSWORD_LENGTH:
         raise ValueError(f"Password must be at least {MIN_PASSWORD_LENGTH} characters")
     secret = pyotp.random_base32()
-    conn.execute(
-        "INSERT INTO users(username, password_hash, totp_secret, created_at) VALUES (?,?,?,?) "
-        "ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash, totp_secret=excluded.totp_secret",
-        (username, ph.hash(password), secret, db.now()),
-    )
-    conn.execute("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE username=?)", (username,))
+    existing = find_user(conn, username)
+    if existing:
+        username = existing["username"]
+        conn.execute("UPDATE users SET password_hash=?, totp_secret=? WHERE id=?",
+                     (ph.hash(password), secret, existing["id"]))
+        conn.execute("DELETE FROM sessions WHERE user_id=?", (existing["id"],))
+    else:
+        conn.execute("INSERT INTO users(username, password_hash, totp_secret, created_at) VALUES (?,?,?,?)",
+                     (username, ph.hash(password), secret, db.now()))
+    conn.execute("DELETE FROM login_attempts WHERE key=?", (f"user:{normalise_username(username)}",))
     conn.commit()
     return pyotp.TOTP(secret).provisioning_uri(name=username, issuer_name="Seamwise Lead Engine")
 
@@ -41,17 +60,17 @@ def _recent_failures(conn, key: str) -> int:
 
 
 def is_locked(conn, ip: str, username: str) -> bool:
-    return any(_recent_failures(conn, k) >= MAX_FAILURES for k in (f"ip:{ip}", f"user:{username.lower()}"))
+    return any(_recent_failures(conn, k) >= MAX_FAILURES for k in (f"ip:{ip}", f"user:{normalise_username(username)}"))
 
 
 def record_failure(conn, ip: str, username: str) -> None:
-    for k in (f"ip:{ip}", f"user:{username.lower()}"):
+    for k in (f"ip:{ip}", f"user:{normalise_username(username)}"):
         conn.execute("INSERT INTO login_attempts(key, at) VALUES (?,?)", (k, db.now()))
     conn.commit()
 
 
 def verify_login(conn, username: str, password: str, code: str):
-    user = conn.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+    user = find_user(conn, username)
     if not user:
         ph.hash(password)  # same work either way, so timing doesn't reveal usernames
         return None
@@ -63,7 +82,7 @@ def verify_login(conn, username: str, password: str, code: str):
         return None
     if ph.check_needs_rehash(user["password_hash"]):
         conn.execute("UPDATE users SET password_hash=? WHERE id=?", (ph.hash(password), user["id"]))
-    conn.execute("DELETE FROM login_attempts WHERE key=?", (f"user:{username.lower()}",))
+    conn.execute("DELETE FROM login_attempts WHERE key=?", (f"user:{normalise_username(username)}",))
     conn.commit()
     return user
 

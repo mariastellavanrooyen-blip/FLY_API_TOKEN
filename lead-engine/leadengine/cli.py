@@ -5,6 +5,7 @@
   restore FILE  decrypt a backup into a new database file
   rescore       recalculate every ICP score
   status        print counts and what the worker is doing
+  unlock        clear login lockouts and show the saved usernames
   digest        send the daily email of top new leads now
   digest-test   send a test copy (doesn't change what the next daily email covers)
   digest-preview FILE   write the email as an HTML file instead of sending it
@@ -71,6 +72,20 @@ def status():
         print(f"Leads: {n}\nWorker heartbeat: {ws['heartbeat']}\nDoing: {ws['current']}\nLast backup: {ws['last_backup']}")
 
 
+def unlock():
+    with db.session() as conn:
+        db.init(conn)
+        conn.execute("DELETE FROM login_attempts")
+        conn.commit()
+        names = [r["username"] for r in conn.execute("SELECT username FROM users ORDER BY id")]
+    print("Login lockouts cleared.")
+    if names:
+        print("Saved username(s):", ", ".join(f'"{n}"' for n in names))
+        print("Capitals and spaces don't matter when you log in.")
+    else:
+        print("No login exists yet: run create-user.")
+
+
 def send_digest(test=False):
     r = digest.run(test=test)
     print("Sent" if r["sent"] else f"Not sent: {r['reason']}", {k: v for k, v in r.items() if k != "sent"})
@@ -86,7 +101,8 @@ def preview_digest(path: str):
 
 def main(argv=None):
     argv = argv or sys.argv[1:]
-    cmds = {"create-user": create_user, "backup": do_backup, "rescore": rescore, "status": status}
+    cmds = {"create-user": create_user, "backup": do_backup, "rescore": rescore, "status": status,
+            "unlock": unlock}
     if argv[:1] == ["digest-preview"] and len(argv) == 2:
         return preview_digest(argv[1])
     if argv[:1] in (["digest"], ["digest-test"]):
