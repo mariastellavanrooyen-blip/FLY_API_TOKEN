@@ -74,7 +74,12 @@ Every draft follows the Seamwise voice: no em dashes, no "hope you're well", one
 - **Copy**, **Open in email app** (opens your phone or laptop mail app, ready to send) and **Mark as sent** (sets the lead to *contacted* and adds a dated note).
 - Edit anything before sending; the engine never sends cold emails itself.
 - Firms on the do-not-contact list or excluded get no draft.
-- **Export CSV** includes `email_subject` and `email_body` columns for a mail merge.
+- **Download Excel** (Leads page) saves a workbook of the leads in the current filter, to upload to Claude:
+  - *Qualified leads*: active leads scoring 40 or more, best first, with contact details, why each was flagged and its cold email draft.
+  - *All leads*: everything in the filter.
+  - *Read me*: what the columns mean and a ready-made prompt to paste into Claude with the file.
+  - Firms on the do-not-contact list are never included. Text that looks like a spreadsheet formula is stored as plain text.
+- **CSV** has the same columns (`email_subject`, `email_body`) for a mail merge.
 - Set who signs the emails in the settings file: `OUTREACH_SENDER_NAME`, `OUTREACH_SENDER_TITLE`, `OUTREACH_SENDER_PHONE`, `OUTREACH_WEBSITE`. Until a name is set, drafts are signed "The Seamwise team".
 
 **POPIA:** send one approach per firm and follow up only if they reply. Anyone who answers "no thanks" goes on the do-not-contact list (button in the same dialog).

@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, backup, config, db, digest, metrics, outreach, scoring
+from . import auth, backup, config, db, digest, metrics, outreach, scoring, spreadsheet
 from .targets import SECTORS, TOWNS
 
 STATIC = Path(__file__).parent / "static"
@@ -246,28 +246,50 @@ def _csv_safe(v):
     return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
 
 
+def _export_rows(conn, q, status, sector, province, min_score, flag) -> list[dict]:
+    """Leads in the current dashboard filter, with reasons as text and the cold email draft added."""
+    where, args = _filters(q[:100], status, sector, province, min_score, flag)
+    rows = conn.execute(f"SELECT * FROM leads{where} ORDER BY icp_score DESC", args).fetchall()
+    out_rows = []
+    for r in rows:
+        d = dict(r)
+        out = _lead_out(r)
+        d["reasons"] = "; ".join(out["reasons"])
+        d["created_at"] = (d.get("created_at") or "")[:10]
+        blocked = d["status"] in ("excluded", "do_not_contact")
+        mail = None if blocked else outreach.draft(out)
+        d["email_subject"], d["email_body"] = (mail["subject"], mail["body"]) if mail else ("", "")
+        out_rows.append(d)
+    return out_rows
+
+
 @app.get("/api/export.csv")
 def export_csv(q: str = "", status: str = "", sector: str = "", province: str = "", min_score: int = 0,
                flag: str = "", sess=Depends(current_session), conn=Depends(get_conn)):
-    where, args = _filters(q[:100], status, sector, province, min_score, flag)
-    rows = conn.execute(f"SELECT * FROM leads{where} ORDER BY icp_score DESC", args).fetchall()
+    rows = _export_rows(conn, q, status, sector, province, min_score, flag)
     cols = ["company", "sector", "town", "province", "contact_name", "contact_role", "email", "email_type",
             "phone", "website", "rating", "review_count", "size_band", "icp_score", "reasons", "status",
             "notes", "created_at", "email_subject", "email_body"]
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(cols)
-    for r in rows:
-        d = dict(r)
-        out = _lead_out(r)
-        d["reasons"] = "; ".join(out["reasons"])
-        blocked = d["status"] in ("excluded", "do_not_contact")
-        mail = None if blocked else outreach.draft(out)
-        d["email_subject"], d["email_body"] = (mail["subject"], mail["body"]) if mail else ("", "")
+    for d in rows:
         w.writerow([_csv_safe(d[c]) for c in cols])
     db.audit(conn, sess["username"], "export", f"{len(rows)} rows")
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
                              headers={"Content-Disposition": 'attachment; filename="seamwise-leads.csv"'})
+
+
+@app.get("/api/export.xlsx")
+def export_xlsx(q: str = "", status: str = "", sector: str = "", province: str = "", min_score: int = 0,
+                flag: str = "", sess=Depends(current_session), conn=Depends(get_conn)):
+    rows = [d for d in _export_rows(conn, q, status, sector, province, min_score, flag)
+            if d["status"] != "do_not_contact"]  # opted-out firms never leave the dashboard
+    data = spreadsheet.build(rows)
+    db.audit(conn, sess["username"], "export_xlsx", f"{len(rows)} rows")
+    name = f"seamwise-leads-{db.now()[:10]}.xlsx"
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 # ---------- do not contact (POPIA opt-outs) ----------

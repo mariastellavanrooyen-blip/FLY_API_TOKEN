@@ -201,6 +201,37 @@ def test_csv_export_neutralises_formulas(client, conn):
     assert "'=HYPERLINK" in body
 
 
+def test_excel_export_for_claude(client, conn):
+    import io
+    from openpyxl import load_workbook
+    from leadengine import db
+    db.upsert_candidate(conn, {"source": "x", "company": "=HYPERLINK(\"evil\")", "sector": "Law firm", "town": "A"})
+    db.upsert_candidate(conn, {"source": "x", "company": "Mokoena Attorneys", "sector": "Law firm", "town": "Polokwane",
+                               "email": "info@mokoena.co.za", "phone": "015 123 4567"})
+    db.upsert_candidate(conn, {"source": "x", "company": "Opted Out Inc", "sector": "Law firm", "town": "B"})
+    conn.execute("UPDATE leads SET icp_score=72 WHERE company='Mokoena Attorneys'")
+    conn.execute("UPDATE leads SET status='do_not_contact' WHERE company='Opted Out Inc'")
+    conn.commit()
+    client.post("/api/login", json={"username": "maria", "password": "a-long-test-password",
+                                    "code": client.totp.now()})
+    r = client.get("/api/export.xlsx?status=do_not_contact")
+    assert r.status_code == 200
+    assert len(load_workbook(io.BytesIO(r.content))["All leads"]["A"]) == 1  # opted-out firms never exported
+    r = client.get("/api/export.xlsx")
+    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+    wb = load_workbook(io.BytesIO(r.content))
+    assert wb.sheetnames == ["Qualified leads", "All leads", "Read me"]
+    q = [[c.value for c in row] for row in wb["Qualified leads"].iter_rows()]
+    assert q[0][1] == "Company" and len(q) == 2
+    assert q[1][1] == "Mokoena Attorneys" and q[1][7] == "info@mokoena.co.za" and q[1][13] == 72
+    assert q[1][19]  # cold email draft included
+    companies = [row[1].value for row in wb["All leads"].iter_rows(min_row=2)]
+    assert "=HYPERLINK(\"evil\")" in companies and "Opted Out Inc" not in companies
+    evil = next(row[1] for row in wb["All leads"].iter_rows(min_row=2) if row[1].value.startswith("="))
+    assert evil.data_type == "s"  # stored as text, never run as a formula
+    assert "Prompt for Claude" in [c.value for c in wb["Read me"]["A"]]
+
+
 # ---------- backups ----------
 
 def test_backup_round_trip(conn, tmp_path, monkeypatch):

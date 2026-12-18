@@ -8,6 +8,14 @@ export LEAD_SETTINGS_FILE="$HOME/seamwise-settings.env"
 PY="$HOME/seamwise-venv/bin/python"
 say() { printf '\n\033[1;34m== %s ==\033[0m\n' "$1"; }
 
+say "Checking the engine's parts"
+# After a git pull, new parts (like the Excel export) may be needed. Already-installed parts are skipped.
+REQ="$(mktemp)"
+grep -v -e '^cryptography' -e '^uvicorn' "$APP/requirements.txt" > "$REQ"
+if "$HOME/seamwise-venv/bin/pip" install -q -r "$REQ" >/dev/null 2>&1; then echo "All parts installed."
+else echo "Couldn't check the parts (no internet?). Carrying on."; fi
+rm -f "$REQ"
+
 say "Restarting the engine"
 bash "$DIR/restart.sh" >/dev/null
 up=""

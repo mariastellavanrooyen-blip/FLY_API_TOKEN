@@ -266,6 +266,7 @@ $("#f-flag").addEventListener("click", (e) => {
 $("#prev").addEventListener("click", () => { state.page--; loadLeads(); });
 $("#next").addEventListener("click", () => { state.page++; loadLeads(); });
 $("#export").addEventListener("click", () => { location.href = "/api/export.csv?" + query(); });
+$("#export-xlsx").addEventListener("click", () => { location.href = "/api/export.xlsx?" + query(); });
 
 // ---------- views + system ----------
 function showView(view) {
