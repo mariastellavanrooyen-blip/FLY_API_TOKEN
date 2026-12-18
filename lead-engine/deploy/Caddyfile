@@ -1,0 +1,7 @@
+# Replace leads.seamwise.co.za with your own subdomain. Caddy gets and renews
+# the HTTPS certificate automatically.
+leads.seamwise.co.za {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy 127.0.0.1:8000
+}

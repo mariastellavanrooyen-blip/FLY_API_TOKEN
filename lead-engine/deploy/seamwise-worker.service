@@ -1,0 +1,22 @@
+[Unit]
+Description=Seamwise Lead Engine - always-on lead search
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=seamwise
+Group=seamwise
+WorkingDirectory=/opt/seamwise-leads
+EnvironmentFile=/etc/seamwise-leads.env
+ExecStart=/opt/seamwise-leads/venv/bin/python -m leadengine.worker
+Restart=always
+RestartSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/seamwise-leads
+MemoryMax=350M
+
+[Install]
+WantedBy=multi-user.target

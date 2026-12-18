@@ -1,0 +1,22 @@
+[Unit]
+Description=Seamwise Lead Engine - dashboard and API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=seamwise
+Group=seamwise
+WorkingDirectory=/opt/seamwise-leads
+EnvironmentFile=/etc/seamwise-leads.env
+ExecStart=/opt/seamwise-leads/venv/bin/uvicorn leadengine.app:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/seamwise-leads
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target
