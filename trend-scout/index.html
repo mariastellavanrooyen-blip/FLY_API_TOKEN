@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seamwise Trend Scout</title>
+<meta name="theme-color" content="#0f1216">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1216; --panel: #171b21; --panel-2: #1e232b; --line: #2b313b;
+    --text: #eef1f5; --muted: #9aa4b2; --blue: #1aa3ee; --blue-dim: #0f5f8c;
+    --ok: #47c98b; --warn: #f0b44c; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  body::before { content: ''; position: fixed; inset: auto 0 0 0; height: 260px; pointer-events: none; opacity: .35;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 200' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%231aa3ee' stroke-width='1' opacity='.6'%3E%3Cpath d='M0 150 C200 60 400 190 800 40'/%3E%3Cpath d='M0 170 C250 90 420 170 800 80'/%3E%3Cpath d='M0 120 C220 170 500 60 800 120'/%3E%3C/g%3E%3C/svg%3E") bottom/100% 100% no-repeat; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(15,18,22,.92); backdrop-filter: blur(8px); z-index: 5; flex-wrap: wrap; }
+  .logo { font-size: 20px; letter-spacing: .08em; }
+  .logo b { font-weight: 700; } .logo span { font-weight: 400; }
+  .logo small { display: block; font-size: 11px; letter-spacing: .18em; color: var(--blue); text-transform: uppercase; }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav button { background: none; border: 1px solid transparent; color: var(--muted); padding: 8px 14px; border-radius: 999px; font: inherit; cursor: pointer; }
+  nav button.active { color: var(--text); border-color: var(--blue); }
+  nav .count { background: var(--blue); color: #001; border-radius: 999px; font-size: 11px; padding: 0 6px; margin-left: 4px; font-weight: 700; }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 120px; position: relative; }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0 0 8px; }
+  h1 em { font-style: normal; color: var(--blue); }
+  h2 { font-size: 20px; margin: 32px 0 12px; }
+  h3 { margin: 0 0 6px; font-size: 17px; }
+  p.lead { color: var(--muted); max-width: 680px; margin-top: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .grid { display: grid; gap: 16px; }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  label.field { display: block; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  label.field > span { display: block; margin-bottom: 6px; font-weight: 500; color: var(--text); }
+  select, input[type=text], input[type=url], input[type=number], textarea { width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; }
+  textarea { min-height: 70px; resize: vertical; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { cursor: pointer; }
+  .chips input { display: none; }
+  .chips span { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; color: var(--muted); }
+  .chips input:checked + span { border-color: var(--blue); color: var(--text); background: rgba(26,163,238,.12); }
+  .btn { background: var(--blue); color: #00131f; border: 0; border-radius: 10px; padding: 11px 18px; font: inherit; font-weight: 700; cursor: pointer; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .btn.ghost { background: none; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  .btn.small { padding: 6px 12px; font-size: 13px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .note { font-size: 13px; color: var(--muted); }
+  .note.warn { color: var(--warn); }
+  .log { font-family: ui-monospace, monospace; font-size: 12.5px; color: var(--muted); max-height: 220px; overflow: auto; margin-top: 14px; }
+  .log div::before { content: '› '; color: var(--blue); }
+  .tag { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin: 0 4px 4px 0; }
+  .tag.blue { border-color: var(--blue-dim); color: var(--blue); }
+  .tag.rising { border-color: #2c6b4c; color: var(--ok); }
+  .tag.peaking { border-color: #7a5a1f; color: var(--warn); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .card .hook { font-size: 18px; font-weight: 700; line-height: 1.3; }
+  .card ol { margin: 0; padding-left: 20px; color: var(--text); font-size: 14px; }
+  .card ol li { margin-bottom: 4px; }
+  .card .caption { white-space: pre-wrap; background: var(--panel-2); border-radius: 10px; padding: 12px; font-size: 14px; }
+  .card .label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--blue); margin-top: 4px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .sources a { color: var(--blue); font-size: 13px; word-break: break-all; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filters select { width: auto; }
+  .status-sel { width: auto; padding: 5px 8px; font-size: 13px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--blue); color: #00131f; padding: 10px 18px; border-radius: 999px; font-weight: 700; opacity: 0; transition: opacity .2s; z-index: 20; }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  .history-item { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  @media print { header, nav, .no-print { display: none !important; } body { background: #fff; color: #000; } .card, .panel { border-color: #ccc; background: #fff; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>SEAM</b><span>WISE</span><small>Trend Scout</small></div>
+  <nav>
+    <button data-tab="research" class="active">Research</button>
+    <button data-tab="bank">Idea bank <span class="count" id="bankCount">0</span></button>
+    <button data-tab="library">Evergreen library</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</header>
+
+<main>
+  <!-- RESEARCH -->
+  <section id="tab-research">
+    <h1>What's moving <em>right now.</em></h1>
+    <p class="lead">Trend Scout searches the web for current platform trends, South African business and AI news, and the questions your audience is asking, then turns them into carousels, reels, posts and scripts that teach people what Seamwise does.</p>
+
+    <div class="panel">
+      <div class="grid two">
+        <div>
+          <label class="field"><span>Platforms</span>
+            <div class="chips" id="platforms">
+              <label><input type="checkbox" value="Instagram" checked><span>Instagram</span></label>
+              <label><input type="checkbox" value="LinkedIn" checked><span>LinkedIn</span></label>
+              <label><input type="checkbox" value="TikTok"><span>TikTok</span></label>
+              <label><input type="checkbox" value="Facebook"><span>Facebook</span></label>
+              <label><input type="checkbox" value="YouTube Shorts"><span>YouTube Shorts</span></label>
+            </div>
+          </label>
+          <label class="field"><span>Formats</span>
+            <div class="chips" id="formats">
+              <label><input type="checkbox" value="carousel" checked><span>Carousels</span></label>
+              <label><input type="checkbox" value="reel" checked><span>Reels / short video</span></label>
+              <label><input type="checkbox" value="static-image" checked><span>Static images</span></label>
+              <label><input type="checkbox" value="talking-head"><span>Talking head</span></label>
+              <label><input type="checkbox" value="linkedin-document"><span>LinkedIn documents</span></label>
+              <label><input type="checkbox" value="infographic"><span>Infographics</span></label>
+              <label><input type="checkbox" value="story"><span>Stories</span></label>
+            </div>
+          </label>
+          <label class="field"><span>Main goal</span>
+            <select id="goal">
+              <option>Grow followers and educate</option>
+              <option>Educate on what we do</option>
+              <option>Build awareness of Seamwise</option>
+              <option>Generate leads for the free systems check</option>
+            </select>
+          </label>
+        </div>
+        <div>
+          <label class="field"><span>Service to focus on</span>
+            <select id="service">
+              <option value="">All services (a mix)</option>
+              <option>Systems integration</option>
+              <option>Workflow automation</option>
+              <option>Data management and dashboards</option>
+              <option>AI assistants and agents</option>
+              <option>Website development</option>
+              <option>Custom software and internal tools</option>
+              <option>Systems & Data Audit (founding-client offer)</option>
+              <option>AI Ops retainer</option>
+              <option>POPIA and data safety with AI</option>
+            </select>
+          </label>
+          <label class="field"><span>Audience / industry</span>
+            <select id="audience">
+              <option value="">South African SME owners and managers (general)</option>
+              <option>Dental and medical practices</option>
+              <option>Law firms and legal practices</option>
+              <option>Trades and contractors</option>
+              <option>Boutique hotels, lodges and hospitality</option>
+              <option>Professional services (accounting, consulting, agencies)</option>
+              <option>Medium-to-large companies with heavy project pipelines</option>
+              <option>Manufacturing</option>
+            </select>
+          </label>
+          <label class="field"><span>Number of ideas</span>
+            <input type="number" id="ideaCount" min="3" max="15" value="8">
+          </label>
+        </div>
+      </div>
+      <label class="field"><span>Anything else? (optional)</span>
+        <textarea id="notes" placeholder="e.g. Planning January content, back-to-work theme. Want one series we can run weekly."></textarea>
+      </label>
+      <div class="row">
+        <button class="btn" id="runBtn">Research trends and build ideas</button>
+        <button class="btn ghost" id="promptBtn" title="Copy a ready-made prompt to paste into Claude">Copy research prompt</button>
+        <span class="note" id="backendNote"></span>
+      </div>
+      <div class="log hidden" id="log"></div>
+    </div>
+
+    <div id="report"></div>
+
+    <div id="historyWrap" class="hidden">
+      <h2>Past research</h2>
+      <div class="panel" id="history"></div>
+    </div>
+  </section>
+
+  <!-- IDEA BANK -->
+  <section id="tab-bank" class="hidden">
+    <h1>Idea <em>bank.</em></h1>
+    <p class="lead">Ideas you've saved from research and the evergreen library. Move them through your content pipeline and export them for your content system.</p>
+    <div class="filters no-print">
+      <select id="fStatus"><option value="">All stages</option></select>
+      <select id="fFormat"><option value="">All formats</option></select>
+      <select id="fPillar"><option value="">All pillars</option></select>
+      <button class="btn ghost small" id="expCsv">Export CSV</button>
+      <button class="btn ghost small" id="expMd">Export Markdown</button>
+      <button class="btn ghost small" id="expJson">Export JSON</button>
+      <button class="btn ghost small" onclick="window.print()">Print</button>
+    </div>
+    <div class="grid two" id="bank"></div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="tab-library" class="hidden">
+    <h1>Evergreen <em>library.</em></h1>
+    <p class="lead">Ready-to-make ideas drawn straight from the Seamwise brochure and Product Mastery module. These work any time, with no research needed.</p>
+    <div class="grid two" id="library"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="hidden">
+    <h1><em>Settings.</em></h1>
+    <div class="panel">
+      <label class="field"><span>Backend URL</span>
+        <input type="url" id="backendUrl" placeholder="https://your-app.fly.dev">
+      </label>
+      <p class="note">Live research needs the small server in this project's <code>server/</code> folder (the same one Burrow &amp; Brief uses), deployed to Fly.io with your Anthropic API key, or running on your laptop at <code>http://localhost:8080</code>. Without it, use the evergreen library or the <b>Copy research prompt</b> button and paste the prompt into Claude.</p>
+      <div class="row">
+        <button class="btn" id="saveUrl">Save</button>
+        <button class="btn ghost" id="testUrl">Test connection</button>
+        <span class="note" id="testResult"></span>
+      </div>
+    </div>
+    <h2>Your data</h2>
+    <div class="panel">
+      <p class="note">Your idea bank and research history are stored only in this browser.</p>
+      <div class="row">
+        <button class="btn ghost" id="backup">Download backup</button>
+        <label class="btn ghost">Restore backup<input type="file" id="restore" accept="application/json" class="hidden"></label>
+        <button class="btn ghost" id="clearAll">Clear everything</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="ideas.js"></script>
+<script>
+const $ = (s) => document.querySelector(s)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const STAGES = ['Idea', 'Drafting', 'Designed', 'Scheduled', 'Posted']
+const store = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem('seamwise-scout:' + k)) ?? d } catch { return d } },
+  set: (k, v) => localStorage.setItem('seamwise-scout:' + k, JSON.stringify(v)),
+}
+let bank = store.get('bank', [])
+let history = store.get('history', [])
+let current = null
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1800) }
+function backendUrl() { return (store.get('backend', '') || '').replace(/\/+$/, '') }
+
+// ---------- tabs ----------
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x === b))
+  document.querySelectorAll('main > section').forEach((s) => s.classList.toggle('hidden', s.id !== 'tab-' + b.dataset.tab))
+  if (b.dataset.tab === 'bank') renderBank()
+  window.scrollTo(0, 0)
+}))
+
+// ---------- brief ----------
+function readBrief() {
+  const checked = (id) => [...document.querySelectorAll(`#${id} input:checked`)].map((i) => i.value)
+  return {
+    platforms: checked('platforms'), formats: checked('formats'),
+    goal: $('#goal').value, service: $('#service').value, audience: $('#audience').value,
+    ideaCount: Number($('#ideaCount').value) || 8, notes: $('#notes').value.trim(),
+  }
+}
+
+function updateBackendNote() {
+  $('#backendNote').textContent = backendUrl() ? '' : 'No backend set yet: add one in Settings, or copy the prompt into Claude.'
+  $('#backendNote').className = 'note' + (backendUrl() ? '' : ' warn')
+}
+
+// ---------- research ----------
+$('#runBtn').addEventListener('click', async () => {
+  const url = backendUrl()
+  if (!url) { toast('Add your backend URL in Settings first'); return }
+  const btn = $('#runBtn'); const log = $('#log')
+  btn.disabled = true; btn.textContent = 'Researching… (1 to 3 minutes)'
+  log.classList.remove('hidden'); log.innerHTML = ''
+  const addLog = (m) => { const d = document.createElement('div'); d.textContent = m; log.appendChild(d); log.scrollTop = log.scrollHeight }
+  const brief = readBrief()
+  try {
+    const res = await fetch(url + '/api/trend-scout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(brief) })
+    if (!res.ok || !res.body) throw new Error('Backend replied ' + res.status)
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ''; let done = false
+    while (!done) {
+      const chunk = await reader.read(); done = chunk.done
+      buf += dec.decode(chunk.value || new Uint8Array(), { stream: !done })
+      let i
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1)
+        if (!line) continue
+        const evt = JSON.parse(line)
+        if (evt.type === 'status') addLog(evt.message)
+        else if (evt.type === 'error') throw new Error(evt.error)
+        else if (evt.type === 'result') {
+          current = { ...evt.report, brief, id: 'r' + Date.now() }
+          history.unshift(current); history = history.slice(0, 12); store.set('history', history)
+          addLog('Done. ' + current.ideas.length + ' ideas ready.')
+          renderReport(current); renderHistory()
+        }
+      }
+    }
+  } catch (err) {
+    addLog('Error: ' + err.message)
+    toast('Research failed, see the log')
+  } finally {
+    btn.disabled = false; btn.textContent = 'Research trends and build ideas'
+  }
+})
+
+function ideaCard(idea, actions) {
+  const hashtags = (idea.hashtags || []).join(' ')
+  return `<article class="card">
+    <div>${[idea.format, idea.platform, idea.pillar, idea.goal, idea.effort].filter(Boolean).map((t, n) => `<span class="tag${n === 0 ? ' blue' : ''}">${esc(t)}</span>`).join('')}</div>
+    <h3>${esc(idea.title)}</h3>
+    <div class="hook">“${esc(idea.hook)}”</div>
+    <div class="note">Teaches: <b>${esc(idea.service)}</b>${idea.trendLink && idea.trendLink !== 'evergreen' ? `<br>Why now: ${esc(idea.trendLink)}` : ''}</div>
+    <details><summary>${idea.format === 'reel' || idea.format === 'talking-head' ? 'Script / scenes' : 'Slides / layout'} (${(idea.outline || []).length})</summary><ol>${(idea.outline || []).map((o) => `<li>${esc(o)}</li>`).join('')}</ol></details>
+    <details><summary>Caption &amp; CTA</summary><div class="caption">${esc(idea.caption)}\n\n${esc(idea.cta)}\n\n${esc(hashtags)}</div></details>
+    <details><summary>Visual direction</summary><p class="note">${esc(idea.visualDirection)}</p></details>
+    <div class="row no-print">${actions}</div>
+  </article>`
+}
+
+function renderReport(r) {
+  const el = $('#report')
+  const trends = (r.trends || []).map((t) => `<article class="card">
+      <div><span class="tag blue">${esc(t.type)}</span><span class="tag ${esc(t.momentum)}">${esc(t.momentum)}</span></div>
+      <h3>${esc(t.title)}</h3>
+      <p class="note" style="margin:0">${esc(t.whatsHappening)}</p>
+      <div class="label">Why it matters for Seamwise</div>
+      <p style="margin:0;font-size:14px">${esc(t.whyItMattersForSeamwise)}</p>
+      <div class="sources">${(t.sourceUrls || []).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 70))}</a>`).join('<br>')}</div>
+    </article>`).join('')
+  el.innerHTML = `
+    <h2>Summary <span class="note">· ${new Date(r.createdAt).toLocaleString()}</span></h2>
+    <div class="panel"><p style="margin:0">${esc(r.summary)}</p>
+      <div class="row no-print" style="margin-top:14px">
+        <button class="btn small" id="saveAll">Save all ideas to bank</button>
+        <button class="btn ghost small" id="expReport">Download this report (Markdown)</button>
+      </div></div>
+    <h2>Trends</h2><div class="grid two">${trends}</div>
+    <h2>What your audience is asking</h2>
+    <div class="panel"><ul style="margin:0">${(r.audienceQuestions || []).map((q) => `<li>${esc(q)}</li>`).join('')}</ul></div>
+    <h2>Content ideas</h2>
+    <div class="grid two">${(r.ideas || []).map((idea, n) => ideaCard(idea, `<button class="btn small" data-save="${n}">Save to bank</button><button class="btn ghost small" data-copy="${n}">Copy</button>`)).join('')}</div>
+    ${(r.sources || []).length ? `<h2>All sources</h2><div class="panel sources">${r.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.age ? ` <span class="note">(${esc(s.age)})</span>` : ''}`).join('<br>')}</div>` : ''}`
+  el.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => { saveIdea(r.ideas[b.dataset.save], r.id); b.textContent = 'Saved'; b.disabled = true }))
+  el.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => copyText(ideaToMarkdown(r.ideas[b.dataset.copy]))))
+  $('#saveAll').addEventListener('click', () => { r.ideas.forEach((i) => saveIdea(i, r.id, true)); toast(r.ideas.length + ' ideas saved') })
+  $('#expReport').addEventListener('click', () => download(`seamwise-trends-${r.createdAt.slice(0, 10)}.md`, reportToMarkdown(r), 'text/markdown'))
+  el.scrollIntoView({ behavior: 'smooth' })
+}
+
+function renderHistory() {
+  $('#historyWrap').classList.toggle('hidden', !history.length)
+  $('#history').innerHTML = history.map((h, n) => `<div class="history-item"><div><b>${new Date(h.createdAt).toLocaleDateString()}</b> <span class="note">${esc(h.brief?.service || 'All services')} · ${esc(h.brief?.audience || 'SA SMEs')} · ${h.ideas.length} ideas</span></div><button class="btn ghost small" data-open="${n}">Open</button></div>`).join('')
+  document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { current = history[b.dataset.open]; renderReport(current) }))
+}
+
+// ---------- idea bank ----------
+function saveIdea(idea, source, quiet) {
+  bank.unshift({ ...idea, id: 'i' + Date.now() + Math.random().toString(36).slice(2, 6), source: source || 'library', status: 'Idea', savedAt: new Date().toISOString() })
+  store.set('bank', bank); updateCount(); if (!quiet) toast('Saved to idea bank')
+}
+function updateCount() { $('#bankCount').textContent = bank.length }
+
+function fillFilter(sel, values) {
+  const cur = sel.value; const first = sel.options[0].outerHTML
+  sel.innerHTML = first + [...new Set(values)].filter(Boolean).sort().map((v) => `<option>${esc(v)}</option>`).join('')
+  sel.value = cur
+}
+function filteredBank() {
+  return bank.filter((i) => (!$('#fStatus').value || i.status === $('#fStatus').value) && (!$('#fFormat').value || i.format === $('#fFormat').value) && (!$('#fPillar').value || i.pillar === $('#fPillar').value))
+}
+function renderBank() {
+  fillFilter($('#fStatus'), STAGES); fillFilter($('#fFormat'), bank.map((i) => i.format)); fillFilter($('#fPillar'), bank.map((i) => i.pillar))
+  const list = filteredBank()
+  $('#bank').innerHTML = list.length ? list.map((i) => ideaCard(i, `
+    <select class="status-sel" data-status="${i.id}">${STAGES.map((s) => `<option ${s === i.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <button class="btn ghost small" data-bcopy="${i.id}">Copy</button>
+    <button class="btn ghost small" data-del="${i.id}">Remove</button>`)).join('')
+    : '<div class="empty">Nothing here yet. Save ideas from a research run or the evergreen library.</div>'
+  document.querySelectorAll('[data-status]').forEach((s) => s.addEventListener('change', () => { bank.find((i) => i.id === s.dataset.status).status = s.value; store.set('bank', bank) }))
+  document.querySelectorAll('[data-bcopy]').forEach((b) => b.addEventListener('click', () => copyText(ideaToMarkdown(bank.find((i) => i.id === b.dataset.bcopy)))))
+  document.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { bank = bank.filter((i) => i.id !== b.dataset.del); store.set('bank', bank); updateCount(); renderBank() }))
+}
+['#fStatus', '#fFormat', '#fPillar'].forEach((s) => $(s).addEventListener('change', renderBank))
+
+// ---------- library ----------
+function renderLibrary() {
+  const lib = window.SEAMWISE_EVERGREEN || []
+  $('#library').innerHTML = lib.map((idea, n) => ideaCard(idea, `<button class="btn small" data-lsave="${n}">Save to bank</button><button class="btn ghost small" data-lcopy="${n}">Copy</button>`)).join('')
+  document.querySelectorAll('[data-lsave]').forEach((b) => b.addEventListener('click', () => { saveIdea(lib[b.dataset.lsave], 'library'); b.textContent = 'Saved'; b.disabled = true }))
+  document.querySelectorAll('[data-lcopy]').forEach((b) => b.addEventListener('click', () => copyText(ideaToMarkdown(lib[b.dataset.lcopy]))))
+}
+
+// ---------- export helpers ----------
+function ideaToMarkdown(i) {
+  return `## ${i.title}\n**Format:** ${i.format} · **Platform:** ${i.platform} · **Pillar:** ${i.pillar} · **Goal:** ${i.goal}\n**Teaches:** ${i.service}\n**Why now:** ${i.trendLink}\n\n**Hook:** ${i.hook}\n\n**Outline:**\n${(i.outline || []).map((o, n) => `${n + 1}. ${o}`).join('\n')}\n\n**Caption:**\n${i.caption}\n\n**CTA:** ${i.cta}\n**Hashtags:** ${(i.hashtags || []).join(' ')}\n\n**Visual direction:** ${i.visualDirection}\n`
+}
+function reportToMarkdown(r) {
+  return `# Seamwise Trend Scout · ${r.createdAt.slice(0, 10)}\n\n${r.summary}\n\n# Trends\n\n` +
+    r.trends.map((t) => `## ${t.title} (${t.type}, ${t.momentum})\n${t.whatsHappening}\n\n**Why it matters:** ${t.whyItMattersForSeamwise}\n\nSources: ${(t.sourceUrls || []).join(', ')}\n`).join('\n') +
+    `\n# Audience questions\n\n${r.audienceQuestions.map((q) => `- ${q}`).join('\n')}\n\n# Content ideas\n\n${r.ideas.map(ideaToMarkdown).join('\n---\n\n')}`
+}
+function csvCell(v) { const s = Array.isArray(v) ? v.join(' | ') : String(v ?? ''); return '"' + s.replace(/"/g, '""') + '"' }
+function bankToCsv(list) {
+  const cols = ['status', 'title', 'format', 'platform', 'pillar', 'service', 'goal', 'trendLink', 'hook', 'outline', 'caption', 'cta', 'hashtags', 'visualDirection', 'effort', 'savedAt']
+  return [cols.join(','), ...list.map((i) => cols.map((c) => csvCell(i[c])).join(','))].join('\n')
+}
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('Copied') } catch { toast('Copy failed') } }
+const today = () => new Date().toISOString().slice(0, 10)
+$('#expCsv').addEventListener('click', () => download(`seamwise-ideas-${today()}.csv`, bankToCsv(filteredBank()), 'text/csv'))
+$('#expMd').addEventListener('click', () => download(`seamwise-ideas-${today()}.md`, filteredBank().map(ideaToMarkdown).join('\n---\n\n'), 'text/markdown'))
+$('#expJson').addEventListener('click', () => download(`seamwise-ideas-${today()}.json`, JSON.stringify(filteredBank(), null, 2), 'application/json'))
+
+// ---------- copy-paste prompt (works without the backend) ----------
+$('#promptBtn').addEventListener('click', () => {
+  const b = readBrief()
+  copyText(`You are Seamwise's market and trend research analyst and content strategist. Search the web for what is trending right now (last 90 days, South African sources where possible) and turn it into content that grows Seamwise's following and educates business owners.
+
+ABOUT SEAMWISE
+"Your systems, connected." AI and systems integration for South African businesses that have outgrown copy-and-paste. Most businesses don't need more software; they need it connected. We connect the website, CRM, accounting, email and WhatsApp a business already uses, automate the repetitive work and add practical AI with a person always in the loop. Four layers: data, integration, automation, AI (AI only works when the layers below are sound).
+Services (excl. VAT): Systems integration from R30,000 · Workflow automation from R25,000 · Data management and dashboards from R25,000 · AI assistants and agents from R35,000 (always human sign-off) · Website development from R18,000 · Custom software and internal tools from R45,000.
+Packages: Systems & Data Audit R19,000 (founding-client price R9,500 for the first three), credited against the build · Full Systems Transformation from R95,000 · AI Ops retainer from R15,000 a month.
+Process: free 20-minute systems check, audit, fixed-scope build in 2 to 6 weeks, ongoing support. Built in the client's own accounts, fully documented, POPIA-compliant, business-grade AI only, no lock-in.
+Worked examples: dental practice (one CRM, instant booking replies, automatic recalls), law firm (FICA portal and reminders, clean records), trades business (quotes become jobs and invoices automatically), boutique lodge (WhatsApp guest assistant, review replies drafted for approval).
+CTA: Book a free 20-minute systems check.
+
+BRIEF
+Platforms: ${b.platforms.join(', ')}
+Formats: ${b.formats.join(', ')}
+Focus service: ${b.service || 'all services'}
+Audience: ${b.audience || 'South African SME owners and managers'}
+Goal: ${b.goal}
+Ideas: ${b.ideaCount}
+${b.notes ? 'Notes: ' + b.notes : ''}
+
+DELIVER
+1. A short summary of what's moving now.
+2. 5 to 8 trends (platform/format, industry news, audience conversations, seasonal moments), each with what's happening, why it matters for Seamwise, momentum, and source links.
+3. Real questions the audience is asking.
+4. ${b.ideaCount} content ideas, each with: title, format, platform, pillar, service it teaches, trend it rides, hook, slide-by-slide or scene-by-scene outline, ready-to-post caption, CTA, hashtags, visual direction, effort level.
+
+VOICE
+Specialist and peer-level, articulate, straightforward, friendly. No em dashes, never the word "love", no hype words or generic openers. Close with lines like "Let's find time to walk through this properly." Visuals in Seamwise's look (charcoal, one signature blue, flowing connection lines) with real South African workplaces; never glowing brains, robots, binary code or lightbulbs. Do not invent statistics.`)
+})
+
+// ---------- settings ----------
+$('#backendUrl').value = store.get('backend', '')
+$('#saveUrl').addEventListener('click', () => { store.set('backend', $('#backendUrl').value.trim()); updateBackendNote(); toast('Saved') })
+$('#testUrl').addEventListener('click', async () => {
+  const url = $('#backendUrl').value.trim().replace(/\/+$/, '')
+  $('#testResult').textContent = 'Testing…'
+  try { const r = await fetch(url + '/api/health'); const j = await r.json(); $('#testResult').textContent = j.ok ? 'Connected ✓' : 'Unexpected reply' }
+  catch { $('#testResult').textContent = 'Could not reach it' }
+})
+$('#backup').addEventListener('click', () => download(`seamwise-scout-backup-${today()}.json`, JSON.stringify({ bank, history }, null, 2), 'application/json'))
+$('#restore').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return
+  try { const d = JSON.parse(await f.text()); bank = d.bank || []; history = d.history || []; store.set('bank', bank); store.set('history', history); updateCount(); renderHistory(); toast('Restored') }
+  catch { toast('That file could not be read') }
+})
+$('#clearAll').addEventListener('click', () => { if (confirm('Delete your idea bank and research history from this browser?')) { bank = []; history = []; store.set('bank', bank); store.set('history', history); updateCount(); renderHistory(); $('#report').innerHTML = ''; toast('Cleared') } })
+
+// ---------- start ----------
+updateCount(); updateBackendNote(); renderLibrary(); renderHistory()
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
+</script>
+</body>
+</html>

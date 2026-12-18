@@ -1,4 +1,4 @@
-name: Deploy frontend + Book Nook + Tend + Abide + Dawn's Book to GitHub Pages
+name: Deploy frontend + Book Nook + Tend + Abide + Dawn's Book + Trend Scout to GitHub Pages
 
 on:
   # Manual only — Maria chose to run the app locally instead of via GitHub
@@ -60,6 +60,11 @@ jobs:
           mkdir -p frontend/dist/dawns-book/img
           cp dawns-book/index.html dawns-book/sw.js dawns-book/manifest.webmanifest dawns-book/*.png frontend/dist/dawns-book/
           cp dawns-book/img/*.jpg frontend/dist/dawns-book/img/
+
+      - name: Add Seamwise Trend Scout (served at /trend-scout/)
+        run: |
+          mkdir -p frontend/dist/trend-scout
+          cp trend-scout/index.html trend-scout/ideas.js trend-scout/sw.js trend-scout/manifest.webmanifest trend-scout/*.png frontend/dist/trend-scout/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

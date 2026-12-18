@@ -53,6 +53,18 @@ A keepsake baby book and Bible companion for Michaela and baby Dawn: photo album
 letters, Daily Word and a prayer journal. It lives in [`dawns-book/`](dawns-book/README.md).
 Use it at `/FLY_API_TOKEN/dawns-book/` once GitHub Pages is deployed.
 
+## 📈 Seamwise Trend Scout: market and trend research bot
+
+A research bot for Seamwise's marketing. It searches the web for current platform trends, South African business,
+AI and POPIA news, and the questions your audience is asking, then turns what it finds into ready-to-make content
+ideas: carousels, reels, static posts, talking-head scripts and LinkedIn documents, each with a hook, slide or
+scene outline, caption, CTA, hashtags and visual direction. It knows every Seamwise service, price and worked example
+from the brochure and the Product Mastery module, and writes in the Seamwise voice.
+
+It lives in [`trend-scout/`](trend-scout/README.md). Live research uses the `POST /api/trend-scout` endpoint in
+`server/` (deploy it as described below, then paste its URL into Trend Scout's Settings). Without the server, the
+evergreen library (20 ready ideas) and the **Copy research prompt** button still work.
+
 ## Features
 
 - **Dashboard** — upcoming assignments, today's habits, goals in progress, your burrow at a glance, tip of the day

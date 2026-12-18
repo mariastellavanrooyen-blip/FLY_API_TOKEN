@@ -1,6 +1,7 @@
 import express from 'express'
 import cors from 'cors'
 import { generateNotesAndQuiz, chatReply, describeImage } from './lib/anthropic.js'
+import { runTrendScout } from './lib/trendScout.js'
 
 const app = express()
 const PORT = process.env.PORT || 8080
@@ -57,6 +58,29 @@ app.post('/api/describe-image', async (req, res) => {
   } catch (err) {
     console.error('describe-image error:', err)
     res.status(502).json({ error: 'Could not read this image right now. Please try again.' })
+  }
+})
+
+// Seamwise Trend Scout. Research takes a minute or two, so the reply is
+// streamed as newline-delimited JSON: {type:'status'} lines while it works,
+// then one {type:'result'} or {type:'error'} line.
+app.post('/api/trend-scout', async (req, res) => {
+  const brief = req.body || {}
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-cache')
+  res.flushHeaders?.()
+  const send = (obj) => res.write(JSON.stringify(obj) + '\n')
+  const heartbeat = setInterval(() => send({ type: 'ping' }), 15000)
+  send({ type: 'status', message: 'Starting research' })
+  try {
+    const report = await runTrendScout(brief, (message) => send({ type: 'status', message }))
+    send({ type: 'result', report })
+  } catch (err) {
+    console.error('trend-scout error:', err)
+    send({ type: 'error', error: err?.message || 'The research could not finish. Please try again.' })
+  } finally {
+    clearInterval(heartbeat)
+    res.end()
   }
 })
 
