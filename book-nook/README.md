@@ -33,8 +33,6 @@ Your books are kept separately for each browser and device, so use **Download ba
    stars, format (book / audiobook / e-reader), title, author, genre, pages, release date, summary, favourite quotes,
    my thoughts, final thoughts (Loved it … Not for me) and a mood board. Everything saves as you type.
    - **✨ Write summary** looks the book up online (Google Books, then Open Library) and uses its published description.
-     If you add your AI helper's address under *Settings & Backup → AI helper*, the summary is written by AI instead
-     (the helper's `/api/book-summary` endpoint in `server/`).
    - **✨ Find pictures** searches free Creative Commons photos (Openverse) that match the book's mood; tap one to pin it.
      The photographer is credited under each picture. **＋ My photo** adds your own.
    The stats bar across the top shows totals, average stars and your top genre.
