@@ -132,3 +132,59 @@ export async function chatReply({ message, history = [], moduleContext }) {
   const block = response.content.find((b) => b.type === 'text')
   return block ? block.text : "Sorry, I couldn't come up with a reply just then — try asking again."
 }
+
+const BOOK_SUMMARY_SCHEMA = {
+  type: 'object',
+  properties: {
+    known: {
+      type: 'boolean',
+      description: 'True only if you recognise this specific book or a description was supplied.',
+    },
+    summary: {
+      type: 'string',
+      description: 'A spoiler-free summary of 90-150 words, warm and readable, for a reading journal. Empty if unknown.',
+    },
+    genre: { type: 'string', description: 'One short genre label, e.g. "Romance" or "Historical fiction".' },
+    moodKeywords: {
+      type: 'array',
+      items: { type: 'string' },
+      description: '3-6 short, concrete photo-search phrases that capture the look and feel of the book (places, objects, weather, colours), e.g. "misty moors", "candlelit library". No character names.',
+    },
+  },
+  required: ['known', 'summary', 'genre', 'moodKeywords'],
+  additionalProperties: false,
+}
+
+export async function summarizeBook({ title, author, description }) {
+  const response = await client.messages.create({
+    model: MODEL,
+    max_tokens: 2000,
+    system:
+      'You write short, spoiler-free book summaries for a personal reading journal. Be accurate: if a ' +
+      'publisher description is supplied, base the summary on it. If no description is supplied and you do ' +
+      'not recognise the book, set "known" to false and leave "summary" empty rather than inventing a plot.',
+    messages: [
+      {
+        role: 'user',
+        content:
+          `Title: ${title}\nAuthor: ${author || 'unknown'}\n` +
+          (description ? `\nPublished description:\n---\n${description}\n---\n` : '\nNo description was supplied.\n') +
+          '\nWrite the journal summary, a genre label and photo-search mood phrases for a mood board.',
+      },
+    ],
+    output_config: {
+      format: { type: 'json_schema', schema: BOOK_SUMMARY_SCHEMA },
+    },
+  })
+
+  if (response.stop_reason === 'refusal') throw new Error('The model declined to summarise this book')
+  const block = response.content.find((b) => b.type === 'text')
+  if (!block) throw new Error('No structured response returned by the model')
+  const parsed = JSON.parse(block.text)
+  if (!parsed.known || !parsed.summary) return { summary: '', genre: '', moodKeywords: [] }
+  return {
+    summary: parsed.summary,
+    genre: parsed.genre || '',
+    moodKeywords: (parsed.moodKeywords || []).slice(0, 6),
+  }
+}
