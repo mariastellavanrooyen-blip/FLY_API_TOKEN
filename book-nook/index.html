@@ -864,33 +864,19 @@ async function lookUpBook(b) {
   }
   return out;
 }
-async function askAI(b, description) {
-  const base = (state.settings.aiUrl || '').trim().replace(/\/+$/, '');
-  if (!base) return null;
-  try {
-    const r = await fetch(`${base}/api/book-summary`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: b.title, author: b.author || '', description: description || '' }) });
-    if (!r.ok) return null;
-    const d = await r.json();
-    return d && d.summary ? d : null;
-  } catch (e) { return null; }
-}
 async function rvSummarise() {
   const b = outBook(); if (!b) return;
   const btn = $('[data-action=rv-summarise]'), status = $('#rv-sum-status');
   if (b.summary && !confirm('Replace the summary you have now?')) return;
   btn.disabled = true; status.textContent = 'Looking up the book…';
   const info = await lookUpBook(b);
-  if (state.settings.aiUrl) status.textContent = 'Asking the AI helper…';
-  const ai = await askAI(b, info.description);
   if (!bookOut || bookOut.id !== b.id) return;
   btn.disabled = false;
-  if (ai) { b.summary = ai.summary; b.summarySource = 'ai'; if (Array.isArray(ai.moodKeywords)) b.moodKeywords = ai.moodKeywords.slice(0, 6); if (ai.genre && !b.genre) b.genre = ai.genre; }
-  else if (info.description) { b.summary = trimText(info.description); b.summarySource = info.source; }
+  if (info.description) { b.summary = trimText(info.description); b.summarySource = info.source; }
   if (info.releaseDate && !b.releaseDate) b.releaseDate = info.releaseDate;
   if (info.pages && !b.pages) b.pages = info.pages;
   if (info.genre && !b.genre) b.genre = info.genre;
-  if (!ai && !info.description) {
+  if (!info.description) {
     status.textContent = navigator.onLine === false ? 'You’re offline — connect to the internet and try again.' : 'Couldn’t find a description for this book online. You can write your own.';
     await rvSave(b); return;
   }
@@ -898,7 +884,7 @@ async function rvSummarise() {
   $('#rv-summary-wrap').innerHTML = rvSummaryHTML(b);
   btn.textContent = '✨ Rewrite summary';
   ['genre', 'pages', 'releaseDate'].forEach(k => { const i = $(`[data-rv-field=${k}]`); if (i && !i.value && b[k]) i.value = b[k]; });
-  status.textContent = state.settings.aiUrl && !ai ? 'The AI helper didn’t answer, so this is the book’s published description.' : '✓ Done';
+  status.textContent = '✓ Done';
   if (!(b.mood || []).length && !$('#rv-pic-results')) rvFindPics();
 }
 const MOOD_WORDS = [
@@ -920,7 +906,6 @@ function summaryWords(text) {
   return counts.sort((x, y) => y[1] - x[1]).slice(0, 3).map(([w]) => w);
 }
 function moodQuery(b) {
-  if (b.moodKeywords && b.moodKeywords.length) return b.moodKeywords.slice(0, 3).join(' ');
   const words = summaryWords(b.summary);
   if (words.length) return words.join(' ');
   const hit = MOOD_WORDS.find(([re]) => re.test(b.genre || '')) || MOOD_WORDS.slice(0, 9).find(([re]) => re.test(b.summary || ''));
@@ -962,7 +947,7 @@ function rvStarsHTML(b) {
   return [1, 2, 3, 4, 5].map(n => `<button type="button" class="${n <= (b.rating || 0) ? 'on' : ''}" data-action="rv-star" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" aria-pressed="${n <= (b.rating || 0)}">★</button>`).join('');
 }
 function rvSummaryHTML(b) {
-  const src = { ai: 'Written by AI from what’s known about the book — check it reads right.', google: 'From the book’s published description (Google Books).', openlibrary: 'From the book’s description (Open Library).', me: '' }[b.summarySource || 'me'];
+  const src = { google: 'From the book’s published description (Google Books).', openlibrary: 'From the book’s description (Open Library).', me: '' }[b.summarySource || 'me'];
   return `<textarea id="rv-summary" data-rv-field="summary" rows="4" placeholder="What’s it about? Write a few lines, or tap ✨ Write summary.">${esc(b.summary || '')}</textarea>
     ${src ? `<div class="rv-src">✨ ${src}</div>` : ''}`;
 }
@@ -1423,16 +1408,6 @@ function renderKeep() {
         </div>
       </div>
     </div>
-    <div class="divider">AI HELPER (OPTIONAL)</div>
-    <div class="goal">
-      <p class="muted" style="margin-top:0">On a book review, <b>✨ Write summary</b> uses the book’s published description. To have AI write the summary instead, paste the web address of your AI helper here (the same one Burrow &amp; Brief uses). Leave it empty if you don’t have one.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input id="ai-url" type="url" placeholder="https://your-helper.fly.dev" value="${esc(S.aiUrl || '')}" style="flex:1;min-width:200px" aria-label="AI helper web address">
-        <button class="btn" data-action="save-ai">Save</button>
-        <button class="btn ghost" data-action="test-ai">Test</button>
-      </div>
-      <p id="ai-status" class="muted" style="margin-bottom:0" aria-live="polite"></p>
-    </div>
     <div class="divider">INSTALL AS AN APP</div>
     <div class="goal">${installHTML()}</div>
     <div class="divider">GOOD TO KNOW</div>
@@ -1806,18 +1781,6 @@ document.addEventListener('click', async e => {
     case 'rv-del-mood': {
       const b = outBook(); if (!b) break; b.mood.splice(Number(el.dataset.i), 1);
       $('#rv-mood').innerHTML = rvMoodHTML(b); await rvSave(b); break;
-    }
-    case 'save-ai': {
-      state.settings.aiUrl = $('#ai-url').value.trim(); await saveSettings();
-      $('#ai-status').textContent = state.settings.aiUrl ? '✓ Saved. Summaries will now be written by your AI helper.' : 'Cleared — summaries will use the book’s published description.'; break;
-    }
-    case 'test-ai': {
-      const url = $('#ai-url').value.trim().replace(/\/+$/, ''), st = $('#ai-status');
-      if (!url) { st.textContent = 'Paste the web address first.'; break; }
-      st.textContent = 'Checking…';
-      try { const r = await fetch(`${url}/api/health`); st.textContent = r.ok ? '✓ Your AI helper is awake and answering.' : `It answered with an error (${r.status}).`; }
-      catch (err) { st.textContent = 'Couldn’t reach it — check the address, and that the helper is running.'; }
-      break;
     }
     case 'shelf-view': case 'shelf-size': {
       state.shelf[a === 'shelf-view' ? 'view' : 'size'] = el.dataset.v;
