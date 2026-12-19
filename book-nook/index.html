@@ -899,6 +899,7 @@ async function rvSummarise() {
   btn.textContent = '✨ Rewrite summary';
   ['genre', 'pages', 'releaseDate'].forEach(k => { const i = $(`[data-rv-field=${k}]`); if (i && !i.value && b[k]) i.value = b[k]; });
   status.textContent = state.settings.aiUrl && !ai ? 'The AI helper didn’t answer, so this is the book’s published description.' : '✓ Done';
+  if (!(b.mood || []).length && !$('#rv-pic-results')) rvFindPics();
 }
 const MOOD_WORDS = [
   [/romance|love/i, 'romantic sunset couple'], [/fantasy|magic|dragon/i, 'enchanted forest misty'], [/myster|crime|detective|thriller|suspense/i, 'foggy street night'],
@@ -906,8 +907,22 @@ const MOOD_WORDS = [
   [/poetry|poem/i, 'wildflowers meadow'], [/biograph|memoir/i, 'vintage letters typewriter'], [/self-help|business|psycholog/i, 'morning coffee journal'],
   [/classic/i, 'vintage library books'], [/children|young adult|^ya$/i, 'whimsical garden'], [/cook|food/i, 'rustic kitchen bread'], [/travel/i, 'travel map coast'],
 ];
+// Picture-friendly words to spot in a book's summary (places, things, weather, settings).
+const VISUAL_WORDS = ['sea', 'ocean', 'beach', 'island', 'coast', 'harbour', 'harbor', 'ship', 'river', 'lake', 'forest', 'woods', 'jungle', 'desert', 'mountain', 'mountains', 'valley',
+  'moor', 'moors', 'farm', 'village', 'countryside', 'garden', 'meadow', 'castle', 'palace', 'manor', 'mansion', 'cottage', 'library', 'school', 'church', 'ballroom', 'ball',
+  'city', 'london', 'paris', 'new york', 'rome', 'venice', 'italy', 'france', 'scotland', 'ireland', 'india', 'africa', 'japan', 'china', 'egypt', 'greece', 'spain', 'mexico',
+  'winter', 'snow', 'summer', 'autumn', 'spring', 'rain', 'storm', 'night', 'moon', 'stars', 'space', 'planet', 'desert', 'war', 'soldier', 'battle', 'horse', 'horses', 'dragon',
+  'wolf', 'witch', 'magic', 'kingdom', 'queen', 'king', 'princess', 'prince', 'ghost', 'circus', 'train', 'railway', 'café', 'cafe', 'bakery', 'kitchen', 'wedding', 'music',
+  'piano', 'painting', 'art', 'flowers', 'roses', 'tea', 'wine', 'vineyard', 'letters', 'diary', 'detective', 'murder', 'fog', 'lighthouse', 'boat', 'travel', 'road trip', 'hospital'];
+function summaryWords(text) {
+  const t = ` ${String(text || '').toLowerCase().replace(/[^a-zà-ÿ\s]/g, ' ')} `;
+  const counts = [...new Set(VISUAL_WORDS)].map(w => [w, t.split(` ${w} `).length - 1]).filter(([, n]) => n > 0);
+  return counts.sort((x, y) => y[1] - x[1]).slice(0, 3).map(([w]) => w);
+}
 function moodQuery(b) {
   if (b.moodKeywords && b.moodKeywords.length) return b.moodKeywords.slice(0, 3).join(' ');
+  const words = summaryWords(b.summary);
+  if (words.length) return words.join(' ');
   const hit = MOOD_WORDS.find(([re]) => re.test(b.genre || '')) || MOOD_WORDS.slice(0, 9).find(([re]) => re.test(b.summary || ''));
   return hit ? hit[1] : 'cozy reading flowers';
 }
@@ -917,7 +932,7 @@ async function rvFindPics(query) {
   const q = query || moodQuery(b);
   box.innerHTML = `<div class="mood-picker"><div class="mood-search"><input id="rv-pic-q" value="${esc(q)}" aria-label="Picture search words"><button class="btn small rv" data-action="rv-pic-search">Search</button><button class="btn small ghost" data-action="rv-pic-close">Done</button></div>
     <div class="mood-results" id="rv-pic-results"><p class="muted" style="grid-column:1/-1">Finding pictures…</p></div>
-    <p class="rv-src">Free Creative Commons photos from Openverse. Tap a picture to pin it to your board (up to 8).</p></div>`;
+    <p class="rv-src">Pictures matched to what the book is about — free Creative Commons photos from Openverse. Change the words to search again. Tap a picture to pin it to your board (up to 8).</p></div>`;
   try {
     const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=18&mature=false`);
     if (!r.ok) throw new Error(r.status);
