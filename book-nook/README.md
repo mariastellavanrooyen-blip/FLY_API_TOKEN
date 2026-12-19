@@ -29,7 +29,14 @@ Your books are kept separately for each browser and device, so use **Download ba
 1. **Reading Now**: books you're reading, each with a page-progress bar and a **▶ Start reading** timer
 2. **Books Read**: your finished books standing on bookshelves by their spines (or switch to *Covers*).
    Arrange the shelves by genre, stars, author, year finished or length, and pick a book size (S, M or L).
-   Tap a spine to take the book off the shelf: it slides out and turns to show its cover, stars, thoughts and a favourite quote.
+   Tap a spine to take the book off the shelf: it slides out and opens its **Book Review** page, like a reading-journal spread:
+   stars, format (book / audiobook / e-reader), title, author, genre, pages, release date, summary, favourite quotes,
+   my thoughts, final thoughts (Loved it … Not for me) and a mood board. Everything saves as you type.
+   - **✨ Write summary** looks the book up online (Google Books, then Open Library) and uses its published description.
+     If you add your AI helper's address under *Settings & Backup → AI helper*, the summary is written by AI instead
+     (the helper's `/api/book-summary` endpoint in `server/`).
+   - **✨ Find pictures** searches free Creative Commons photos (Openverse) that match the book's mood; tap one to pin it.
+     The photographer is credited under each picture. **＋ My photo** adds your own.
    The stats bar across the top shows totals, average stars and your top genre.
 3. **Wish List**: books you want to read. Mark one as *Must read!* or move it to Reading Now
 4. **Progress Sheet**: your yearly book goal, daily and weekly reading-time goals, your goals-checklist progress, your streak, pages read, and charts

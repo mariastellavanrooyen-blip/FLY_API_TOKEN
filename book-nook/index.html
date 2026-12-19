@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
   :root {
     --paper: #fbf7ee;
@@ -264,25 +264,82 @@
     display: flex; align-items: center; justify-content: center; padding: 20px 14px; overflow-y: auto;
   }
   .bookout {
-    background: var(--paper); border-radius: var(--radius); max-width: 760px; width: 100%; padding: 24px; position: relative;
-    display: grid; grid-template-columns: 230px 1fr; gap: 24px; perspective: 1400px; box-shadow: 0 30px 70px rgba(0,0,0,.35);
-    border-top: 10px solid var(--sage-2); margin: auto;
+    --rv-pink: #f3c6c9; --rv-pink-d: #d98a93; --rv-green: #7fae7a; --rv-green-d: #4e7f4a; --rv-hl: #cfe8b9;
+    background: #fffdf9; border-radius: 6px 18px 18px 6px; max-width: 880px; width: 100%; padding: 26px 50px 26px 26px; position: relative;
+    display: grid; grid-template-columns: 220px 1fr; gap: 22px 26px; perspective: 1400px; box-shadow: 0 30px 70px rgba(0,0,0,.35);
+    margin: auto; border-left: 10px solid var(--rv-pink);
+    background-image: radial-gradient(rgba(127,174,122,.10) 1px, transparent 1.4px); background-size: 16px 16px;
   }
+  .bookout .hand { font-family: "Caveat", "Segoe Print", cursive; }
+  .rv-tabs { position: absolute; top: 70px; right: -2px; display: flex; flex-direction: column; gap: 8px; }
+  .rv-tabs span { display: block; width: 30px; padding: 10px 0; border-radius: 0 10px 10px 0; background: var(--rv-pink); color: #8a3f47; writing-mode: vertical-rl; font-family: var(--type); font-size: .62rem; letter-spacing: 2px; text-align: center; box-shadow: 2px 2px 4px rgba(0,0,0,.08); transform: translateX(12px); }
+  .rv-tabs span:nth-child(2) { background: #f7d9d4; } .rv-tabs span:nth-child(3) { background: #cfe3c6; color: var(--rv-green-d); }
+  .rv-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: -6px; }
+  .rv-head h2 { margin: 0; font-family: "Caveat", cursive; font-weight: 700; font-size: 2.8rem; letter-spacing: 3px; color: var(--rv-green-d); line-height: 1; }
+  .rv-head .bf { font-size: 1.6rem; filter: hue-rotate(290deg) saturate(.8); } .rv-head .bf.g { filter: hue-rotate(60deg) saturate(.7); }
   .bo-cover { transform-origin: left center; transform-style: preserve-3d; }
   .bo-cover .cover { box-shadow: inset 8px 0 10px -6px rgba(0,0,0,.35), 6px 10px 22px rgba(0,0,0,.28); }
-  .bo-info h3 { font-family: var(--serif); font-size: 2rem; line-height: 1.05; margin: 0; color: var(--sage-dark); padding-right: 28px; }
-  .bo-info .by { font-style: italic; color: var(--ink-soft); margin: 4px 0 10px; }
-  .bo-info .stars { font-size: 1.3rem; }
-  .bo-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
-  .bo-facts span { background: var(--paper-2); border-radius: 999px; padding: 4px 10px; font-family: var(--type); font-size: .72rem; color: var(--ink-soft); }
-  .bo-note { font-family: var(--serif); font-style: italic; font-size: 1.15rem; line-height: 1.35; border-left: 3px solid var(--pink); padding: 2px 0 2px 14px; margin: 0 0 12px; color: var(--ink); }
-  .bo-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-  @media (max-width: 600px) {
-    .bookout { grid-template-columns: 1fr; padding: 18px; gap: 14px; }
+  .rv-left { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+  .rv-stars { display: flex; justify-content: center; gap: 2px; }
+  .rv-stars button { border: 0; background: none; cursor: pointer; font-size: 1.9rem; line-height: 1; color: #d9e6d2; padding: 0 1px; transition: transform .15s, color .15s; }
+  .rv-stars button.on { color: var(--rv-green); }
+  .rv-stars button:hover { transform: scale(1.15); }
+  .rv-stars button:focus-visible { outline: 2px dashed var(--rv-green-d); border-radius: 4px; }
+  .rv-box { border: 1.5px solid var(--rv-pink); border-radius: 12px; padding: 10px 12px; background: rgba(255,253,249,.92); position: relative; }
+  .rv-box > .lbl { font-family: "Caveat", cursive; font-weight: 700; font-size: 1.35rem; color: var(--rv-pink-d); letter-spacing: 1px; display: flex; align-items: center; gap: 6px; margin: -2px 0 4px; }
+  .rv-box > .lbl .bf { font-size: 1rem; }
+  .rv-formats { display: flex; flex-direction: column; gap: 6px; }
+  .rv-check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: .95rem; }
+  .rv-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .rv-check .bx { flex: none; width: 20px; height: 20px; border: 2px solid var(--rv-green); border-radius: 5px; display: grid; place-items: center; background: #fff; }
+  .rv-check input:checked + .bx { background: var(--rv-green); }
+  .rv-check input:checked + .bx::after { content: "✓"; color: #fff; font-size: .8rem; font-weight: 700; }
+  .rv-check input:focus-visible + .bx { outline: 2px dashed var(--rv-green-d); outline-offset: 2px; }
+  .rv-check.round .bx { border-radius: 50%; }
+  .bo-info { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  .rv-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: end; }
+  .rv-facts .k { font-family: "Caveat", cursive; font-weight: 700; font-size: 1.3rem; color: var(--rv-green-d); }
+  .rv-facts .v, .rv-facts input { border: 0; border-bottom: 1.5px dashed var(--rv-pink); background: transparent; padding: 3px 2px; font-family: var(--body); font-size: 1rem; color: var(--ink); min-width: 0; width: 100%; border-radius: 0; box-shadow: none; }
+  .rv-facts .v.t { font-family: var(--serif); font-size: 1.45rem; font-weight: 700; line-height: 1.1; }
+  .rv-facts input:focus { outline: none; border-bottom-color: var(--rv-green); box-shadow: none; }
+  .rv-summary p { margin: 0; line-height: 1.55; white-space: pre-wrap; }
+  .rv-summary textarea, .rv-box textarea { width: 100%; border: 0; background: repeating-linear-gradient(transparent 0 27px, #f1dfe0 27px 28px); line-height: 28px; font-family: var(--body); font-size: .98rem; padding: 0 2px; resize: vertical; min-height: 84px; color: var(--ink); box-shadow: none; }
+  .rv-summary textarea:focus, .rv-box textarea:focus { outline: none; box-shadow: none; }
+  .rv-src { font-family: var(--type); font-size: .68rem; color: var(--ink-soft); margin-top: 4px; }
+  .rv-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+  .btn.rv { background: var(--rv-green-d); } .btn.rv.pinkb { background: var(--rv-pink-d); }
+  .rv-quotes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .rv-quotes li { display: flex; gap: 6px; align-items: flex-start; }
+  .rv-quotes .q { flex: 1; font-family: var(--serif); font-style: italic; font-size: 1.12rem; line-height: 1.35; }
+  .rv-quotes .q mark { background: linear-gradient(transparent 12%, var(--rv-hl) 12%, var(--rv-hl) 92%, transparent 92%); color: inherit; padding: 0 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .rv-addq { display: flex; gap: 6px; margin-top: 8px; } .rv-addq input { flex: 1; min-width: 0; }
+  .rv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .rv-verdict { display: flex; flex-direction: column; gap: 6px; }
+  .rv-mood { grid-column: 1 / -1; }
+  .mood-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .mood-grid figure { margin: 0; position: relative; background: #fff; padding: 6px 6px 18px; box-shadow: 0 3px 8px rgba(0,0,0,.15); transform: rotate(var(--r, -1.5deg)); }
+  .mood-grid figure:nth-child(even) { --r: 1.8deg; } .mood-grid figure:nth-child(3n) { --r: -.6deg; }
+  .mood-grid figure::before { content: ""; position: absolute; top: -7px; left: 50%; width: 46px; height: 14px; margin-left: -23px; background: rgba(243,198,201,.75); transform: rotate(-3deg); }
+  .mood-grid figure:nth-child(even)::before { background: rgba(207,232,185,.8); }
+  .mood-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  .mood-grid figcaption { position: absolute; left: 6px; right: 22px; bottom: 2px; font-family: var(--type); font-size: .52rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mood-grid figcaption a { color: inherit; }
+  .mood-grid .rm { position: absolute; right: 2px; bottom: 0; border: 0; background: none; cursor: pointer; color: var(--rv-pink-d); font-size: .9rem; padding: 2px 4px; }
+  .mood-empty { border: 2px dashed var(--rv-pink); border-radius: 12px; padding: 18px; text-align: center; color: var(--ink-soft); font-style: italic; }
+  .mood-picker { margin-top: 10px; background: var(--paper-2); border-radius: 12px; padding: 10px; }
+  .mood-search { display: flex; gap: 6px; margin-bottom: 8px; } .mood-search input { flex: 1; min-width: 0; }
+  .mood-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+  .mood-results button { border: 3px solid transparent; padding: 0; border-radius: 8px; overflow: hidden; cursor: pointer; background: #ddd; aspect-ratio: 1; }
+  .mood-results button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mood-results button:hover, .mood-results button:focus-visible { border-color: var(--rv-green); outline: none; }
+  .bo-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+  @media (max-width: 680px) {
+    .bookout { grid-template-columns: 1fr; padding: 18px 34px 18px 16px; gap: 14px; border-left-width: 6px; }
+    .rv-head h2 { font-size: 1.9rem; white-space: nowrap; letter-spacing: 1.5px; } .rv-head { gap: 6px; padding-right: 26px; }
     .bo-cover { width: 150px; margin: 0 auto; }
-    .bo-info h3 { font-size: 1.6rem; text-align: center; padding: 0; }
-    .bo-info .by, .bo-info .stars { text-align: center; }
-    .bo-facts { justify-content: center; }
+    .rv-row { grid-template-columns: 1fr; }
+    .rv-tabs { top: 60px; } .rv-tabs span { width: 24px; font-size: .55rem; transform: translateX(8px); }
+    .mood-grid { grid-template-columns: repeat(2, 1fr); }
   }
 
   /* ---------- Progress sheet ---------- */
@@ -760,40 +817,206 @@ function spineHTML(b, size, leaning) {
 }
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let bookOut = null; // { id, spine }
+let bookOut = null; // { id, spine, dirty }
+let rvSaveTimer = null;
+const outBook = () => bookOut && bookById(bookOut.id);
+async function rvSave(b, later) {
+  b.updatedAt = Date.now(); if (bookOut) bookOut.dirty = true;
+  clearTimeout(rvSaveTimer);
+  if (later) rvSaveTimer = setTimeout(() => saveBook(b), 500); else await saveBook(b);
+}
+const stripHTML = h => { const d = document.createElement('div'); d.innerHTML = String(h || '').replace(/<br\s*\/?>|<\/p>/gi, '\n'); return d.textContent.replace(/\n{3,}/g, '\n\n').trim(); };
+function trimText(t, max = 900) {
+  t = String(t || '').trim(); if (t.length <= max) return t;
+  const cut = t.slice(0, max); const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  return (end > max * 0.5 ? cut.slice(0, end + 1) : cut + '…').trim();
+}
+// Look the book up online: Google Books first, Open Library as a backup.
+async function lookUpBook(b) {
+  const out = {};
+  try {
+    const q = `intitle:${b.title}` + (b.author ? ` inauthor:${b.author.split(',')[0]}` : '');
+    const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=5&printType=books`);
+    if (r.ok) {
+      const items = ((await r.json()).items || []).map(x => x.volumeInfo || {});
+      const best = items.find(v => v.description) || items[0];
+      if (best) {
+        if (best.description) { out.description = stripHTML(best.description); out.source = 'google'; }
+        if (best.publishedDate) out.releaseDate = best.publishedDate;
+        if (best.pageCount) out.pages = best.pageCount;
+        if (best.categories && best.categories[0]) out.genre = best.categories[0].split('/').map(x => x.trim()).filter(x => x && !/^(general|fiction)$/i.test(x)).pop() || best.categories[0].split('/')[0].trim();
+      }
+    }
+  } catch (e) {}
+  if (!out.description) {
+    try {
+      const r = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(b.title)}${b.author ? '&author=' + encodeURIComponent(b.author.split(',')[0]) : ''}&limit=1&fields=key,first_publish_year,number_of_pages_median`);
+      const d = r.ok && ((await r.json()).docs || [])[0];
+      if (d) {
+        if (d.first_publish_year && !out.releaseDate) out.releaseDate = String(d.first_publish_year);
+        if (d.number_of_pages_median && !out.pages) out.pages = d.number_of_pages_median;
+        const w = await fetch(`https://openlibrary.org${d.key}.json`);
+        const wd = w.ok && await w.json();
+        const desc = wd && (typeof wd.description === 'string' ? wd.description : wd.description && wd.description.value);
+        if (desc) { out.description = desc.replace(/\(\[source\]\[\d+\]\)|\[\d+\]:.*$/gms, '').replace(/-{5,}[\s\S]*/, '').trim(); out.source = 'openlibrary'; }
+      }
+    } catch (e) {}
+  }
+  return out;
+}
+async function askAI(b, description) {
+  const base = (state.settings.aiUrl || '').trim().replace(/\/+$/, '');
+  if (!base) return null;
+  try {
+    const r = await fetch(`${base}/api/book-summary`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: b.title, author: b.author || '', description: description || '' }) });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return d && d.summary ? d : null;
+  } catch (e) { return null; }
+}
+async function rvSummarise() {
+  const b = outBook(); if (!b) return;
+  const btn = $('[data-action=rv-summarise]'), status = $('#rv-sum-status');
+  if (b.summary && !confirm('Replace the summary you have now?')) return;
+  btn.disabled = true; status.textContent = 'Looking up the book…';
+  const info = await lookUpBook(b);
+  if (state.settings.aiUrl) status.textContent = 'Asking the AI helper…';
+  const ai = await askAI(b, info.description);
+  if (!bookOut || bookOut.id !== b.id) return;
+  btn.disabled = false;
+  if (ai) { b.summary = ai.summary; b.summarySource = 'ai'; if (Array.isArray(ai.moodKeywords)) b.moodKeywords = ai.moodKeywords.slice(0, 6); if (ai.genre && !b.genre) b.genre = ai.genre; }
+  else if (info.description) { b.summary = trimText(info.description); b.summarySource = info.source; }
+  if (info.releaseDate && !b.releaseDate) b.releaseDate = info.releaseDate;
+  if (info.pages && !b.pages) b.pages = info.pages;
+  if (info.genre && !b.genre) b.genre = info.genre;
+  if (!ai && !info.description) {
+    status.textContent = navigator.onLine === false ? 'You’re offline — connect to the internet and try again.' : 'Couldn’t find a description for this book online. You can write your own.';
+    await rvSave(b); return;
+  }
+  await rvSave(b);
+  $('#rv-summary-wrap').innerHTML = rvSummaryHTML(b);
+  btn.textContent = '✨ Rewrite summary';
+  ['genre', 'pages', 'releaseDate'].forEach(k => { const i = $(`[data-rv-field=${k}]`); if (i && !i.value && b[k]) i.value = b[k]; });
+  status.textContent = state.settings.aiUrl && !ai ? 'The AI helper didn’t answer, so this is the book’s published description.' : '✓ Done';
+}
+const MOOD_WORDS = [
+  [/romance|love/i, 'romantic sunset couple'], [/fantasy|magic|dragon/i, 'enchanted forest misty'], [/myster|crime|detective|thriller|suspense/i, 'foggy street night'],
+  [/horror|ghost/i, 'dark gothic candle'], [/science fiction|sci-fi|space/i, 'galaxy stars night sky'], [/histor|war/i, 'vintage old town'],
+  [/poetry|poem/i, 'wildflowers meadow'], [/biograph|memoir/i, 'vintage letters typewriter'], [/self-help|business|psycholog/i, 'morning coffee journal'],
+  [/classic/i, 'vintage library books'], [/children|young adult|^ya$/i, 'whimsical garden'], [/cook|food/i, 'rustic kitchen bread'], [/travel/i, 'travel map coast'],
+];
+function moodQuery(b) {
+  if (b.moodKeywords && b.moodKeywords.length) return b.moodKeywords.slice(0, 3).join(' ');
+  const hit = MOOD_WORDS.find(([re]) => re.test(b.genre || '')) || MOOD_WORDS.slice(0, 9).find(([re]) => re.test(b.summary || ''));
+  return hit ? hit[1] : 'cozy reading flowers';
+}
+async function rvFindPics(query) {
+  const b = outBook(); if (!b) return;
+  const box = $('#rv-picker');
+  const q = query || moodQuery(b);
+  box.innerHTML = `<div class="mood-picker"><div class="mood-search"><input id="rv-pic-q" value="${esc(q)}" aria-label="Picture search words"><button class="btn small rv" data-action="rv-pic-search">Search</button><button class="btn small ghost" data-action="rv-pic-close">Done</button></div>
+    <div class="mood-results" id="rv-pic-results"><p class="muted" style="grid-column:1/-1">Finding pictures…</p></div>
+    <p class="rv-src">Free Creative Commons photos from Openverse. Tap a picture to pin it to your board (up to 8).</p></div>`;
+  try {
+    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=18&mature=false`);
+    if (!r.ok) throw new Error(r.status);
+    const res = ((await r.json()).results || []).filter(x => x.thumbnail || x.url);
+    window._rvPics = res;
+    $('#rv-pic-results').innerHTML = res.length ? res.map((x, i) => `<button type="button" data-action="rv-pick-pic" data-i="${i}" aria-label="Add: ${esc(x.title || 'picture')}"><img src="${esc(x.thumbnail || x.url)}" alt="" loading="lazy"></button>`).join('')
+      : '<p class="muted" style="grid-column:1/-1">No pictures found — try different words.</p>';
+  } catch (e) {
+    const el = $('#rv-pic-results'); if (el) el.innerHTML = '<p class="muted" style="grid-column:1/-1">Couldn’t reach the picture library (are you offline?). You can still add your own photos.</p>';
+  }
+}
+async function toDataURLFromUrl(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+  return resizeImage(await r.blob(), 600);
+}
+async function rvAddMood(item) {
+  const b = outBook(); if (!b) return;
+  b.mood = b.mood || [];
+  if (b.mood.length >= 8) { toast('Your mood board is full — remove a picture first'); return; }
+  b.mood.push(item);
+  $('#rv-mood').innerHTML = rvMoodHTML(b); await rvSave(b);
+}
+
+const VERDICTS = [['loved', 'Loved it'], ['enjoyed', 'Really enjoyed it'], ['okay', 'It was okay'], ['notforme', 'Not for me']];
+const FORMATS = [['print', '📖 Book'], ['audio', '🎧 Audiobook'], ['ebook', '📱 E-reader']];
+function rvStarsHTML(b) {
+  return [1, 2, 3, 4, 5].map(n => `<button type="button" class="${n <= (b.rating || 0) ? 'on' : ''}" data-action="rv-star" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" aria-pressed="${n <= (b.rating || 0)}">★</button>`).join('');
+}
+function rvSummaryHTML(b) {
+  const src = { ai: 'Written by AI from what’s known about the book — check it reads right.', google: 'From the book’s published description (Google Books).', openlibrary: 'From the book’s description (Open Library).', me: '' }[b.summarySource || 'me'];
+  return `<textarea id="rv-summary" data-rv-field="summary" rows="4" placeholder="What’s it about? Write a few lines, or tap ✨ Write summary.">${esc(b.summary || '')}</textarea>
+    ${src ? `<div class="rv-src">✨ ${src}</div>` : ''}`;
+}
+function rvQuotesHTML(b) {
+  const qs = b.quotes || [];
+  return `${qs.length ? `<ul class="rv-quotes">${qs.map((q, i) => `<li><span class="q"><mark>“${esc(q.text)}”</mark>${q.page ? ` <span class="muted" style="font-size:.8rem">p. ${esc(q.page)}</span>` : ''}</span>
+      <button class="icon-btn" data-action="rv-del-quote" data-i="${i}" aria-label="Remove this quote">✕</button></li>`).join('')}</ul>` : '<p class="muted" style="margin:0">No favourite lines yet.</p>'}
+    <div class="rv-addq"><input id="rv-new-quote" placeholder="Add a favourite line…" aria-label="New favourite quote"><button class="btn small rv" data-action="rv-add-quote">Add</button></div>`;
+}
+function rvMoodHTML(b) {
+  const m = b.mood || [];
+  return m.length ? `<div class="mood-grid">${m.map((x, i) => `<figure><img src="${esc(x.src)}" alt="${esc(x.title || 'Mood board picture')}" loading="lazy">
+      <figcaption>${x.creator ? `${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">` : ''}📷 ${esc(x.creator)}${x.license ? ' · ' + esc(x.license.toUpperCase()) : ''}${x.link ? '</a>' : ''}` : 'My photo'}</figcaption>
+      <button class="rm" data-action="rv-del-mood" data-i="${i}" aria-label="Remove this picture">✕</button></figure>`).join('')}</div>`
+    : '<div class="mood-empty">Pictures that capture the feel of this book. Tap ✨ Find pictures, or add your own photos.</div>';
+}
+function reviewHTML(b) {
+  const f = b.format || {};
+  const facts = [['Title', `<div class="v t">${esc(b.title)}</div>`], ['Author', `<div class="v">${esc(b.author || '—')}</div>`],
+    ['Genre', `<input data-rv-field="genre" value="${esc(b.genre || '')}" placeholder="e.g. Romance" aria-label="Genre">`],
+    ['Pages', `<input data-rv-field="pages" type="number" min="0" inputmode="numeric" value="${esc(b.pages || '')}" aria-label="Pages">`],
+    ['Release date', `<input data-rv-field="releaseDate" value="${esc(b.releaseDate || '')}" placeholder="e.g. 2021" aria-label="Release date">`]];
+  return `<div class="bookout" role="dialog" aria-modal="true" aria-label="Book review: ${esc(b.title)}">
+      <div class="rv-tabs" aria-hidden="true"><span>REVIEW</span><span>QUOTES</span><span>MOOD</span></div>
+      <button class="icon-btn close" data-action="putback" aria-label="Put back on the shelf" style="position:absolute;top:10px;right:10px;font-size:1.4rem;z-index:2">✕</button>
+      <div class="rv-head"><span class="bf" aria-hidden="true">🦋</span><h2>BOOK REVIEW</h2><span class="bf g" aria-hidden="true">🦋</span></div>
+      <div class="rv-left">
+        <div class="bo-cover">${b.cover ? coverHTML(b) : `<div class="cover placeholder" style="background-color:${spineColor(b)}"><div class="pt">${esc(b.title)}</div><div class="pa">${esc(b.author || '')}</div></div>`}</div>
+        <div class="rv-stars" id="rv-stars" role="group" aria-label="Your rating">${rvStarsHTML(b)}</div>
+        <div class="rv-box"><div class="lbl">Format</div><div class="rv-formats">
+          ${FORMATS.map(([k, l]) => `<label class="rv-check"><input type="checkbox" data-rv-format="${k}" ${f[k] ? 'checked' : ''}><span class="bx"></span>${l}</label>`).join('')}
+        </div></div>
+        ${b.finishDate ? `<div class="rv-src" style="text-align:center">Finished ${fmtDate(b.finishDate)}</div>` : ''}
+      </div>
+      <div class="bo-info">
+        <div class="rv-facts">${facts.map(([k, v]) => `<span class="k">${k}:</span>${v}`).join('')}</div>
+        <div class="rv-box rv-summary"><div class="lbl">Summary <span class="bf" aria-hidden="true">🦋</span></div>
+          <div id="rv-summary-wrap">${rvSummaryHTML(b)}</div>
+          <div class="rv-tools"><button class="btn small rv" data-action="rv-summarise">✨ ${b.summary ? 'Rewrite' : 'Write'} summary</button><span id="rv-sum-status" class="muted" style="font-size:.8rem" aria-live="polite"></span></div>
+        </div>
+        <div class="rv-box"><div class="lbl">Favourite quotes</div><div id="rv-quotes">${rvQuotesHTML(b)}</div></div>
+        <div class="rv-row">
+          <div class="rv-box"><div class="lbl">My thoughts</div><textarea data-rv-field="notes" rows="4" placeholder="How did it make you feel?">${esc(b.notes || '')}</textarea></div>
+          <div class="rv-box"><div class="lbl">Final thoughts</div><div class="rv-verdict" role="radiogroup" aria-label="Final thoughts">
+            ${VERDICTS.map(([k, l]) => `<label class="rv-check round"><input type="radio" name="rv-verdict" data-rv-verdict="${k}" ${b.verdict === k ? 'checked' : ''}><span class="bx"></span>${l}</label>`).join('')}
+          </div></div>
+        </div>
+      </div>
+      <div class="rv-box rv-mood"><div class="lbl">Mood board <span class="bf" aria-hidden="true">🦋</span></div>
+        <div id="rv-mood">${rvMoodHTML(b)}</div>
+        <div class="rv-tools">
+          <button class="btn small rv" data-action="rv-find-pics">✨ Find pictures</button>
+          <label class="btn small rv pinkb" style="cursor:pointer">＋ My photo<input type="file" accept="image/*" id="rv-mood-file" class="sr-only" multiple></label>
+        </div>
+        <div id="rv-picker"></div>
+      </div>
+      <div class="bo-actions">
+        <button class="btn ghost" data-action="open" data-id="${b.id}">✎ Edit book details</button>
+        <button class="btn rv" data-action="putback">↩ Put it back</button>
+      </div>
+    </div>`;
+}
 
 function pullBook(spine) {
   const b = bookById(spine.dataset.id); if (!b) return;
-  const mins = state.sessions.filter(s => s.bookId === b.id).reduce((a, s) => a + (s.minutes || 0), 0);
-  const quote = (b.quotes || [])[0];
-  const facts = [
-    b.finishDate && `Finished ${fmtDate(b.finishDate)}`,
-    b.pages && `${b.pages} pages`,
-    mins && `${fmtMins(mins)} reading`,
-    b.genre && esc(b.genre),
-    (b.quotes || []).length && `${b.quotes.length} quote${b.quotes.length > 1 ? 's' : ''}`,
-  ].filter(Boolean);
-  $('#bookout-slot').innerHTML = `<div class="bookout-back" data-bookout-back>
-    <div class="bookout" role="dialog" aria-modal="true" aria-label="${esc(b.title)}">
-      <button class="icon-btn close" data-action="putback" aria-label="Put back on the shelf" style="position:absolute;top:12px;right:12px;font-size:1.4rem">✕</button>
-      <div class="bo-cover">${b.cover ? coverHTML(b) : `<div class="cover placeholder" style="background-color:${spineColor(b)}"><div class="pt">${esc(b.title)}</div><div class="pa">${esc(b.author || '')}</div></div>`}</div>
-      <div class="bo-info">
-        <h3>${esc(b.title)}</h3>
-        ${b.author ? `<div class="by">by ${esc(b.author)}</div>` : ''}
-        <div class="stars" aria-label="${b.rating || 0} out of 5 stars">${stars(b.rating)}</div>
-        <div class="bo-facts">${facts.map(f => `<span>${f}</span>`).join('')}</div>
-        ${b.notes ? `<p class="bo-note">${esc(b.notes.length > 320 ? b.notes.slice(0, 320) + '…' : b.notes)}</p>` : ''}
-        ${quote ? `<p class="bo-note" style="border-left-color:var(--butter-dark)">“${esc(quote.text)}”${quote.page ? ` <span class="muted">p. ${esc(quote.page)}</span>` : ''}</p>` : ''}
-        ${!b.notes && !quote ? '<p class="muted">No thoughts written yet — open the book to add your notes and favourite lines.</p>' : ''}
-        <div class="bo-actions">
-          <button class="btn" data-action="open" data-id="${b.id}">📖 Open &amp; edit</button>
-          <button class="btn ghost" data-action="putback">↩ Put it back</button>
-        </div>
-      </div>
-    </div></div>`;
+  $('#bookout-slot').innerHTML = `<div class="bookout-back" data-bookout-back>${reviewHTML(b)}</div>`;
   bookOut = { id: b.id, spine };
-  const back = $('.bookout-back'), card = $('.bookout'), cov = $('.bo-cover'), info = $('.bo-info');
-  setTimeout(() => $('.bookout [data-action=open]')?.focus({ preventScroll: true }), 50);
+  const back = $('.bookout-back'), card = $('.bookout'), cov = $('.bo-cover'), info = card.querySelectorAll('.bo-info, .rv-mood, .rv-stars, .rv-box, .rv-head, .bo-actions, .rv-tabs');
+  setTimeout(() => $('.bookout .close')?.focus({ preventScroll: true }), 50);
   if (reduceMotion() || !cov.animate) { spine.style.visibility = 'hidden'; return; }
   // 1) the spine slides up out of its slot, 2) the book flies out and turns to show its cover.
   spine.classList.add('pulled');
@@ -801,16 +1024,17 @@ function pullBook(spine) {
   const sc = from.height / to.height;
   const start = `translate(${from.left - to.left}px, ${from.top - to.top - from.height * 0.6}px) scale(${sc}) rotateY(-88deg)`;
   back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
-  card.animate([{ backgroundColor: 'rgba(251,247,238,0)', boxShadow: 'none', borderTopColor: 'transparent' }, { backgroundColor: 'rgba(251,247,238,0)', boxShadow: 'none', borderTopColor: 'transparent', offset: .45 }, {}], { duration: 700, easing: 'ease-out' });
+  card.animate([{ backgroundColor: 'rgba(255,253,249,0)', backgroundImage: 'none', boxShadow: 'none', borderLeftColor: 'transparent' }, { backgroundColor: 'rgba(255,253,249,0)', backgroundImage: 'none', boxShadow: 'none', borderLeftColor: 'transparent', offset: .45 }, {}], { duration: 700, easing: 'ease-out' });
   cov.animate([{ transform: start }, { transform: start, offset: .2 }, { transform: 'none' }], { duration: 750, easing: 'cubic-bezier(.2,.7,.2,1)' });
-  info.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: .5 }, { opacity: 1, transform: 'none' }], { duration: 750, easing: 'ease-out' });
+  info.forEach(el => el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: .5 }, { opacity: 1, transform: 'none' }], { duration: 750, easing: 'ease-out' }));
 }
 
 function putBack(instant) {
   if (!bookOut) return Promise.resolve();
-  const { spine } = bookOut; bookOut = null;
+  const { spine, dirty } = bookOut; bookOut = null; clearTimeout(rvSaveTimer);
   const done = () => {
     $('#bookout-slot').innerHTML = '';
+    if (dirty) { render(); const again = $(`.spine[data-id="${CSS.escape(spine.dataset.id)}"]`); if (again) again.focus({ preventScroll: true }); return; }
     if (spine && spine.isConnected) {
       spine.style.visibility = '';
       requestAnimationFrame(() => spine.classList.remove('pulled'));
@@ -819,12 +1043,12 @@ function putBack(instant) {
   };
   const cov = $('.bo-cover');
   if (instant || reduceMotion() || !cov || !cov.animate || !spine || !spine.isConnected) { done(); return Promise.resolve(); }
-  const back = $('.bookout-back'), card = $('.bookout'), info = $('.bo-info');
+  const back = $('.bookout-back'), card = $('.bookout'), info = card.querySelectorAll('.bo-info, .rv-mood, .rv-stars, .rv-box, .rv-head, .bo-actions, .rv-tabs');
   spine.classList.remove('pulled'); const from = spine.getBoundingClientRect(); spine.classList.add('pulled');
   const to = cov.getBoundingClientRect();
   const end = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.height / to.height}) rotateY(-88deg)`;
-  info.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
-  card.animate([{}, { backgroundColor: 'rgba(251,247,238,0)', boxShadow: 'none', borderTopColor: 'transparent' }], { duration: 250, fill: 'forwards' });
+  info.forEach(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }));
+  card.animate([{}, { backgroundColor: 'rgba(255,253,249,0)', backgroundImage: 'none', boxShadow: 'none', borderLeftColor: 'transparent' }], { duration: 250, fill: 'forwards' });
   back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 550, easing: 'ease-in', fill: 'forwards' });
   return cov.animate([{ transform: 'none' }, { transform: end }], { duration: 520, easing: 'cubic-bezier(.5,0,.75,.3)', fill: 'forwards' }).finished.then(done, done);
 }
@@ -1184,6 +1408,16 @@ function renderKeep() {
         </div>
       </div>
     </div>
+    <div class="divider">AI HELPER (OPTIONAL)</div>
+    <div class="goal">
+      <p class="muted" style="margin-top:0">On a book review, <b>✨ Write summary</b> uses the book’s published description. To have AI write the summary instead, paste the web address of your AI helper here (the same one Burrow &amp; Brief uses). Leave it empty if you don’t have one.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="ai-url" type="url" placeholder="https://your-helper.fly.dev" value="${esc(S.aiUrl || '')}" style="flex:1;min-width:200px" aria-label="AI helper web address">
+        <button class="btn" data-action="save-ai">Save</button>
+        <button class="btn ghost" data-action="test-ai">Test</button>
+      </div>
+      <p id="ai-status" class="muted" style="margin-bottom:0" aria-live="polite"></p>
+    </div>
     <div class="divider">INSTALL AS AN APP</div>
     <div class="goal">${installHTML()}</div>
     <div class="divider">GOOD TO KNOW</div>
@@ -1528,6 +1762,48 @@ document.addEventListener('click', async e => {
     case 'open': if (bookOut) await putBack(true); bookModal(bookById(id)); break;
     case 'pull': if (!bookOut) pullBook(el); break;
     case 'putback': putBack(); break;
+    case 'rv-star': {
+      const b = outBook(); if (!b) break; const n = Number(el.dataset.n);
+      b.rating = b.rating === n ? n - 1 : n;
+      $('#rv-stars').innerHTML = rvStarsHTML(b); $(`#rv-stars [data-n="${Math.max(1, b.rating)}"]`)?.focus(); await rvSave(b); break;
+    }
+    case 'rv-summarise': await rvSummarise(); break;
+    case 'rv-add-quote': {
+      const b = outBook(), inp = $('#rv-new-quote'); if (!b || !inp.value.trim()) break;
+      b.quotes = b.quotes || []; b.quotes.push({ text: inp.value.trim().replace(/^["“]|["”]$/g, ''), page: '' });
+      $('#rv-quotes').innerHTML = rvQuotesHTML(b); $('#rv-new-quote').focus(); await rvSave(b); break;
+    }
+    case 'rv-del-quote': {
+      const b = outBook(); if (!b) break; b.quotes.splice(Number(el.dataset.i), 1);
+      $('#rv-quotes').innerHTML = rvQuotesHTML(b); await rvSave(b); break;
+    }
+    case 'rv-find-pics': await rvFindPics(); break;
+    case 'rv-pic-search': await rvFindPics($('#rv-pic-q').value.trim()); break;
+    case 'rv-pic-close': $('#rv-picker').innerHTML = ''; break;
+    case 'rv-pick-pic': {
+      const x = (window._rvPics || [])[Number(el.dataset.i)]; if (!x) break;
+      el.disabled = true; el.style.opacity = '.4';
+      let src = x.thumbnail || x.url;
+      try { src = await toDataURLFromUrl(src); } catch (err) { /* keep the web address if the picture can't be copied */ }
+      await rvAddMood({ src, title: x.title || '', creator: x.creator || 'Unknown', license: x.license ? `CC ${x.license}${x.license_version ? ' ' + x.license_version : ''}` : '', link: x.foreign_landing_url || '' });
+      break;
+    }
+    case 'rv-del-mood': {
+      const b = outBook(); if (!b) break; b.mood.splice(Number(el.dataset.i), 1);
+      $('#rv-mood').innerHTML = rvMoodHTML(b); await rvSave(b); break;
+    }
+    case 'save-ai': {
+      state.settings.aiUrl = $('#ai-url').value.trim(); await saveSettings();
+      $('#ai-status').textContent = state.settings.aiUrl ? '✓ Saved. Summaries will now be written by your AI helper.' : 'Cleared — summaries will use the book’s published description.'; break;
+    }
+    case 'test-ai': {
+      const url = $('#ai-url').value.trim().replace(/\/+$/, ''), st = $('#ai-status');
+      if (!url) { st.textContent = 'Paste the web address first.'; break; }
+      st.textContent = 'Checking…';
+      try { const r = await fetch(`${url}/api/health`); st.textContent = r.ok ? '✓ Your AI helper is awake and answering.' : `It answered with an error (${r.status}).`; }
+      catch (err) { st.textContent = 'Couldn’t reach it — check the address, and that the helper is running.'; }
+      break;
+    }
     case 'shelf-view': case 'shelf-size': {
       state.shelf[a === 'shelf-view' ? 'view' : 'size'] = el.dataset.v;
       try { localStorage.setItem('booknook.shelf', JSON.stringify(state.shelf)); } catch (err) {}
@@ -1673,11 +1949,19 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#modal-slot').innerHTML) closeModal();
   else if (e.key === 'Escape' && bookOut) putBack();
   if (e.key === 'Enter' && e.target.id === 'ol-q') { e.preventDefault(); olSearch(); }
+  if (e.key === 'Enter' && e.target.id === 'rv-new-quote') { e.preventDefault(); $('[data-action=rv-add-quote]').click(); }
+  if (e.key === 'Enter' && e.target.id === 'rv-pic-q') { e.preventDefault(); $('[data-action=rv-pic-search]').click(); }
   if (e.key === 'Enter' && e.target.id === 'new-quote') { e.preventDefault(); $('[data-action=add-quote]').click(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card[data-action=open]')) { e.preventDefault(); bookModal(bookById(e.target.dataset.id)); }
 });
 
 document.addEventListener('input', e => {
+  if (e.target.dataset && e.target.dataset.rvField) {
+    const b = outBook(); if (!b) return; const k = e.target.dataset.rvField;
+    b[k] = k === 'pages' ? (Number(e.target.value) || 0) : e.target.value;
+    if (k === 'summary') b.summarySource = b.summary ? (b.summarySource || 'me') : 'me';
+    rvSave(b, true); return;
+  }
   if (e.target.id === 'q') {
     state.filter.q = e.target.value;
     const pos = e.target.selectionStart;
@@ -1689,6 +1973,12 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.id === 'sort') { state.filter.sort = t.value; render(); }
+  if (t.dataset.rvFormat) { const b = outBook(); if (b) { b.format = { ...(b.format || {}), [t.dataset.rvFormat]: t.checked }; await rvSave(b); } }
+  if (t.dataset.rvVerdict && t.checked) { const b = outBook(); if (b) { b.verdict = t.dataset.rvVerdict; await rvSave(b); } }
+  if (t.id === 'rv-mood-file' && t.files.length) {
+    for (const file of [...t.files]) { try { await rvAddMood({ src: await resizeImage(file, 700), title: file.name }); } catch (err) { toast('Couldn’t read that photo'); } }
+    t.value = '';
+  }
   if (t.id === 'shelf-group') { state.shelf.group = t.value; try { localStorage.setItem('booknook.shelf', JSON.stringify(state.shelf)); } catch (err) {} render(); }
   if (t.matches('[data-cover-input]') && t.files[0]) {
     try { syncDraft(); draft.cover = await resizeImage(t.files[0]); renderBookModal(); }

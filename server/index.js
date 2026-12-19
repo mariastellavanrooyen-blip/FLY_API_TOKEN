@@ -1,6 +1,6 @@
 import express from 'express'
 import cors from 'cors'
-import { generateNotesAndQuiz, chatReply, describeImage } from './lib/anthropic.js'
+import { generateNotesAndQuiz, chatReply, describeImage, summarizeBook } from './lib/anthropic.js'
 
 const app = express()
 const PORT = process.env.PORT || 8080
@@ -57,6 +57,24 @@ app.post('/api/describe-image', async (req, res) => {
   } catch (err) {
     console.error('describe-image error:', err)
     res.status(502).json({ error: 'Could not read this image right now. Please try again.' })
+  }
+})
+
+app.post('/api/book-summary', async (req, res) => {
+  const { title, author, description } = req.body || {}
+  if (!title || typeof title !== 'string' || title.length > 300) {
+    return res.status(400).json({ error: 'A book title is required.' })
+  }
+  try {
+    const result = await summarizeBook({
+      title: title.trim(),
+      author: typeof author === 'string' ? author.slice(0, 200) : '',
+      description: typeof description === 'string' ? description.slice(0, 6000) : '',
+    })
+    res.json(result)
+  } catch (err) {
+    console.error('book-summary error:', err)
+    res.status(502).json({ error: 'Could not write a summary right now. Please try again.' })
   }
 })
 
