@@ -218,7 +218,7 @@
   .shelf-stats span { font-family: var(--type); font-size: .62rem; letter-spacing: .6px; text-transform: uppercase; opacity: .8; }
   @media (max-width: 640px) { .shelf-stats { grid-template-columns: repeat(3, 1fr); } .shelf-stats > div:nth-child(3) { border-right: 0; } .shelf-stats > div:nth-child(-n+3) { border-bottom: 1px solid rgba(255,255,255,.08); } }
   :root { --case-1: #2f3d2c; --case-2: #3d4d38; --wood: #a7814f; --wood-dark: #7b5c36; }
-  .shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+  .shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
   .shelf-row {
     background: linear-gradient(180deg, var(--case-1), var(--case-2)); border-radius: 12px; padding: 10px 10px 0;
     box-shadow: inset 0 3px 12px rgba(0,0,0,.35), 0 4px 12px rgba(47,61,44,.18); min-width: 0;
@@ -256,7 +256,39 @@
   .spine .sp-auth { font-family: var(--type); font-size: 7px; letter-spacing: .3px; text-transform: uppercase; opacity: .9; writing-mode: vertical-rl; transform: rotate(180deg); max-height: 34px; overflow: hidden; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
   .spine.leaning { transform: rotate(-7deg); transform-origin: bottom left; margin-left: 10px; }
   .spine.leaning:hover { transform: rotate(-7deg) translateY(-8px); }
-  .prop { flex: none; font-size: calc(var(--spine-max) * .22); line-height: 1; margin: 0 8px 0 10px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); user-select: none; }
+  .prop { flex: none; align-self: flex-end; border: 0; background: none; padding: 0; margin: 0 6px 0 8px; cursor: pointer; line-height: 0; filter: drop-shadow(0 3px 2px rgba(0,0,0,.28)); transition: transform .2s; }
+  .prop svg { display: block; height: calc(var(--spine-max) * var(--ph, .5)); width: auto; overflow: visible; }
+  .prop:hover { transform: translateY(-3px) rotate(-2deg); }
+  .prop:focus-visible { outline: 2px dashed var(--butter); outline-offset: 3px; border-radius: 6px; }
+  .prop.swap { animation: propPop .35s ease; }
+  @keyframes propPop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: none; opacity: 1; } }
+  .flame { transform-origin: 50% 100%; animation: flicker 1.6s ease-in-out infinite alternate; }
+  .flame.b { animation-duration: 1.2s; animation-delay: -.5s; }
+  @keyframes flicker { 0% { transform: scale(1, 1) rotate(-3deg); } 50% { transform: scale(.92, 1.08) rotate(2deg); } 100% { transform: scale(1.04, .95) rotate(-1deg); } }
+  .note { animation: noteFloat 3s ease-in-out infinite; } .note.b { animation-delay: -1.5s; }
+  @keyframes noteFloat { 0%, 100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(-4px); opacity: .5; } }
+  .steam { animation: steam 3.2s ease-in-out infinite; } .steam.b { animation-delay: -1.6s; }
+  @keyframes steam { 0% { transform: translateY(2px); opacity: 0; } 40% { opacity: .8; } 100% { transform: translateY(-8px); opacity: 0; } }
+  .lampglow { animation: glow 4s ease-in-out infinite; } @keyframes glow { 50% { opacity: .55; } }
+  /* Oak shelves — light wood, softer spines */
+  .shelves.oak .shelf-row { background: linear-gradient(180deg, #f1e4c9, #e8d5b0); box-shadow: inset 0 3px 10px rgba(122,92,54,.25), 0 4px 12px rgba(122,92,54,.15); border: 6px solid #c9a77c; border-bottom: 0; }
+  .shelves.oak .shelf-label { background: rgba(255,253,246,.7); border-color: rgba(122,92,54,.2); color: #6e5440; }
+  .shelves.oak .shelf-label .n { background: rgba(122,92,54,.12); }
+  .shelves.oak .plank { background: linear-gradient(180deg, #d4b287, #a8865c); margin: 0 -16px; box-shadow: 0 -2px 4px rgba(122,92,54,.25); }
+  .shelves.oak .spine { filter: saturate(.62) brightness(1.12); }
+  .shelves.oak .spine:hover, .shelves.oak .spine:focus-visible { filter: saturate(.8) brightness(1.15); }
+  .shelves.oak .prop { filter: drop-shadow(0 2px 2px rgba(122,92,54,.3)); }
+  .shelves.oak .shelf-books { scrollbar-color: rgba(122,92,54,.3) transparent; }
+  /* Reading nook */
+  .nook { border-radius: 14px; overflow: hidden; background: #fbf4e4; box-shadow: 0 4px 12px rgba(47,61,44,.15); min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--line); }
+  .nook svg { display: block; width: 100%; height: auto; flex: 1; }
+  .nook .cap { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; padding: 8px 10px 10px; font-family: var(--type); font-size: .7rem; color: #6e5440; background: #f3e6cc; }
+  .nook .cap b { font-family: var(--serif); font-size: 1rem; color: var(--sage-dark); }
+  .nook [data-tab], .nook [data-action] { cursor: pointer; }
+  .nook .bunny.hop { animation: hop .6s ease; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes hop { 30% { transform: translateY(-14px) rotate(-4deg); } 60% { transform: translateY(0) scale(1.05, .95); } }
+  .nook .readstack g:hover { filter: brightness(1.08); }
+  @media (prefers-reduced-motion: reduce) { .flame, .note, .steam, .lampglow { animation: none; } }
 
   /* Taking a book off the shelf */
   .bookout-back {
@@ -720,7 +752,8 @@ function renderShelf(status) {
         <button data-action="shelf-view" data-v="covers" aria-pressed="${!spinesOn}">▦ Covers</button>
         <button data-action="shelf-view" data-v="spines" aria-pressed="${spinesOn}">≣ Spines</button>
       </div>
-      ${spinesOn ? `<div class="seg" role="group" aria-label="Book size">${['S', 'M', 'L'].map(z => `<button data-action="shelf-size" data-v="${z}" aria-pressed="${state.shelf.size === z}">${z}</button>`).join('')}</div>
+      ${spinesOn ? `<div class="seg" role="group" aria-label="Shelf wood"><button data-action="shelf-wood" data-v="forest" aria-pressed="${state.shelf.wood !== 'oak'}">🌲 Forest</button><button data-action="shelf-wood" data-v="oak" aria-pressed="${state.shelf.wood === 'oak'}">🌾 Oak</button></div>
+      <div class="seg" role="group" aria-label="Book size">${['S', 'M', 'L'].map(z => `<button data-action="shelf-size" data-v="${z}" aria-pressed="${state.shelf.size === z}">${z}</button>`).join('')}</div>
       <select id="shelf-group" aria-label="Arrange shelves by" style="width:auto;border-radius:999px;flex:1 1 180px">
         ${SHELF_GROUPS.map(([v, l]) => `<option value="${v}" ${state.shelf.group === v ? 'selected' : ''}>Shelves by ${l.toLowerCase()}</option>`).join('')}
       </select>` : ''}
@@ -739,7 +772,77 @@ function renderShelf(status) {
 const SHELF_GROUPS = [['genre', 'Genre'], ['stars', 'Stars'], ['author', 'Author'], ['year', 'Year finished'], ['length', 'Length']];
 const SPINE_COLORS = ['#7a2e3a', '#2f4f6f', '#4f6b48', '#b8902e', '#8c5a3c', '#2b2b35', '#c9706a', '#4d7682', '#a07b5b', '#5e4a72', '#c7a46f', '#3f5a4c', '#9b3d3d', '#d99a93', '#6f8a68', '#1f3a4d'];
 const spineColor = b => { let h = 0; for (const c of String(b.title) + (b.author || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return SPINE_COLORS[h % SPINE_COLORS.length]; };
-const PROPS = ['🪴', '🕯️', '☕', '🌿', '🌸', '🫖', '🐚', '⏳'];
+/* Shelf accessories — little hand-drawn things that live on the shelves. Tap one to swap it. */
+const O = 'stroke="#6e5440" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+const leaf = (x, y, rx, ry, r, f = '#8fa784') => `<g transform="rotate(${r} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${O}/><path d="M${x} ${y - ry + 2}V${y + ry - 2}" stroke="#6e5440" stroke-width="1" opacity=".5"/></g>`;
+const PROPS = [
+  { n: 'Potted plant', h: .62, svg: `<svg viewBox="0 0 60 100">
+    <path d="M30 70C29 55 27 40 30 22M30 52C24 46 19 44 14 44M30 42C36 36 42 34 47 34" fill="none" ${O}/>
+    ${leaf(14, 40, 8, 12, -55)}${leaf(47, 30, 8, 12, 55, '#a9bb9c')}${leaf(22, 26, 7, 11, -25, '#a9bb9c')}${leaf(38, 16, 7, 11, 25)}${leaf(30, 9, 6, 9, 0, '#a9bb9c')}${leaf(16, 58, 6, 9, -70, '#a9bb9c')}${leaf(44, 54, 6, 9, 65)}
+    <path d="M14 70h32l-4 28H18z" fill="#fbf3e2" ${O}/><path d="M12 68h36v6H12z" fill="#f4e6cc" ${O}/></svg>` },
+  { n: 'Radio', h: .34, svg: `<svg viewBox="0 0 70 60">
+    <path d="M18 18L48 4" ${O}/><circle cx="48" cy="4" r="2" fill="#6e5440"/>
+    <rect x="4" y="18" width="62" height="38" rx="8" fill="#f1dc8a" ${O}/>
+    <circle cx="22" cy="37" r="11" fill="#fbf3e2" ${O}/><path d="M15 37h14M22 30v14M17 32l10 10M27 32 17 42" stroke="#6e5440" stroke-width=".8" opacity=".5"/>
+    <rect x="38" y="27" width="20" height="9" rx="2" fill="#fbf3e2" ${O}/><path d="M42 31.5h12" stroke="#c9706a" stroke-width="1.4"/>
+    <circle cx="43" cy="45" r="3.5" fill="#c9706a" ${O}/><circle cx="54" cy="45" r="3.5" fill="#8fa784" ${O}/>
+    <path d="M8 56v3M62 56v3" ${O}/>
+    <g class="note"><path d="M58 12v-9l6-1.5v8" fill="none" stroke="#6e5440" stroke-width="1.3"/><ellipse cx="56.5" cy="12" rx="2.3" ry="1.7" fill="#6e5440"/></g>
+    <g class="note b"><path d="M66 20V12" stroke="#6e5440" stroke-width="1.3"/><ellipse cx="64.5" cy="20" rx="2.1" ry="1.6" fill="#6e5440"/></g></svg>` },
+  { n: 'Candles', h: .4, svg: `<svg viewBox="0 0 50 70">
+    <ellipse cx="25" cy="66" rx="22" ry="3.5" fill="#e8d5b0" ${O}/>
+    <rect x="8" y="28" width="13" height="37" rx="2" fill="#fbf3e2" ${O}/><rect x="27" y="40" width="13" height="25" rx="2" fill="#eeb3ad" ${O}/>
+    <path d="M14.5 28v-4M33.5 40v-4" ${O}/>
+    <path class="flame" d="M14.5 24c-4-4-2-9 0-13 2 4 4 9 0 13z" fill="#f1dc8a" stroke="#c9a43a" stroke-width="1"/>
+    <path class="flame b" d="M33.5 36c-3.5-3.5-2-8 0-11 2 3 3.5 7.5 0 11z" fill="#f1dc8a" stroke="#c9a43a" stroke-width="1"/></svg>` },
+  { n: 'Little bottles', h: .34, svg: `<svg viewBox="0 0 64 56">
+    <rect x="4" y="22" width="16" height="32" rx="5" fill="#c9dcd6" ${O}/><rect x="8" y="14" width="8" height="8" fill="#e8d5b0" ${O}/>
+    <rect x="24" y="10" width="14" height="44" rx="3" fill="#f6d9d5" ${O}/><rect x="27.5" y="3" width="7" height="7" rx="1.5" fill="#6e5440"/>
+    <path d="M42 54c0-10 3-14 9-16 6 2 9 6 9 16z" fill="#f1dc8a" ${O}/><rect x="48" y="30" width="6" height="8" fill="#fbf3e2" ${O}/>
+    <path d="M28 28h6M28 32h6" stroke="#6e5440" stroke-width="1" opacity=".5"/></svg>` },
+  { n: 'Tulips', h: .55, svg: `<svg viewBox="0 0 50 90">
+    <path d="M25 58V24M25 50C20 42 15 36 11 32M25 46c5-7 9-12 14-15" fill="none" ${O}/>
+    ${leaf(19, 46, 3.5, 9, -35)}${leaf(31, 44, 3.5, 9, 35)}
+    <path d="M18 24c0-8 3-12 7-14 4 2 7 6 7 14-2 3-12 3-14 0z" fill="#eeb3ad" ${O}/>
+    <path d="M5 30c0-6 2-9 5-10 3 1 6 4 6 10-2 2-9 2-11 0z" fill="#f1dc8a" ${O}/>
+    <path d="M33 29c0-6 2-9 5-10 3 1 6 4 6 10-2 2-9 2-11 0z" fill="#d99a93" ${O}/>
+    <path d="M14 58h22c3 8 2 22-4 30H18c-6-8-7-22-4-30z" fill="#b9cfc9" ${O}/></svg>` },
+  { n: 'Teapot', h: .34, svg: `<svg viewBox="0 0 72 56">
+    <path class="steam" d="M18 10c-3-3 3-5 0-9" fill="none" stroke="#a9bb9c" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M14 30c-8-2-12-10-10-14 4 0 8 6 12 9" fill="#f6d9d5" ${O}/>
+    <path d="M52 26c8-4 12 6 6 14l-6 4" fill="none" ${O}/>
+    <path d="M14 30c0-10 10-16 22-16s22 6 22 16c0 14-10 22-22 22S14 44 14 30z" fill="#f6d9d5" ${O}/>
+    <path d="M26 15c0-4 4-6 10-6s10 2 10 6" fill="#eeb3ad" ${O}/><circle cx="36" cy="7" r="2.5" fill="#c9706a" ${O}/>
+    <path d="M24 34c4 3 20 3 24 0" fill="none" stroke="#8fa784" stroke-width="2" stroke-linecap="round"/><circle cx="30" cy="27" r="1.8" fill="#8fa784"/><circle cx="42" cy="27" r="1.8" fill="#8fa784"/>
+    <ellipse cx="36" cy="53" rx="18" ry="2.5" fill="#e8d5b0" ${O}/></svg>` },
+  { n: 'Mushroom lamp', h: .44, svg: `<svg viewBox="0 0 50 70">
+    <ellipse class="lampglow" cx="25" cy="24" rx="24" ry="18" fill="#f1dc8a" opacity=".35"/>
+    <path d="M4 30c0-14 10-24 21-24s21 10 21 24z" fill="#f6d9d5" ${O}/>
+    <circle cx="16" cy="18" r="2.5" fill="#fbf3e2"/><circle cx="30" cy="14" r="3" fill="#fbf3e2"/><circle cx="37" cy="23" r="2" fill="#fbf3e2"/>
+    <path d="M20 30h10v30H20z" fill="#fbf3e2" ${O}/><ellipse cx="25" cy="63" rx="13" ry="4" fill="#c9a77c" ${O}/></svg>` },
+  { n: 'Book stack', h: .3, svg: `<svg viewBox="0 0 70 48">
+    <rect x="4" y="34" width="60" height="11" rx="2" fill="#a9bb9c" ${O}/><rect x="9" y="23" width="52" height="11" rx="2" fill="#eeb3ad" ${O}/>
+    <rect x="6" y="12" width="48" height="11" rx="2" fill="#f1dc8a" ${O}/><path d="M10 39.5h50M13 28.5h44M10 17.5h40" stroke="#fbf3e2" stroke-width="1.5"/>
+    <path d="M30 12c-2-6 4-10 8-6 4-4 10 0 8 6z" fill="#fbf3e2" ${O}/><path d="M38 6v6" ${O}/></svg>` },
+  { n: 'Bunny', h: .36, svg: `<svg viewBox="0 0 56 64">
+    <path d="M18 20c-6-10-4-19 1-19s6 9 5 18M32 19c0-10 4-18 8-17 5 1 3 11-2 19" fill="#fffdf8" ${O}/>
+    <path d="M20 6c1 4 2 8 2 11M36 6c-1 4-2 8-3 12" stroke="#f6d9d5" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="28" cy="48" rx="18" ry="15" fill="#fffdf8" ${O}/><circle cx="28" cy="28" r="13" fill="#fffdf8" ${O}/>
+    <circle cx="23" cy="28" r="1.6" fill="#6e5440"/><circle cx="33" cy="28" r="1.6" fill="#6e5440"/><path d="M26.5 32c1 1 2 1 3 0" fill="none" stroke="#6e5440" stroke-width="1.1"/>
+    <ellipse cx="19.5" cy="32" rx="2.5" ry="1.5" fill="#f6c4c0"/><ellipse cx="36.5" cy="32" rx="2.5" ry="1.5" fill="#f6c4c0"/>
+    <path d="M14 44l14 4 14-4v12l-14 4-14-4z" fill="#8fa784" ${O}/><path d="M28 48v12" stroke="#6e5440" stroke-width="1.2"/></svg>` },
+  { n: 'Little picture', h: .4, svg: `<svg viewBox="0 0 50 64">
+    <path d="M8 62L12 4h30l4 58z" fill="#c9a77c" ${O}/><path d="M15 10h22l2 46H14z" fill="#dbe9ee" stroke="#6e5440" stroke-width="1"/>
+    <path d="M14 46c6-8 10-10 14-6 4-6 8-7 11-2l1 18H14z" fill="#a9bb9c"/><circle cx="31" cy="22" r="4" fill="#f1dc8a"/></svg>` },
+  { n: 'Cactus', h: .44, svg: `<svg viewBox="0 0 50 74">
+    <path d="M19 52V20c0-8 12-8 12 0v32" fill="#8fa784" ${O}/><path d="M19 38h-5c-4 0-5-4-5-10 0-4 6-4 6 0v4h4M31 32h4v-6c0-4 6-4 6 0 0 6-1 10-5 10h-5" fill="#8fa784" ${O}/>
+    <path d="M23 24v24M27 22v26" stroke="#6e5440" stroke-width=".8" opacity=".4"/><circle cx="25" cy="13" r="3" fill="#eeb3ad" ${O}/>
+    <path d="M12 52h26l-3 20H15z" fill="#d99a93" ${O}/><path d="M10 50h30v5H10z" fill="#eeb3ad" ${O}/></svg>` },
+  { n: 'Hourglass', h: .38, svg: `<svg viewBox="0 0 40 64">
+    <rect x="4" y="2" width="32" height="6" rx="2" fill="#c9a77c" ${O}/><rect x="4" y="56" width="32" height="6" rx="2" fill="#c9a77c" ${O}/>
+    <path d="M9 8c0 14 9 16 9 24S9 42 9 56h22c0-14-9-16-9-24s9-10 9-24z" fill="#fbf3e2" opacity=".85" ${O}/>
+    <path d="M13 16c2 6 7 10 7 14 0-4 5-8 7-14zM12 54c1-8 6-11 8-11s7 3 8 11z" fill="#f1dc8a"/></svg>` },
+];
 const SPINE_SIZES = { S: { max: 120, fs: 10, w: .8 }, M: { max: 160, fs: 12, w: 1 }, L: { max: 205, fs: 14, w: 1.25 } };
 
 function readStatsStrip() {
@@ -787,18 +890,85 @@ function spineShelves(list) {
   });
   const shelves = [...map.values()].sort((a, b) => a.order - b.order || b.books.length - a.books.length || a.label.localeCompare(b.label));
   const groupName = (SHELF_GROUPS.find(g => g[0] === group) || SHELF_GROUPS[0])[1];
-  return `<div class="shelves" style="--spine-max:${size.max}px">${shelves.map(sh => {
+  return `<div class="shelves${state.shelf.wood === 'oak' ? ' oak' : ''}" style="--spine-max:${size.max}px">${shelves.map((sh, si) => {
     sh.books.sort((a, b) => (a.author || '').localeCompare(b.author || '') || a.title.localeCompare(b.title));
     const h = [...sh.label].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-    const prop = PROPS[h % PROPS.length];
-    const propAt = sh.books.length > 3 ? (h % 3 === 0 ? 'start' : 'end') : 'end';
+    // Two decorations per shelf: a bigger one at one end, a small one at the other. Neighbouring shelves differ.
+    const big = [0, 4, 1, 6, 10, 5, 2, 9], small = [2, 3, 8, 11, 7, 9, 5, 3];
+    const mainHTML = propButton(sh.label, big[(si + h) % big.length]);
+    const sideHTML = sh.books.length >= 2 ? propButton(sh.label + '#2', small[(si + h) % small.length]) : '';
+    const propAt = si % 2 ? 'start' : 'end';
     const spines = sh.books.map((b, i) => spineHTML(b, size, i === sh.books.length - 1 && sh.books.length > 2 && h % 4 === 1)).join('');
     return `<section class="shelf-row" aria-label="${esc(groupName)}: ${esc(sh.label)}">
       <div class="shelf-label"><span class="k">${esc(groupName)}</span><span class="v">${esc(sh.label)}</span><span class="n">${sh.books.length}</span></div>
-      <div class="shelf-books">${propAt === 'start' ? `<span class="prop" aria-hidden="true">${prop}</span>` : ''}${spines}${propAt === 'end' ? `<span class="prop" aria-hidden="true">${prop}</span>` : ''}</div>
+      <div class="shelf-books">${propAt === 'start' ? mainHTML : sideHTML}${spines}${propAt === 'end' ? mainHTML : sideHTML}</div>
       <div class="plank"></div>
     </section>`;
-  }).join('')}</div>`;
+  }).join('')}${nookHTML()}</div>`;
+}
+function propButton(key, dflt) {
+  const pi = ((state.shelf.props || {})[key] ?? dflt) % PROPS.length, prop = PROPS[pi];
+  return `<button class="prop" data-action="swap-prop" data-shelf="${esc(key)}" data-d="${dflt}" style="--ph:${prop.h}" aria-label="${esc(prop.n)} — tap to change this decoration" title="${esc(prop.n)} · tap to change">${prop.svg}</button>`;
+}
+
+function nookHTML() {
+  const reading = state.books.filter(b => b.status === 'reading').slice(0, 4);
+  const yr = new Date().getFullYear();
+  const readYear = state.books.filter(b => b.status === 'read' && b.finishDate && parseDate(b.finishDate).getFullYear() === yr).length;
+  const cols = ['#eeb3ad', '#a9bb9c', '#f1dc8a', '#b9cfc9'];
+  const stack = (reading.length ? reading : [{ title: 'Nothing on the go — tap to start a book' }]).map((b, i) => {
+    const w = 46 - (i % 2) * 6, x = 72 + (i % 2) * 4 - (i === 3 ? 3 : 0), y = 238 - i * 9;
+    return `<g data-tab="reading"><title>${esc(b.title)}${b.author ? ' — ' + esc(b.author) : ''}</title><rect x="${x}" y="${y}" width="${w}" height="9" rx="1.5" fill="${reading.length ? cols[i % 4] : '#e8d5b0'}" ${O}/><path d="M${x + 4} ${y + 4.5}h${w - 8}" stroke="#fbf3e2" stroke-width="1.2"/></g>`;
+  }).join('');
+  return `<figure class="nook" style="margin:0" aria-label="Your reading nook">
+    <svg viewBox="0 0 400 290" role="img" aria-label="A cozy reading nook with an armchair, a window, plants and a bunny reading">
+      <rect width="400" height="290" fill="#fbf4e4"/>
+      <rect y="232" width="400" height="58" fill="#efe2c8"/><path d="M0 232h400" stroke="#d9c29c" stroke-width="2"/>
+      <!-- window -->
+      <rect x="34" y="26" width="96" height="134" rx="4" fill="#dcebef" ${O}/>
+      <path d="M40 60c8-6 16-6 22 0 6-5 14-4 18 2" fill="#fffdf8" stroke="#fffdf8" stroke-width="5" stroke-linecap="round"/>
+      <path d="M38 156c4-24 16-36 30-36s22 14 24 36z" fill="#a9bb9c"/><path d="M84 156c4-16 12-24 22-24s18 10 20 24z" fill="#8fa784"/>
+      <path d="M82 26v134M34 93h96" stroke="#c9a77c" stroke-width="4"/><rect x="34" y="26" width="96" height="134" rx="4" fill="none" stroke="#c9a77c" stroke-width="6"/>
+      <rect x="26" y="158" width="112" height="8" rx="2" fill="#d4b287" ${O}/>
+      <!-- little frames -->
+      <rect x="182" y="36" width="34" height="42" rx="2" fill="#fffdf8" stroke="#c9a77c" stroke-width="4"/><path d="M189 70c4-8 8-12 10-6 3-6 8-4 10 6z" fill="#eeb3ad"/><circle cx="206" cy="50" r="4" fill="#f1dc8a"/>
+      <rect x="226" y="48" width="28" height="28" rx="14" fill="#fffdf8" stroke="#c9a77c" stroke-width="4"/><path d="M240 54v16M233 62h14" stroke="#a9bb9c" stroke-width="3" stroke-linecap="round"/>
+      <!-- rug -->
+      <ellipse cx="200" cy="262" rx="140" ry="20" fill="#e6cdb7" ${O}/><ellipse cx="200" cy="262" rx="118" ry="14" fill="none" stroke="#f6d9d5" stroke-width="3" stroke-dasharray="6 5"/>
+      <!-- side table + tea -->
+      <path d="M22 200h44M28 200l-4 44M60 200l4 44M26 222h36" fill="none" ${O}/><rect x="20" y="194" width="48" height="7" rx="2" fill="#d4b287" ${O}/>
+      <path d="M34 182h16v8c0 4-3 5-8 5s-8-1-8-5z" fill="#f6d9d5" ${O}/><path d="M50 184c5 0 5 6 0 6" fill="none" ${O}/>
+      <path class="steam" d="M38 176c-2-3 2-5 0-8" fill="none" stroke="#a9bb9c" stroke-width="1.6" stroke-linecap="round"/><path class="steam b" d="M45 176c-2-3 2-5 0-8" fill="none" stroke="#a9bb9c" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- reading-now book stack (tap to open Reading Now) -->
+      <g class="readstack">${stack}</g>
+      <!-- armchair -->
+      <path d="M182 250l-4 14M292 250l4 14" ${O}/>
+      <path d="M176 186c-2-40 16-62 61-62s63 22 61 62z" fill="#b9cfc9" ${O}/>
+      <path d="M170 196c-10 0-14 8-12 22l6 34h146l6-34c2-14-2-22-12-22-8 0-12 6-12 14v8H182v-8c0-8-4-14-12-14z" fill="#c9dcd6" ${O}/>
+      <path d="M182 218h112v22H182z" fill="#d6e4df" ${O}/>
+      <path d="M196 214c-8-8-6-28 10-30 14-2 22 10 18 30z" fill="#fffdf8" ${O}/>
+      <path d="M244 214c-4-14 2-30 18-28 14 2 16 18 10 28z" fill="#f6d9d5" ${O}/><path d="M250 196l14 12M262 194l-8 16" stroke="#eeb3ad" stroke-width="1.2"/>
+      <path d="M214 216c10-6 40-8 64-2l8 26c-20 6-50 6-70 0z" fill="#f1dc8a" ${O}/><path d="M222 226h52M224 234h50" stroke="#fbf3e2" stroke-width="1.5"/>
+      <!-- bunny reading (tap it!) -->
+      <g class="bunny" data-action="nook-bunny">
+        <title>Tap the bunny</title>
+        <path d="M120 222c-6-12-4-22 2-22s6 10 4 21M134 221c0-12 4-21 9-20 5 2 3 12-3 21" fill="#fffdf8" ${O}/>
+        <path d="M123 206c1 4 2 8 2 12M141 207c-1 4-2 8-4 12" stroke="#f6d9d5" stroke-width="2.6" stroke-linecap="round"/>
+        <ellipse cx="131" cy="252" rx="20" ry="15" fill="#fffdf8" ${O}/><circle cx="131" cy="231" r="14" fill="#fffdf8" ${O}/>
+        <path d="M124 231c1.5 1.4 3 1.4 4.4 0M134 231c1.5 1.4 3 1.4 4.4 0" fill="none" stroke="#6e5440" stroke-width="1.4" stroke-linecap="round"/>
+        <ellipse cx="122" cy="236" rx="3" ry="1.7" fill="#f6c4c0"/><ellipse cx="140" cy="236" rx="3" ry="1.7" fill="#f6c4c0"/>
+        <path d="M115 248l16 5 16-5v13l-16 5-16-5z" fill="#8fa784" ${O}/><path d="M131 253v13" stroke="#6e5440" stroke-width="1.2"/>
+        <circle cx="117" cy="256" r="3.5" fill="#fffdf8" ${O}/><circle cx="145" cy="256" r="3.5" fill="#fffdf8" ${O}/>
+      </g>
+      <!-- tree -->
+      <path d="M354 236c0-40-2-90 4-130M356 180c-10-8-18-10-26-8M357 150c10-8 18-10 26-6" fill="none" stroke="#8c6b4a" stroke-width="3.5" stroke-linecap="round"/>
+      ${[[330, 120, 13], [356, 96, 15], [382, 120, 13], [340, 150, 12], [374, 152, 12], [326, 172, 10], [388, 178, 10], [358, 126, 12], [346, 84, 10], [370, 82, 10]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 2 ? '#a9bb9c' : '#8fa784'}" ${O}/>`).join('')}
+      <path d="M336 232h40l-5 34h-30z" fill="#fbf3e2" ${O}/><path d="M333 228h46v7h-46z" fill="#f4e6cc" ${O}/>
+      <!-- sparkles -->
+      <path d="M282 44l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM304 66l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4z" fill="#d4b287"/>
+    </svg>
+    <figcaption class="cap"><span><b>${reading.length}</b> reading now</span><span><b>${readYear}</b> read in ${yr}</span><span><b>${state.books.filter(b => b.status === 'read').length}</b> on the shelves</span></figcaption>
+  </figure>`;
 }
 
 function spineHTML(b, size, leaning) {
@@ -1781,6 +1951,25 @@ document.addEventListener('click', async e => {
     case 'rv-del-mood': {
       const b = outBook(); if (!b) break; b.mood.splice(Number(el.dataset.i), 1);
       $('#rv-mood').innerHTML = rvMoodHTML(b); await rvSave(b); break;
+    }
+    case 'shelf-wood': {
+      state.shelf.wood = el.dataset.v;
+      try { localStorage.setItem('booknook.shelf', JSON.stringify(state.shelf)); } catch (err) {}
+      render(); break;
+    }
+    case 'swap-prop': {
+      const label = el.dataset.shelf, props = state.shelf.props = state.shelf.props || {};
+      props[label] = (((props[label] ?? Number(el.dataset.d)) % PROPS.length) + 1) % PROPS.length;
+      try { localStorage.setItem('booknook.shelf', JSON.stringify(state.shelf)); } catch (err) {}
+      render();
+      const again = [...document.querySelectorAll('.prop')].find(p => p.dataset.shelf === label);
+      if (again) { again.classList.add('swap'); again.focus({ preventScroll: true }); }
+      break;
+    }
+    case 'nook-bunny': {
+      el.classList.remove('hop'); void el.getBoundingClientRect(); el.classList.add('hop');
+      const lines = ['Happy reading! ✿', 'Just one more chapter…', 'Books are the best ✿', 'You’re doing great!', 'Tea and a good book 🍵'];
+      toast(lines[Math.floor(Math.random() * lines.length)]); break;
     }
     case 'shelf-view': case 'shelf-size': {
       state.shelf[a === 'shelf-view' ? 'view' : 'size'] = el.dataset.v;
