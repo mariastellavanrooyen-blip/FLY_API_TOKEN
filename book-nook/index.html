@@ -269,6 +269,7 @@
   @keyframes noteFloat { 0%, 100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(-4px); opacity: .5; } }
   .steam { animation: steam 3.2s ease-in-out infinite; } .steam.b { animation-delay: -1.6s; }
   @keyframes steam { 0% { transform: translateY(2px); opacity: 0; } 40% { opacity: .8; } 100% { transform: translateY(-8px); opacity: 0; } }
+  .pb-ear, .pb-eyes { transform-box: fill-box; } .pb-ear { transform-origin: 70% 100%; animation: bEar 5s ease-in-out infinite; } .pb-eyes { transform-origin: 50% 50%; animation: bBlink 5.2s infinite; }
   .lampglow { animation: glow 4s ease-in-out infinite; } @keyframes glow { 50% { opacity: .55; } }
   /* Oak shelves — light wood, softer spines */
   .shelves.oak .shelf-row { background: linear-gradient(180deg, #f1e4c9, #e8d5b0); box-shadow: inset 0 3px 10px rgba(122,92,54,.25), 0 4px 12px rgba(122,92,54,.15); border: 6px solid #c9a77c; border-bottom: 0; }
@@ -286,9 +287,35 @@
   .nook .cap b { font-family: var(--serif); font-size: 1rem; color: var(--sage-dark); }
   .nook [data-tab], .nook [data-action] { cursor: pointer; }
   .nook .bunny.hop { animation: hop .6s ease; transform-box: fill-box; transform-origin: 50% 100%; }
+  /* The bunny's own little life: breathing, blinking, ear twitches, page turns, a hop and a heart now and then */
+  .nook .bunny g, .nook .bunny path, .nook .bunny text { transform-box: fill-box; }
+  .nook .b-idle { transform-origin: 50% 100%; animation: bIdle 14s ease-in-out infinite; }
+  @keyframes bIdle { 0%, 100% { transform: none; } 3% { transform: scale(1.015, .985); } 6% { transform: none; }
+    80% { transform: none; } 82% { transform: translateY(-9px) rotate(-3deg); } 84% { transform: translateY(0) scale(1.04, .96); } 86% { transform: translateY(-5px); } 88% { transform: none; } }
+  .nook .b-body { transform-origin: 50% 100%; animation: bBreathe 3.4s ease-in-out infinite; }
+  @keyframes bBreathe { 50% { transform: scale(1.03, 1.05); } }
+  .nook .b-head { transform-origin: 50% 90%; animation: bTilt 9s ease-in-out infinite; }
+  @keyframes bTilt { 0%, 100% { transform: none; } 30% { transform: rotate(-5deg); } 40% { transform: rotate(-5deg); } 55% { transform: rotate(3deg); } 62% { transform: none; } }
+  .nook .b-eyes { transform-origin: 50% 50%; animation: bBlink 4.6s infinite; }
+  @keyframes bBlink { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(.1); } }
+  .nook .b-ears { transform-origin: 70% 100%; animation: bEar 6s ease-in-out infinite; }
+  .nook .b-ear2 { transform-origin: 30% 100%; animation: bEar2 7.5s ease-in-out infinite; }
+  @keyframes bEar { 0%, 70%, 100% { transform: none; } 74% { transform: rotate(-14deg); } 78% { transform: rotate(4deg); } 82% { transform: none; } }
+  @keyframes bEar2 { 0%, 40%, 100% { transform: none; } 44% { transform: rotate(16deg); } 47% { transform: rotate(-3deg); } 50% { transform: none; } }
+  .nook .b-nose { transform-origin: 50% 50%; animation: bNose 2.4s ease-in-out infinite; }
+  @keyframes bNose { 0%, 60%, 100% { transform: none; } 65% { transform: translateY(-.6px) scale(1.15); } 70% { transform: none; } 75% { transform: translateY(-.6px) scale(1.15); } }
+  .nook .b-page { transform-origin: 0% 50%; animation: bPage 7s ease-in-out infinite; }
+  @keyframes bPage { 0%, 70%, 100% { transform: none; } 80% { transform: scaleX(-1) skewY(8deg); opacity: .9; } 88%, 99% { transform: scaleX(-1); opacity: 0; } }
+  .nook .b-heart { transform-origin: 50% 100%; opacity: 0; animation: bHeart 14s ease-out infinite; }
+  @keyframes bHeart { 0%, 82% { opacity: 0; transform: translateY(6px) scale(.4); } 86% { opacity: 1; transform: translateY(-2px) scale(1); } 96% { opacity: 0; transform: translateY(-22px) scale(1.1); } 100% { opacity: 0; } }
+  .nook .b-zz { opacity: 0; animation: bNote 9s ease-out infinite; animation-delay: -3s; }
+  @keyframes bNote { 0%, 40% { opacity: 0; transform: translate(0, 4px); } 48% { opacity: 1; } 65% { opacity: 0; transform: translate(8px, -14px) rotate(12deg); } 100% { opacity: 0; } }
+  .nook .bunny.hop .b-heart { animation: bHeartTap .9s ease-out; }
+  @keyframes bHeartTap { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; transform: translateY(-4px) scale(1.1); } 100% { opacity: 0; transform: translateY(-26px) scale(1.2); } }
+  @media (prefers-reduced-motion: reduce) { .nook .bunny *, .nook .bunny { animation: none !important; } }
   @keyframes hop { 30% { transform: translateY(-14px) rotate(-4deg); } 60% { transform: translateY(0) scale(1.05, .95); } }
   .nook .readstack g:hover { filter: brightness(1.08); }
-  @media (prefers-reduced-motion: reduce) { .flame, .note, .steam, .lampglow { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .flame, .note, .steam, .lampglow, .pb-ear, .pb-eyes { animation: none; } }
 
   /* Taking a book off the shelf */
   .bookout-back {
@@ -586,7 +613,7 @@ const state = {
   settings: { yearGoal: 24, weekMinutesGoal: 210, dailyMinutesGoal: 30, name: '' },
   goals: [],       // reading-goal checklist: {id, text, done, doneAt, addedAt}
   filter: { q: '', sort: 'recent' },
-  shelf: { view: 'spines', group: 'genre', size: 'M' },   // Books Read layout
+  shelf: { view: 'spines', group: 'genre', size: 'M', wood: 'oak' },   // Books Read layout
 };
 
 /* ---------- helpers ---------- */
@@ -752,7 +779,7 @@ function renderShelf(status) {
         <button data-action="shelf-view" data-v="covers" aria-pressed="${!spinesOn}">▦ Covers</button>
         <button data-action="shelf-view" data-v="spines" aria-pressed="${spinesOn}">≣ Spines</button>
       </div>
-      ${spinesOn ? `<div class="seg" role="group" aria-label="Shelf wood"><button data-action="shelf-wood" data-v="forest" aria-pressed="${state.shelf.wood !== 'oak'}">🌲 Forest</button><button data-action="shelf-wood" data-v="oak" aria-pressed="${state.shelf.wood === 'oak'}">🌾 Oak</button></div>
+      ${spinesOn ? `<div class="seg" role="group" aria-label="Shelf wood"><button data-action="shelf-wood" data-v="forest" aria-pressed="${state.shelf.wood === 'forest'}">🌲 Forest</button><button data-action="shelf-wood" data-v="oak" aria-pressed="${state.shelf.wood !== 'forest'}">🌾 Oak</button></div>
       <div class="seg" role="group" aria-label="Book size">${['S', 'M', 'L'].map(z => `<button data-action="shelf-size" data-v="${z}" aria-pressed="${state.shelf.size === z}">${z}</button>`).join('')}</div>
       <select id="shelf-group" aria-label="Arrange shelves by" style="width:auto;border-radius:999px;flex:1 1 180px">
         ${SHELF_GROUPS.map(([v, l]) => `<option value="${v}" ${state.shelf.group === v ? 'selected' : ''}>Shelves by ${l.toLowerCase()}</option>`).join('')}
@@ -825,10 +852,10 @@ const PROPS = [
     <rect x="6" y="12" width="48" height="11" rx="2" fill="#f1dc8a" ${O}/><path d="M10 39.5h50M13 28.5h44M10 17.5h40" stroke="#fbf3e2" stroke-width="1.5"/>
     <path d="M30 12c-2-6 4-10 8-6 4-4 10 0 8 6z" fill="#fbf3e2" ${O}/><path d="M38 6v6" ${O}/></svg>` },
   { n: 'Bunny', h: .36, svg: `<svg viewBox="0 0 56 64">
-    <path d="M18 20c-6-10-4-19 1-19s6 9 5 18M32 19c0-10 4-18 8-17 5 1 3 11-2 19" fill="#fffdf8" ${O}/>
-    <path d="M20 6c1 4 2 8 2 11M36 6c-1 4-2 8-3 12" stroke="#f6d9d5" stroke-width="2.4" stroke-linecap="round"/>
+    <g class="pb-ear"><path d="M18 20c-6-10-4-19 1-19s6 9 5 18" fill="#fffdf8" ${O}/><path d="M20 6c1 4 2 8 2 11" stroke="#f6d9d5" stroke-width="2.4" stroke-linecap="round"/></g>
+    <path d="M32 19c0-10 4-18 8-17 5 1 3 11-2 19" fill="#fffdf8" ${O}/><path d="M36 6c-1 4-2 8-3 12" stroke="#f6d9d5" stroke-width="2.4" stroke-linecap="round"/>
     <ellipse cx="28" cy="48" rx="18" ry="15" fill="#fffdf8" ${O}/><circle cx="28" cy="28" r="13" fill="#fffdf8" ${O}/>
-    <circle cx="23" cy="28" r="1.6" fill="#6e5440"/><circle cx="33" cy="28" r="1.6" fill="#6e5440"/><path d="M26.5 32c1 1 2 1 3 0" fill="none" stroke="#6e5440" stroke-width="1.1"/>
+    <g class="pb-eyes"><circle cx="23" cy="28" r="1.6" fill="#6e5440"/><circle cx="33" cy="28" r="1.6" fill="#6e5440"/></g><path d="M26.5 32c1 1 2 1 3 0" fill="none" stroke="#6e5440" stroke-width="1.1"/>
     <ellipse cx="19.5" cy="32" rx="2.5" ry="1.5" fill="#f6c4c0"/><ellipse cx="36.5" cy="32" rx="2.5" ry="1.5" fill="#f6c4c0"/>
     <path d="M14 44l14 4 14-4v12l-14 4-14-4z" fill="#8fa784" ${O}/><path d="M28 48v12" stroke="#6e5440" stroke-width="1.2"/></svg>` },
   { n: 'Little picture', h: .4, svg: `<svg viewBox="0 0 50 64">
@@ -890,7 +917,7 @@ function spineShelves(list) {
   });
   const shelves = [...map.values()].sort((a, b) => a.order - b.order || b.books.length - a.books.length || a.label.localeCompare(b.label));
   const groupName = (SHELF_GROUPS.find(g => g[0] === group) || SHELF_GROUPS[0])[1];
-  return `<div class="shelves${state.shelf.wood === 'oak' ? ' oak' : ''}" style="--spine-max:${size.max}px">${shelves.map((sh, si) => {
+  return `<div class="shelves${state.shelf.wood !== 'forest' ? ' oak' : ''}" style="--spine-max:${size.max}px">${shelves.map((sh, si) => {
     sh.books.sort((a, b) => (a.author || '').localeCompare(b.author || '') || a.title.localeCompare(b.title));
     const h = [...sh.label].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     // Two decorations per shelf: a bigger one at one end, a small one at the other. Neighbouring shelves differ.
@@ -952,13 +979,29 @@ function nookHTML() {
       <!-- bunny reading (tap it!) -->
       <g class="bunny" data-action="nook-bunny">
         <title>Tap the bunny</title>
-        <path d="M120 222c-6-12-4-22 2-22s6 10 4 21M134 221c0-12 4-21 9-20 5 2 3 12-3 21" fill="#fffdf8" ${O}/>
-        <path d="M123 206c1 4 2 8 2 12M141 207c-1 4-2 8-4 12" stroke="#f6d9d5" stroke-width="2.6" stroke-linecap="round"/>
-        <ellipse cx="131" cy="252" rx="20" ry="15" fill="#fffdf8" ${O}/><circle cx="131" cy="231" r="14" fill="#fffdf8" ${O}/>
-        <path d="M124 231c1.5 1.4 3 1.4 4.4 0M134 231c1.5 1.4 3 1.4 4.4 0" fill="none" stroke="#6e5440" stroke-width="1.4" stroke-linecap="round"/>
-        <ellipse cx="122" cy="236" rx="3" ry="1.7" fill="#f6c4c0"/><ellipse cx="140" cy="236" rx="3" ry="1.7" fill="#f6c4c0"/>
-        <path d="M115 248l16 5 16-5v13l-16 5-16-5z" fill="#8fa784" ${O}/><path d="M131 253v13" stroke="#6e5440" stroke-width="1.2"/>
-        <circle cx="117" cy="256" r="3.5" fill="#fffdf8" ${O}/><circle cx="145" cy="256" r="3.5" fill="#fffdf8" ${O}/>
+        <g class="b-idle">
+          <g class="b-ears">
+            <path d="M120 222c-6-12-4-22 2-22s6 10 4 21" fill="#fffdf8" ${O}/><path d="M123 206c1 4 2 8 2 12" stroke="#f6d9d5" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <g class="b-ear2">
+            <path d="M134 221c0-12 4-21 9-20 5 2 3 12-3 21" fill="#fffdf8" ${O}/><path d="M141 207c-1 4-2 8-4 12" stroke="#f6d9d5" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <g class="b-body"><ellipse cx="131" cy="252" rx="20" ry="15" fill="#fffdf8" ${O}/></g>
+          <g class="b-head">
+            <circle cx="131" cy="231" r="14" fill="#fffdf8" ${O}/>
+            <g class="b-eyes"><ellipse cx="126" cy="230.5" rx="1.9" ry="2.2" fill="#6e5440"/><ellipse cx="136" cy="230.5" rx="1.9" ry="2.2" fill="#6e5440"/>
+              <circle cx="126.6" cy="229.8" r=".6" fill="#fff"/><circle cx="136.6" cy="229.8" r=".6" fill="#fff"/></g>
+            <path d="M129.5 235.2c.9.8 2.1.8 3 0" fill="none" stroke="#6e5440" stroke-width="1.1" stroke-linecap="round"/>
+            <g class="b-nose"><path d="M130 233.4h2l-1 1z" fill="#e79a9a"/></g>
+            <ellipse cx="122" cy="236" rx="3" ry="1.7" fill="#f6c4c0"/><ellipse cx="140" cy="236" rx="3" ry="1.7" fill="#f6c4c0"/>
+          </g>
+          <path d="M115 248l16 5 16-5v13l-16 5-16-5z" fill="#8fa784" ${O}/>
+          <path class="b-page" d="M131 253l14-4.2v12l-14 4.2z" fill="#fbf3e2" stroke="#6e5440" stroke-width="1"/>
+          <path d="M131 253v13" stroke="#6e5440" stroke-width="1.2"/>
+          <circle cx="117" cy="256" r="3.5" fill="#fffdf8" ${O}/><circle cx="145" cy="256" r="3.5" fill="#fffdf8" ${O}/>
+        </g>
+        <path class="b-heart" d="M131 192c-2-3-7-2-6 2 1 3 6 6 6 6s5-3 6-6c1-4-4-5-6-2z" fill="#eeb3ad" stroke="#c9706a" stroke-width="1"/>
+        <text class="b-zz" x="148" y="212" font-family="Caveat, cursive" font-size="13" fill="#8fa784">♪</text>
       </g>
       <!-- tree -->
       <path d="M354 236c0-40-2-90 4-130M356 180c-10-8-18-10-26-8M357 150c10-8 18-10 26-6" fill="none" stroke="#8c6b4a" stroke-width="3.5" stroke-linecap="round"/>

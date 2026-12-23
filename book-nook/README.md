@@ -29,8 +29,8 @@ Your books are kept separately for each browser and device, so use **Download ba
 1. **Reading Now**: books you're reading, each with a page-progress bar and a **▶ Start reading** timer
 2. **Books Read**: your finished books standing on bookshelves by their spines (or switch to *Covers*).
    Each shelf has little hand-drawn decorations (plants, a radio, candles, a teapot, a bunny…): tap one to swap it.
-   Choose 🌲 *Forest* (dark) or 🌾 *Oak* (light wood) shelves. Beside the shelves is a cozy reading nook: the book
-   stack by the armchair is what you're reading now (tap it), and the bunny says hello when tapped.
+   Shelves are 🌾 *Oak* (light wood) by default, or choose 🌲 *Forest* (dark). Beside the shelves is a cozy reading nook: the book
+   stack by the armchair is what you're reading now (tap it), and the bunny blinks, twitches its ears, turns pages and hops now and then (tap it to say hello).
    Arrange the shelves by genre, stars, author, year finished or length, and pick a book size (S, M or L).
    Tap a spine to take the book off the shelf: it slides out and opens its **Book Review** page, like a reading-journal spread:
    stars, format (book / audiobook / e-reader), title, author, genre, pages, release date, summary, favourite quotes,
